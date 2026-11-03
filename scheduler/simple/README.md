@@ -1,0 +1,4 @@
+```bash
+bear -- make
+
+```
