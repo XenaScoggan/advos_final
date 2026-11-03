@@ -19,9 +19,7 @@ cat /sys/kernel/sched_ext/root/events
 ### basic testing
 Use schbench for latency percentiles and more targeted tracing (bpftrace) when you need to investigate why latency changed.
 ```bash
-sudo ./simple/build/scx_simple 
-
 # test everything: <cores> <scheduler>
-./test/run.sh 4 linux
-./test/run.sh 4 simple
+./experiments/basic/run.sh 4 linux
+./experiments/basic/run.sh 4 simple
 

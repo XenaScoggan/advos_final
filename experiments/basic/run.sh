@@ -25,11 +25,11 @@ work_cpus="0-$((cores - 1))"
 mon_cpus="${cores}-$((online - 1))"
 work_list=$(seq -s, 0 $((cores - 1)))
 
-root=$(cd "$(dirname "$0")/.." && pwd)
+root=$(cd "$(dirname "$0")/../.." && pwd)
 schbench=$(cd "$root/.." && pwd)/schbench/schbench
-out="$root/test/results/$(date +%Hh%M-%d-%m-%Y)-${sched}"
+out="$root/experiments/basic/results/$(date +%Hh%M-%d-%m-%Y)-${sched}"
 
-scx="$root/simple/build/scx_simple"
+scx="$root/scheduler/simple/build/scx_simple"
 
 if [[ ! -x "$schbench" ]]; then
 	echo "missing schbench at $schbench" >&2
@@ -100,7 +100,7 @@ run_bench() {
 	mpstat_pid=
     echo "✅ done $name, plotting mpstat..."
 	
-	"$python" "$root/test/plot_mpstat.py" \
+	"$python" "$root/experiments/basic/plot_mpstat.py" \
 		"$out/mpstat-${name}.txt" \
 		"$out/mpstat-${name}.png" \
 		"$work_list"
@@ -112,6 +112,6 @@ run_bench stress-ng taskset -c "$work_cpus" \
 run_bench schbench taskset -c "$work_cpus" \
 	"$schbench" -m 1 -t "$cores" -r 10
 
-"$python" "$root/test/summarize.py" "$out"
+"$python" "$root/experiments/basic/summarize.py" "$out"
 
 echo "👌 done, results in $out"
