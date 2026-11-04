@@ -1,8 +1,9 @@
 # advos_final
 
 ## setup
-1. First, get CloudLab node running, follow [cloudlab.md](./cloudlab.md). 
-2. ssh into the node and run this:
+1. Create a SSH key for github access, follow [ssh.md](./docs/ssh.md).
+2. First, get CloudLab node running, follow [cloudlab.md](./docs/cloudlab.md). 
+3. ssh into the node and run this:
 ```bash
 # install git and gh
 sudo apt update
@@ -20,7 +21,8 @@ gh repo clone XenaScoggan/advos_final
 ```
 3. run setup script:
 ```bash
-./setup.sh
+cd ~/code/advos_final
+./setup/init-remote.sh
 # select python interpreter as the one in ./.venv/bin/python
 
 cat /sys/kernel/sched_ext/state

@@ -1,0 +1,18 @@
+#cloud-config
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  identity:
+    hostname: vm
+    username: root
+    # "1234" hash from: openssl passwd -6
+    password: "$6$Em8cHJWUPFdSMLwB$6W/hPzCWWVr0842/38mOo/uMZRIXdLrY0H/rncmyyj.Ht7NC5jwQxK4fSbgACohEJVSUJFvK4hkfgW//o/0MW/"
+  ssh:
+    install-server: true
+    allow-pw: true
+  storage:
+    layout:
+      name: direct
+  shutdown: reboot
