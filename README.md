@@ -1,6 +1,24 @@
 # advos_final
 
 ## setup
+1. First, get CloudLab node running, follow [cloudlab.md](./cloudlab.md). 
+2. ssh into the node and run this:
+```bash
+# install git and gh
+sudo apt update
+sudo apt install -y git gh 
+
+# github access
+gh auth login --hostname github.com --web --scopes repo,workflow,admin:org
+gh auth setup-git
+gh extension install foundation50/gh-student
+
+# clone repo into CloudLab node
+mkdir -p ~/code
+cd ~/code
+gh repo clone XenaScoggan/advos_final
+```
+3. run setup script:
 ```bash
 ./setup.sh
 # select python interpreter as the one in ./.venv/bin/python
