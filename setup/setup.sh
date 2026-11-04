@@ -10,10 +10,10 @@ sudo apt install -y \
   git clang llvm libelf-dev libbpf-dev \
   pkg-config linux-headers-$(uname -r) sysstat time python3-venv
 
-cd "$root"
 python3 -m venv "$root/.venv"
 "$root/.venv/bin/pip" install matplotlib
 
+cd "$root/.."
 git clone https://github.com/masoncl/schbench.git
 cd schbench
 make
