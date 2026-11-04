@@ -81,15 +81,17 @@ cd ~/code/advos_final
 ```bash
 cd ~/code/advos_final/scheduler/simple
 make
+# can run `bear -- make` to generate a compile_commands.json file for clangd intellisense
 ```
 
 
 ## testing schedulers
 ```bash
+# check if the custom scheduler is loaded, disabled = EEVDF
 cat /sys/kernel/sched_ext/state
-# which scheduler is running
+# which scheduler is running, only works if the custom scheduler is loaded
 cat /sys/kernel/sched_ext/root/ops
-# diagnostic counters
+# diagnostic counters, only works if the custom scheduler is loaded
 cat /sys/kernel/sched_ext/root/events
 ```
 
