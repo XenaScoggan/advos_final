@@ -2,7 +2,7 @@
 
 ## setup
 1. Create a SSH key for github access, follow [ssh.md](./docs/ssh.md).
-2. First, get CloudLab node running, follow [cloudlab.md](./docs/cloudlab.md). 
+2. Get CloudLab node running, follow [cloudlab.md](./docs/cloudlab.md). 
 3. ssh into the node and run this:
 ```bash
 # install git and gh
