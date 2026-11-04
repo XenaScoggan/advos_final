@@ -20,7 +20,7 @@ most compelling results will be plots of Memcached p99 latency and side-load thr
 
 Add SLO and CPU-utilization markers, plus a time-series plot showing how the scheduler reacts to a sudden workload increase.
 
-your side load should include more than one type of contention. 
+side load should include more than one type of contention. 
 - A CPU-heavy load tests CPU scheduling
 - a memory-bandwidth-heavy load tests whether your scheduler can protect latency even when tasks contend for memory bandwidth, which CPU scheduling alone cannot directly partition.
 
