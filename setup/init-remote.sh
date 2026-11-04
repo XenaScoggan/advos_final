@@ -35,26 +35,21 @@ sudo apt install -y build-essential git gh python3 python3.12 python3.12-venv py
 # code
 mkdir -p ~/code
 cd ~/code
-git clone git@github.com:bookpanda/cloudlab-lab-prep.git
+cp ~/code/advos_final/setup/config ~/.ssh/config
 
-cp ~/code/cloudlab-lab-prep/setup/config ~/.ssh/config
 
-# courses
-git clone git@github.com:bookpanda/advanced-os.git
-git clone git@github.com:bookpanda/advanced-os-labs.git
+# # vscode extensions
+# # Add code command to PATH (needed for non-interactive scripts)
+# # In non-interactive scripts, .bashrc isn't sourced, so code may not be in PATH
+# if ! command -v code >/dev/null 2>&1; then
+#     # Try to find code in cursor-server directory
+#     CODE_DIR=$(find ~/.cursor-server -type d -name "remote-cli" 2>/dev/null | head -1)
+#     if [ -n "$CODE_DIR" ] && [ -f "$CODE_DIR/code" ]; then
+#         export PATH="$CODE_DIR:$PATH"
+#     fi
+# fi
 
-# vscode extensions
-# Add code command to PATH (needed for non-interactive scripts)
-# In non-interactive scripts, .bashrc isn't sourced, so code may not be in PATH
-if ! command -v code >/dev/null 2>&1; then
-    # Try to find code in cursor-server directory
-    CODE_DIR=$(find ~/.cursor-server -type d -name "remote-cli" 2>/dev/null | head -1)
-    if [ -n "$CODE_DIR" ] && [ -f "$CODE_DIR/code" ]; then
-        export PATH="$CODE_DIR:$PATH"
-    fi
-fi
-
-code --install-extension anysphere.cpptools
-code --install-extension anysphere.cursorpyright
-code --install-extension llvm-vs-code-extensions.vscode-clangd
-code --install-extension mesonbuild.mesonbuild
+# code --install-extension anysphere.cpptools
+# code --install-extension anysphere.cursorpyright
+# code --install-extension llvm-vs-code-extensions.vscode-clangd
+# code --install-extension mesonbuild.mesonbuild
