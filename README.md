@@ -30,6 +30,10 @@ qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
 ./setup/vm/run-vm.sh
 ```
 6. login to the VM with the username and password you typed in during the Ubuntu setup process
+7. on the REMOTE machine (outside the VM), run:
+```bash
+./setup/init-remote-to-vm.sh <VM username>
+```
 
 
 ```bash
