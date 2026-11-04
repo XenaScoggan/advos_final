@@ -4,3 +4,4 @@ compile_commands.json
 results
 .venv
 __pycache__
+.env

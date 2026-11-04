@@ -1,6 +1,6 @@
 # advos_final
 
-## setup
+## setup remote node and VM inside it
 1. Create a SSH key for github access, follow [ssh.md](./docs/ssh.md).
 2. Get CloudLab node running, follow [cloudlab.md](./docs/cloudlab.md). 
 3. clone this repo on your LOCAL machine, cd into the root dir and run:
@@ -17,6 +17,7 @@
 ```
 4. Now, we'll create a VM inside this node:
 ```bash
+cd ~/code/advos_final
 ./setup/vm/install-vm.sh
 qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
 
@@ -34,12 +35,51 @@ qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
 ```bash
 ./setup/init-remote-to-vm.sh <VM username>
 ```
+8. you can also open a new ssh into using `ssh -p 2222 <username>@localhost`
+9. for IDE users, you can put this on your local machine's `~/.ssh/config` to ssh into the remote node and the VM inside the remote node:
+```
+Host cloudlab-node
+  HostName <node name>.utah.cloudlab.us
+  User <cloudlab username>
+  IdentityFile ~/.ssh/cloudlab
 
-
+Host cloudlab-vm
+    HostName localhost
+    User <VM username>
+    Port 2222
+    ProxyJump cloudlab-node
+```
+10. Inside the VM, run:
+```bash
+# e.g. ~/init.sh "John Doe" email@example.com (your github email)
+~/init.sh "John Doe" email@example.com
+```
+11. Change working dir into `~/code`. This is the main directory that contains the project repo and the linux repo we're going to clone in next steps.
+12. install dependencies and create python venvfor repo:
 ```bash
 cd ~/code/advos_final
-./setup/init-remote.sh
-# select python interpreter as the one in ./.venv/bin/python
+./setup/setup.sh
+```
+13. from root dir of repo, copy the `.env.template` to `.env`
+14. clone and compile linux kernel:
+```bash
+./setup/kernel/init-kernel-headers.sh
+./setup/kernel/download-kernel.sh
+# populate .env, then run this
+./setup/kernel/compile-kernel.sh
+
+# only run this if you want to install the newly compiled kernel on the VM
+# for this project, we don't modify the kernel; we only use the kernel headers; our schedulers run in userspace, so we don't need to install the kernel on the VM
+# ./setup/kernel/install-kernel.sh
+```
+
+15. code intellisense for IDE users: 
+- press `cmd+shift+p` to open the command palette
+- `Python: Select Interpreter` and enter interpreter path as `./.venv/bin/python`
+- c: 
+```bash
+# 
+cd ~/code/advos_final
 
 cat /sys/kernel/sched_ext/state
 # which scheduler is running
