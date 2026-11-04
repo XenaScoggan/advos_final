@@ -76,21 +76,22 @@ cd ~/code/advos_final
 15. code intellisense for IDE users: 
 - press `cmd+shift+p` to open the command palette
 - `Python: Select Interpreter` and enter interpreter path as `./.venv/bin/python`
-- c: 
+- `clangd: Restart language server` after you compile the scheduler code
+16. compile the scheduler code:
 ```bash
-# 
-cd ~/code/advos_final
+cd ~/code/advos_final/scheduler/simple
+make
+```
 
+
+## testing schedulers
+```bash
 cat /sys/kernel/sched_ext/state
 # which scheduler is running
 cat /sys/kernel/sched_ext/root/ops
 # diagnostic counters
 cat /sys/kernel/sched_ext/root/events
 ```
-
-
-
-## testing schedulers
 
 ### basic testing
 Use schbench for latency percentiles and more targeted tracing (bpftrace) when you need to investigate why latency changed.
