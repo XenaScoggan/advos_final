@@ -19,11 +19,16 @@ mon_cpus="${cores}-$((online - 1))"
 # run memcached server
 sudo systemctl enable --now memcached
 sudo systemctl stop memcached
+echo "🛑 stopped old memcached server"
+echo "🚀 starting new memcached server on cores $test_cpus..."
 
 sudo taskset -c $test_cpus memcached \
     -u memcache \
     -p 11211 \
     -m 1024 \
     -t 4
+echo "✅ Memcached server is running"
 
-taskset -c $test_cpus ./pr -g 20 -n 10
+cd ~/code/gapbs
+sudo taskset -c $test_cpus ./pr -g 20 -n 10
+echo "✅ GAPBS is running on cores $test_cpus"

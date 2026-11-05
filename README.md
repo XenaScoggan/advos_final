@@ -101,4 +101,10 @@ Use schbench for latency percentiles and more targeted tracing (bpftrace) when y
 # test everything: <cores> <scheduler>
 ./experiments/basic/run.sh 4 linux
 ./experiments/basic/run.sh 4 simple
+```
 
+### SLO-aware testing
+```bash
+./experiments/slo-aware/run.sh 4 linux
+./experiments/slo-aware/run.sh 4 simple
+```
