@@ -20,15 +20,27 @@ mon_cpus="${cores}-$((online - 1))"
 sudo systemctl enable --now memcached
 sudo systemctl stop memcached
 echo "🛑 stopped old memcached server"
-echo "🚀 starting new memcached server on cores $test_cpus..."
 
-sudo taskset -c $test_cpus memcached \
+sudo taskset -c "$test_cpus" memcached \
     -u memcache \
     -p 11211 \
     -m 1024 \
-    -t 4
-echo "✅ Memcached server is running"
+    -t 4 &
+memcached_pid=$!
+trap 'sudo kill "$memcached_pid" 2>/dev/null || true' EXIT
+echo "✅ Memcached server is running on cores $test_cpus"
 
+
+taskset -c $mon_cpus ~/code/memtier_benchmark/memtier_benchmark \
+    --server=127.0.0.1 \
+    --port=11211 \
+    --protocol=memcache_text \
+    --threads=2 \
+    --clients=50 \
+    --test-time=60 \
+    --ratio=1:10
+echo "✅ Memcached client is running on cores $mon_cpus"
+
+echo "🚀 running GAPBS on cores $test_cpus..."
 cd ~/code/gapbs
 sudo taskset -c $test_cpus ./pr -g 20 -n 10
-echo "✅ GAPBS is running on cores $test_cpus"
