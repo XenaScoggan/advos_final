@@ -5,3 +5,4 @@ results
 .venv
 __pycache__
 .env
+.vscode
