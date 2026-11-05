@@ -90,9 +90,9 @@ run_bench() {
 	local name=$1
 	shift # drops $1 and slides the rest down ($@)
     echo "⏰ running $name on CPUs ${work_cpus} (mpstat/perf on ${mon_cpus})..."
-	taskset -c "$mon_cpus" mpstat -P "$work_cpus" 1 >"$out/mpstat-${name}.txt" &
+	LC_NUMERIC=C taskset -c "$mon_cpus" mpstat -P "$work_cpus" 1 >"$out/mpstat-${name}.txt" &
 	mpstat_pid=$!
-	sudo taskset -c "$mon_cpus" perf stat -o "$out/perf-stat-${name}.txt" \
+	LC_NUMERIC=C sudo taskset -c "$mon_cpus" perf stat -o "$out/perf-stat-${name}.txt" \
 		-e task-clock,context-switches,cpu-migrations,page-faults \
 		-- "$@" >"$out/${name}.txt" 2>&1
 	kill "$mpstat_pid" 2>/dev/null || true
