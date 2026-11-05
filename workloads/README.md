@@ -27,3 +27,8 @@ Memcached server and GAPBS compete for CPU resources
 - workload generator
 - perf / monitoring
 
+
+### TODO:
+- output memtier
+- add perf counters
+- python graph
