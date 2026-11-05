@@ -1,11 +1,14 @@
 # sched_ext headers come from the course kernel. -isystem keeps diagnostics
 # in that tree out of this repo. Do not define LSP: common.bpf.h would then
 # include ../vmlinux.h, which is not where the kernel generates it.
+#
+# Clangd's compile directory is the source file (scheduler/simple/), so these
+# relatives climb to the repo, then to the kernel tree beside it.
 CompileFlags:
   Add:
-    - -isystem../linux/tools/sched_ext/include
-    - -isystem../linux/tools/sched_ext/build/include
-    - -Isimple/build
+    - -isystem../../../linux/tools/sched_ext/include
+    - -isystem../../../linux/tools/sched_ext/build/include
+    - -Ibuild
     - -Wno-unknown-attributes
     - -Wno-unused-function
 ---
@@ -13,9 +16,9 @@ If:
   PathMatch: .*\.bpf\.c
 CompileFlags:
   Add:
-    - -isystem../linux/tools/sched_ext/include/bpf-compat
-    - -isystem../linux/tools/include/uapi
-    - -isystem../linux/include
+    - -isystem../../../linux/tools/sched_ext/include/bpf-compat
+    - -isystem../../../linux/tools/include/uapi
+    - -isystem../../../linux/include
     - -xc
     - -D__TARGET_ARCH_x86
     - -D__BPF_TRACING__
