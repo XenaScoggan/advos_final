@@ -18,6 +18,12 @@ fi
 
 test_cpus="0-$((cores - 1))"
 mon_cpus="${cores}-$((online - 1))"
+test_list=$(seq -s, 0 $((cores - 1)))
+root=$(cd "$(dirname "$0")/../.." && pwd)
+python="$root/.venv/bin/python"
+if [[ ! -x "$python" ]]; then
+	python=python3
+fi
 
 config="$(cd "$(dirname "$0")" && pwd)/config.yaml"
 memtier_threads=$(awk '/^[[:space:]]*thread:/ {print $2; exit}' "$config")
@@ -57,10 +63,25 @@ run_gapbs() {
 	sudo taskset -c "$test_cpus" ~/code/gapbs/pr -g 20 -n 10
 }
 
+mpstat_pid=
+perf_pid=
+
+cleanup() {
+	sudo pkill -x memcached 2>/dev/null || true
+	if [[ -n "$mpstat_pid" ]]; then
+		kill "$mpstat_pid" 2>/dev/null || true
+		wait "$mpstat_pid" 2>/dev/null || true
+	fi
+	if [[ -n "$perf_pid" ]]; then
+		sudo kill -INT "$perf_pid" 2>/dev/null || true
+		wait "$perf_pid" 2>/dev/null || true
+	fi
+}
+trap cleanup EXIT
+
 start_memcached &
 memcached_pid=$!
 # polls until something is listening on port 11211, then starts the client
-trap 'sudo pkill -x memcached 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do
 	ss -ltn | grep -q ':11211 ' && break
 	sleep 0.1
@@ -69,7 +90,16 @@ if ! ss -ltn | grep -q ':11211 '; then
 	echo "memcached did not start listening on port 11211" >&2
 	exit 1
 fi
+server_pid=$(pgrep -n -x memcached)
 echo "✅ Memcached server is running on cores $test_cpus"
+
+echo "⏰ recording mpstat/perf for CPUs ${test_cpus} (tools on ${mon_cpus})..."
+LC_NUMERIC=C taskset -c "$mon_cpus" mpstat -P "$test_cpus" 1 >"$out/mpstat-memtier.txt" &
+mpstat_pid=$!
+LC_NUMERIC=C sudo taskset -c "$mon_cpus" perf stat -p "$server_pid" \
+	-o "$out/perf-stat-memtier.txt" \
+	-e task-clock,context-switches,cpu-migrations,page-faults &
+perf_pid=$!
 
 start_memtier &
 memtier_pid=$!
@@ -81,5 +111,18 @@ echo "✅ Memcached client is running on HOST machine (outside this VM)"
 
 wait "$memtier_pid"
 # wait "$gapbs_pid"
+sudo kill -INT "$perf_pid" 2>/dev/null || true
+wait "$perf_pid" 2>/dev/null || true
+perf_pid=
+kill "$mpstat_pid" 2>/dev/null || true
+wait "$mpstat_pid" 2>/dev/null || true
+mpstat_pid=
 
-echo "🏁 Experiment completed"
+echo "✅ done memtier, plotting mpstat..."
+"$python" "$(dirname "$0")/plot_mpstat.py" \
+	"$out/mpstat-memtier.txt" \
+	"$out/mpstat-memtier.png" \
+	"$test_list"
+"$python" "$(dirname "$0")/summarize.py" "$out"
+
+echo "🏁 Experiment completed, results in $out"
