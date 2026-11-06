@@ -15,7 +15,7 @@ qemu-system-x86_64 \
     -smp ${CPUS},sockets=1,cores=${CORES},threads=${THREADS} \
     -m ${MEM_GB}G \
     -drive file="$HOME/code/ubuntu-disk.qcow2",format=qcow2,if=virtio \
-    -netdev user,id=net0,hostfwd=tcp::2222-:22 \
+    -netdev user,id=net0,hostfwd=tcp::2222-:22,hostfwd=tcp::11211-:11211 \
     -device virtio-net-pci,netdev=net0 \
     -bios /usr/share/ovmf/OVMF.fd \
     -nographic \

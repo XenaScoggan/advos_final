@@ -28,14 +28,8 @@ start_memcached() {
 }
 
 start_memtier() {
-	taskset -c "$mon_cpus" ~/code/memtier_benchmark/memtier_benchmark \
-		--server=127.0.0.1 \
-		--port=11211 \
-		--protocol=memcache_text \
-		--threads=2 \
-		--clients=50 \
-		--test-time=60 \
-		--ratio=1:10
+	ssh -i ~/.ssh/vm_to_host idhibhat@10.0.2.2 \
+  '~/code/advos_final/experiments/slo-aware/run_memtier.sh'
 }
 
 run_gapbs() {
