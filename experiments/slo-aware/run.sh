@@ -25,7 +25,14 @@ memtier_clients=$(awk '/^[[:space:]]*clients:/ {print $2; exit}' "$config")
 memtier_time=$(awk '/^[[:space:]]*time:/ {print $2; exit}' "$config")
 memtier_ratio=$(awk '/^[[:space:]]*ratio:/ {print $2; exit}' "$config")
 
+out="$(dirname "$0")/results/$(date +%Hh%M-%d-%m-%Y)-${sched}"
+mkdir -p "$out"
+
 start_memcached() {
+	sudo systemctl enable --now memcached
+	sudo systemctl stop memcached
+	echo "🛑 stopped old memcached server"
+
 	sudo taskset -c "$test_cpus" memcached \
 		-u memcache \
 		-p 11211 \
@@ -35,17 +42,13 @@ start_memcached() {
 
 start_memtier() {
 	ssh -i ~/.ssh/vm_to_host idhibhat@10.0.2.2 \
-		"~/code/advos_final/experiments/slo-aware/run_memtier.sh $memtier_threads $memtier_clients $memtier_time $memtier_ratio"
+		"~/code/advos_final/experiments/slo-aware/run_memtier.sh $memtier_threads $memtier_clients $memtier_time $memtier_ratio" \
+		> "$out/memtier.txt" 2>&1
 }
 
 run_gapbs() {
 	sudo taskset -c "$test_cpus" ~/code/gapbs/pr -g 20 -n 10
 }
-
-# run memcached server
-sudo systemctl enable --now memcached
-sudo systemctl stop memcached
-echo "🛑 stopped old memcached server"
 
 start_memcached &
 memcached_pid=$!
