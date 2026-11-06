@@ -1,5 +1,5 @@
 memtier:
     thread: 2
-    clients: 50
+    clients: 10
     time: 30
     ratio: 1:10
