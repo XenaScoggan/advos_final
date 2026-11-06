@@ -6,10 +6,10 @@ sudo apt update
 
 sudo apt install -y \
   stress-ng linux-tools-common linux-tools-generic \
-  bpftrace bpftop build-essential autoconf automake \
+  bpftrace build-essential autoconf automake \
   git clang llvm libelf-dev libbpf-dev libpcre2-dev libevent-dev pkg-config zlib1g-dev \
   pkg-config linux-headers-$(uname -r) sysstat time python3-venv \
-  cmake libgoogle-perftools-dev libnuma-dev sshpass
+  cmake libgoogle-perftools-dev libnuma-dev sshpass autoconf automake
 
 # workload
 sudo apt install -y memcached libmemcached-tools
