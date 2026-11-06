@@ -10,15 +10,25 @@ if [[ ! "$cores" =~ ^[1-9][0-9]*$ ]]; then
 	exit 1
 fi
 
-online=$(nproc)
+mapfile -t online_cpus < <(awk -F, '{
+	for (i = 1; i <= NF; i++) {
+		if (index($i, "-")) {
+			split($i, r, "-")
+			for (c = r[1]; c <= r[2]; c++)
+				print c
+		} else
+			print $i
+	}
+}' /sys/devices/system/cpu/online)
+online=${#online_cpus[@]}
 if (( cores >= online )); then
 	echo "cores must be less than $online so mpstat and perf have a CPU left" >&2
 	exit 1
 fi
 
-test_cpus="0-$((cores - 1))"
-mon_cpus="${cores}-$((online - 1))"
-test_list=$(seq -s, 0 $((cores - 1)))
+test_cpus=$(IFS=,; echo "${online_cpus[*]:0:cores}")
+mon_cpus=$(IFS=,; echo "${online_cpus[*]:cores}")
+test_list=$test_cpus
 root=$(cd "$(dirname "$0")/../.." && pwd)
 python="$root/.venv/bin/python"
 if [[ ! -x "$python" ]]; then
