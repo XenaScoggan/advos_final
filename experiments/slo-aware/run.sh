@@ -19,6 +19,12 @@ fi
 test_cpus="0-$((cores - 1))"
 mon_cpus="${cores}-$((online - 1))"
 
+config="$(cd "$(dirname "$0")" && pwd)/config.yaml"
+memtier_threads=$(awk '/^[[:space:]]*thread:/ {print $2; exit}' "$config")
+memtier_clients=$(awk '/^[[:space:]]*clients:/ {print $2; exit}' "$config")
+memtier_time=$(awk '/^[[:space:]]*time:/ {print $2; exit}' "$config")
+memtier_ratio=$(awk '/^[[:space:]]*ratio:/ {print $2; exit}' "$config")
+
 start_memcached() {
 	sudo taskset -c "$test_cpus" memcached \
 		-u memcache \
@@ -29,7 +35,7 @@ start_memcached() {
 
 start_memtier() {
 	ssh -i ~/.ssh/vm_to_host idhibhat@10.0.2.2 \
-  '~/code/advos_final/experiments/slo-aware/run_memtier.sh'
+		"~/code/advos_final/experiments/slo-aware/run_memtier.sh $memtier_threads $memtier_clients $memtier_time $memtier_ratio"
 }
 
 run_gapbs() {
