@@ -28,11 +28,18 @@ memtier_ratio=$(awk '/^[[:space:]]*ratio:/ {print $2; exit}' "$config")
 out="$(dirname "$0")/results/$(date +%Hh%M-%d-%m-%Y)-${sched}"
 mkdir -p "$out"
 
-start_memcached() {
-	sudo systemctl enable --now memcached
-	sudo systemctl stop memcached
-	echo "🛑 stopped old memcached server"
+stop_memcached() {
+	sudo systemctl stop memcached 2>/dev/null || true
+	sudo pkill -x memcached 2>/dev/null || true
+	for _ in $(seq 1 50); do
+		ss -ltn | grep -q ':11211 ' || return 0
+		sleep 0.1
+	done
+}
 
+start_memcached() {
+	stop_memcached
+	echo "stopped old memcached server"
 	sudo taskset -c "$test_cpus" memcached \
 		-u memcache \
 		-p 11211 \
@@ -52,12 +59,21 @@ run_gapbs() {
 
 start_memcached &
 memcached_pid=$!
-trap 'sudo kill "$memcached_pid" 2>/dev/null || true' EXIT
+# polls until something is listening on port 11211, then starts the client
+trap 'sudo pkill -x memcached 2>/dev/null || true' EXIT
+for _ in $(seq 1 50); do
+	ss -ltn | grep -q ':11211 ' && break
+	sleep 0.1
+done
+if ! ss -ltn | grep -q ':11211 '; then
+	echo "memcached did not start listening on port 11211" >&2
+	exit 1
+fi
 echo "✅ Memcached server is running on cores $test_cpus"
 
 start_memtier &
 memtier_pid=$!
-echo "✅ Memcached client is running on cores $mon_cpus"
+echo "✅ Memcached client is running on HOST machine (outside this VM)"
 
 # echo "🚀 running GAPBS on cores $test_cpus..."
 # run_gapbs &
