@@ -121,6 +121,8 @@ echo "✅ Memcached client is running on HOST machine (outside this VM)"
 
 wait "$memtier_pid"
 # wait "$gapbs_pid"
+
+# stop perf/mpstat while script still running, so outputs are finished before plot/summary
 sudo kill -INT "$perf_pid" 2>/dev/null || true
 wait "$perf_pid" 2>/dev/null || true
 perf_pid=
