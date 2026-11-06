@@ -2,9 +2,6 @@
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 
-# disable SMT: 1 logical CPU per core; lasts until reboot
-echo off | sudo tee /sys/devices/system/cpu/smt/control >/dev/null
-
 sudo apt update
 
 sudo apt install -y \
