@@ -9,7 +9,7 @@ sudo apt install -y \
   bpftrace bpftop build-essential autoconf automake \
   git clang llvm libelf-dev libbpf-dev libpcre2-dev libevent-dev pkg-config zlib1g-dev \
   pkg-config linux-headers-$(uname -r) sysstat time python3-venv \
-  cmake libgoogle-perftools-dev libnuma-dev
+  cmake libgoogle-perftools-dev libnuma-dev sshpass
 
 # workload
 sudo apt install -y memcached libmemcached-tools

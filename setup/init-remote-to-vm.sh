@@ -2,8 +2,9 @@
 # run this on remote machine
 
 USERNAME=$1
-if [ -z "$USERNAME" ]; then
-  echo "Usage: $0 <username>"
+PASSWORD=$2
+if [ -z "$USERNAME" ] || [ -z "$PASSWORD" ]; then
+  echo "Usage: $0 <username> <password>"
   exit 1
 fi
 
@@ -16,8 +17,10 @@ touch ~/.ssh/authorized_keys
 grep -qxF "$(cat "$key.pub")" ~/.ssh/authorized_keys || cat "$key.pub" >> ~/.ssh/authorized_keys
 chmod 600 ~/.ssh/authorized_keys
 
-# run-vm.sh specifies port 2222 for ssh into the VM
-scp -P 2222 "$key" "$USERNAME@localhost:~/.ssh/vm_to_host"
-scp -P 2222 ~/.ssh/github $USERNAME@localhost:~/.ssh/github
-scp -P 2222 ~/.ssh/github.pub $USERNAME@localhost:~/.ssh/github.pub
-scp -P 2222 "$(dirname "$0")/init-remote.sh" $USERNAME@localhost:~/init.sh
+# run-vm.sh forwards host port 2222 to sshd in the VM.
+export SSHPASS="$PASSWORD"
+ssh_opts=(-o StrictHostKeyChecking=accept-new -P 2222)
+sshpass -e scp "${ssh_opts[@]}" "$key" "$USERNAME@localhost:~/.ssh/vm_to_host"
+sshpass -e scp "${ssh_opts[@]}" ~/.ssh/github "$USERNAME@localhost:~/.ssh/github"
+sshpass -e scp "${ssh_opts[@]}" ~/.ssh/github.pub "$USERNAME@localhost:~/.ssh/github.pub"
+sshpass -e scp "${ssh_opts[@]}" "$(dirname "$0")/init-remote.sh" "$USERNAME@localhost:~/init.sh"
