@@ -35,6 +35,7 @@ sudo apt install -y build-essential git gh python3 python3.12 python3.12-venv py
 # code
 mkdir -p ~/code
 cd ~/code
+git clone git@github.com:XenaScoggan/advos_final.git
 cp ~/code/advos_final/setup/config ~/.ssh/config
 
 
