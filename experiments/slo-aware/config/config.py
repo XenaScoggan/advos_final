@@ -8,14 +8,17 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def load(path):
     data = yaml.safe_load(Path(path).read_text())
-    options = data.get("memtier_benchmark") if isinstance(data, dict) else None
-    return Config(options)
+    memtier = data["memtier_benchmark"]
+    experiment = data["experiment"]
+    return Config(memtier, experiment)
 
 
 class Config:
-    def __init__(self, options):
-        self.memtier_args = memtier_args(options)
-        self.port = int(options.get("port", 11211)) if isinstance(options, dict) else 11211
+    def __init__(self, memtier: dict, experiment: dict):
+        self.memtier_args = memtier_args(memtier)
+        self.cores = experiment["cores"]
+        self.sched = experiment["sched"]
+        self.port = int(memtier["port"])
         self.cloudlab_username = cloudlab_username()
 
 

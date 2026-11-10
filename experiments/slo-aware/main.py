@@ -15,8 +15,6 @@ HERE = Path(__file__).resolve().parent
 
 def main():
     parser = argparse.ArgumentParser(description="SLO-aware memcached experiment")
-    parser.add_argument("cores", type=int)
-    parser.add_argument("sched")
     parser.add_argument("--config", type=Path, default=HERE / "config" / "default.yaml")
     args = parser.parse_args()
 

@@ -1,6 +1,6 @@
 ## TLDR; running the experiment
 ```bash
-.venv/bin/python experiments/slo-aware/main.py 4 linux --config experiments/slo-aware/config/default.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_4.yaml
 ```
 
 

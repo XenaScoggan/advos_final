@@ -9,3 +9,7 @@ memtier_benchmark:
   clients: 10
   test-time: 30
   ratio: "1:10"
+
+experiment:
+  cores: 4
+  sched: linux
