@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 ROOT = HERE.parents[1]
-MEMTIER_SCRIPT = "~/code/advos_final/experiments/slo-aware/run_memtier.sh"
+MEMTIER_SCRIPT = "~/code/advos_final/experiments/slo-aware/runner/run_memtier.sh"
 SSH_KEY = Path.home() / ".ssh" / "vm_to_host"
 
 
@@ -48,6 +48,7 @@ class Experiment:
         self.sched = sched
         self.config = config
         self.memcached = None
+        self._memcached_log = None
         self.mpstat = None
         self.perf = None
         self._mpstat_file = None
@@ -67,6 +68,9 @@ class Experiment:
         if self._mpstat_file is not None:
             self._mpstat_file.close()
             self._mpstat_file = None
+        if self._memcached_log is not None:
+            self._memcached_log.close()
+            self._memcached_log = None
 
     def _stop_perf(self):
         proc = self.perf
@@ -117,15 +121,19 @@ class Experiment:
         subprocess.run([py, str(HERE / "metrics" / "summarize.py"), str(out)], check=True)
         print(f"🏁 Experiment completed, results in {out}")
 
-    def _start_memcached(self, test_cpus, port):
-        subprocess.run(["sudo", "systemctl", "stop", "memcached"], check=False)
-        subprocess.run(["sudo", "pkill", "-x", "memcached"], check=False)
+    def _start_memcached(self, out, test_cpus, port):
+        subprocess.run(["sudo", "systemctl", "stop", "memcached"], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["sudo", "pkill", "-x", "memcached"], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if not wait_until(lambda: not listening(port)):
             raise SystemExit(f"port {port} stayed busy after stopping memcached")
-        print("stopped old memcached server")
+        self._memcached_log = open(out / "memcached.txt", "w")
         self.memcached = subprocess.Popen(
             ["sudo", "taskset", "-c", test_cpus, "memcached",
-             "-u", "memcache", "-p", str(port), "-m", "1024", "-t", "4"]
+             "-u", "memcache", "-p", str(port), "-m", "1024", "-t", "4"],
+            stdout=self._memcached_log,
+            stderr=subprocess.STDOUT,
         )
         if not wait_until(lambda: listening(port)):
             raise SystemExit(f"memcached did not start listening on port {port}")
@@ -140,12 +148,15 @@ class Experiment:
         self.mpstat = subprocess.Popen(
             ["taskset", "-c", mon_cpus, "mpstat", "-P", test_cpus, "1"],
             stdout=self._mpstat_file,
+            stderr=subprocess.DEVNULL,
             env=env,
         )
         self.perf = subprocess.Popen(
             ["sudo", "taskset", "-c", mon_cpus, "perf", "stat", "-p", server,
              "-o", str(out / "perf-stat-memtier.txt"),
              "-e", "task-clock,context-switches,cpu-migrations,page-faults"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             env=env,
         )
 
