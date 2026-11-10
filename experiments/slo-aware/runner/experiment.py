@@ -39,20 +39,26 @@ class Experiment:
         self.mpstat.stop()
         self.perf.stop()
 
-    def run(self):
+    def _validate_cores(self, online):
+        if isinstance(self.cores, bool) or not isinstance(self.cores, int) or self.cores < 1:
+            raise SystemExit("cores must be a positive integer")
+        if self.cores >= online:
+            raise SystemExit(
+                f"cores must be less than {online} so mpstat and perf have a CPU left"
+            )
+
+    def _disable_smt(self):
         subprocess.run(
             ["sudo", "tee", "/sys/devices/system/cpu/smt/control"],
             input=b"off\n",
             stdout=subprocess.DEVNULL,
             check=True,
         )
+
+    def run(self):
+        self._disable_smt()
         cpus = online_cpus()
-        if self.cores < 1:
-            raise SystemExit("cores must be a positive integer")
-        if self.cores >= len(cpus):
-            raise SystemExit(
-                f"cores must be less than {len(cpus)} so mpstat and perf have a CPU left"
-            )
+        self._validate_cores(len(cpus))
         test = cpus[: self.cores]
         monitor = cpus[self.cores :]
         test_cpus = ",".join(str(cpu) for cpu in test)
