@@ -36,7 +36,7 @@ qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
 ./setup/init-remote-to-vm.sh <VM username>
 ```
 8. you can also open a new ssh into using `ssh -p 2222 <username>@localhost`
-9. for IDE users, you can put this on your local machine's `~/.ssh/config` to ssh into the remote node and the VM inside the remote node:
+9. for IDE users, you can put this on your local machine's `~/.ssh/config` to ssh into the remote node and the VM inside the remote node from your local machine:
 ```
 Host cloudlab-node
   HostName <node name>.utah.cloudlab.us
@@ -49,6 +49,9 @@ Host cloudlab-vm
     Port 2222
     ProxyJump cloudlab-node
 ```
+
+> if the ssh to vm says something like "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!", you can remove the old host key with: `ssh-keygen -R '[localhost]:2222'`
+
 10. Inside the VM, run:
 ```bash
 # e.g. ~/init.sh "John Doe" email@example.com (your github email)
