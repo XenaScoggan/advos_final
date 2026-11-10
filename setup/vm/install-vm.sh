@@ -1,6 +1,6 @@
 #!/bin/bash
 
-cd ~/code/cloudlab-lab-prep/setup/vm
+cd ~/code/advos_final/setup/vm
 
 ./install-iso.sh &
 iso_pid=$!
