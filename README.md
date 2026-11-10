@@ -18,6 +18,7 @@
 4. Now, we'll create a VM inside this node:
 ```bash
 cd ~/code/advos_final
+./setup/setup.sh
 ./setup/vm/install-vm.sh
 qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
 
@@ -104,4 +105,10 @@ Use schbench for latency percentiles and more targeted tracing (bpftrace) when y
 # test everything: <cores> <scheduler>
 ./experiments/basic/run.sh 4 linux
 ./experiments/basic/run.sh 4 simple
+```
 
+### SLO-aware testing
+```bash
+./experiments/slo-aware/run.sh 4 linux
+./experiments/slo-aware/run.sh 4 simple
+```
