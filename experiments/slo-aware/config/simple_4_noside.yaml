@@ -1,0 +1,7 @@
+extends: linux_4.yaml
+
+experiment:
+  sched: simple
+
+gapbs:
+  enabled: false
