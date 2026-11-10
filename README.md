@@ -108,7 +108,4 @@ Use schbench for latency percentiles and more targeted tracing (bpftrace) when y
 ```
 
 ### SLO-aware testing
-```bash
-./experiments/slo-aware/run.sh 4 linux
-./experiments/slo-aware/run.sh 4 simple
-```
+go to [experiments/slo-aware/README.md](./experiments/slo-aware/README.md) for more details.

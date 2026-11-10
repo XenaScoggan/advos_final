@@ -1,5 +1,0 @@
-memtier_benchmark:
-    thread: 2
-    clients: 10
-    time: 30
-    ratio: 1:10

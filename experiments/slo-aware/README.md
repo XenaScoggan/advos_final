@@ -1,3 +1,9 @@
+## TLDR; running the experiment
+```bash
+.venv/bin/python experiments/slo-aware/main.py 4 linux --config experiments/slo-aware/config/default.yaml
+```
+
+
 ## memcached server (SLO-sensitive workload on tested CPU cores)
 ```bash
 sudo systemctl enable --now memcached
