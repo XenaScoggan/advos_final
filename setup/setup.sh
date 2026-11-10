@@ -16,7 +16,7 @@ sudo apt install -y memcached libmemcached-tools
 
 if [[ ! -d "$root/.venv" ]]; then
 	python3 -m venv "$root/.venv"
-	"$root/.venv/bin/pip" install matplotlib
+	"$root/.venv/bin/pip" install matplotlib pyyaml
 fi
 
 if [[ ! -d "$root/schbench" ]]; then
