@@ -5,6 +5,9 @@ you can create new YAMLs in the `config` folder to run different experiments.
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/simple_4.yaml
 ```
 
+> VSCode users: you can download the results from the VM to your local machine by right-clicking on the folder and selecting "Download..."
+
+
 ## memcached server (SLO-sensitive workload on tested CPU cores)
 ```bash
 sudo systemctl enable --now memcached
