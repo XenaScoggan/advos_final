@@ -7,6 +7,7 @@ from config.config import Config
 from data.plot_memcached import plot as plot_memcached
 from data.plot_mpstat import plot as plot_mpstat
 from data.summarize import summarize
+from runner.gapbs import Gapbs
 from runner.memcached import Memcached, Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf
@@ -33,12 +34,14 @@ class Experiment:
         self.config = config
         self.memcached = Memcached()
         self.memtier = Memtier()
+        self.gapbs = Gapbs()
         self.mpstat = Mpstat()
         self.perf = Perf()
         self.sched_load = SchedLoad()
 
     def cleanup(self):
         self.memcached.stop()
+        self.gapbs.stop()
         self.mpstat.stop()
         self.perf.stop()
         self.sched_load.stop()
@@ -75,6 +78,11 @@ class Experiment:
         self.sched_load.start(out, self.sched, mon_cpus)
         self.memcached.start(out, test_cpus, self.config.memcached_args)
         print(f"✅ Memcached server is running on cores {test_cpus}")
+        if self.config.gapbs_enabled:
+            print(f"🔄 sideload {self.config.gapbs_workload} on {test_cpus}")
+            self.gapbs.start(
+                out, test_cpus, self.config.gapbs_workload, self.config.gapbs_options
+            )
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
         self.mpstat.start(out, test_cpus, mon_cpus)
         self.perf.start(out, mon_cpus, self.config.perf_args)
@@ -82,6 +90,7 @@ class Experiment:
         self.memtier.run(out, self.config.cloudlab_username, self.config.memtier_args)
         self.perf.stop()
         self.mpstat.stop()
+        self.gapbs.stop()
 
         print("✅ done memtier, plotting mpstat...")
         plot_mpstat(out / "mpstat-memtier.txt", out / "mpstat-memtier.png", test)

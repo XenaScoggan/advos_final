@@ -40,7 +40,7 @@ Memcached server and GAPBS compete for CPU resources
 
 
 ### TODO:
-- gapbs sideloads 
+- sideloads metrics e.g. throughput, latency, etc. 
 - more perf events?
 - aggregate python plotter for many experiment results
 - other tools? e.g. bpftrace (optional since high overhead)

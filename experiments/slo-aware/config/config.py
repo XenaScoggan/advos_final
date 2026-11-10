@@ -1,4 +1,5 @@
 import os
+import shlex
 from pathlib import Path
 
 import yaml
@@ -14,13 +15,14 @@ def load(path):
         data["experiment"],
         data["memcached"],
         data["perf"],
+        data.get("gapbs") or {},
     )
     config.name = path.stem
     return config
 
 
 class Config:
-    def __init__(self, memtier: dict, experiment: dict, memcached: dict, perf: dict):
+    def __init__(self, memtier: dict, experiment: dict, memcached: dict, perf: dict, gapbs: dict):
         self.cores = experiment["cores"]
         self.sched = experiment["sched"]
         if "slo-us" not in experiment:
@@ -33,6 +35,11 @@ class Config:
         if not self.memcached_args:
             raise SystemExit("memcached config has no options")
         self.perf_args = option_args(perf, "perf")
+        self.gapbs_enabled = bool(gapbs.get("enabled", False))
+        self.gapbs_workload = str(gapbs.get("workload", ""))
+        self.gapbs_options = shlex.split(str(gapbs.get("options") or ""))
+        if self.gapbs_enabled and (not self.gapbs_workload or "/" in self.gapbs_workload):
+            raise SystemExit("gapbs.workload is required when gapbs is enabled")
         self.cloudlab_username = cloudlab_username()
         self.name = ""
 
