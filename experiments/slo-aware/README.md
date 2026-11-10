@@ -40,6 +40,5 @@ Memcached server and GAPBS compete for CPU resources
 
 
 ### TODO:
-- output memtier
-- add perf counters
-- python graph
+- SLO options
+- memcached latency metrics/plots

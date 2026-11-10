@@ -7,13 +7,16 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def load(path):
-    data = _read(Path(path))
-    return Config(
+    path = Path(path)
+    data = _read(path)
+    config = Config(
         data["memtier_benchmark"],
         data["experiment"],
         data["memcached"],
         data["perf"],
     )
+    config.name = path.stem
+    return config
 
 
 class Config:
@@ -28,6 +31,7 @@ class Config:
             raise SystemExit("memcached config has no options")
         self.perf_args = option_args(perf, "perf")
         self.cloudlab_username = cloudlab_username()
+        self.name = ""
 
 
 def _read(path):

@@ -68,7 +68,7 @@ class Experiment:
         mon_cpus = ",".join(str(cpu) for cpu in monitor)
 
         stamp = datetime.now().strftime("%Hh%M-%d-%m-%Y")
-        out = HERE / "results" / f"{stamp}-{self.sched}"
+        out = HERE / "results" / f"{stamp}-{self.config.name}"
         out.mkdir(parents=True, exist_ok=True)
 
         self.sched_load.start(out, self.sched, mon_cpus)
