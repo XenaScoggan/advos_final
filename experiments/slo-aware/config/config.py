@@ -8,17 +8,25 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def load(path):
     data = yaml.safe_load(Path(path).read_text())
-    memtier = data["memtier_benchmark"]
-    experiment = data["experiment"]
-    return Config(memtier, experiment)
+    return Config(
+        data["memtier_benchmark"],
+        data["experiment"],
+        data["memcached"],
+        data["perf"],
+    )
 
 
 class Config:
-    def __init__(self, memtier: dict, experiment: dict):
-        self.memtier_args = memtier_args(memtier)
+    def __init__(self, memtier: dict, experiment: dict, memcached: dict, perf: dict):
         self.cores = experiment["cores"]
         self.sched = experiment["sched"]
-        self.port = int(memtier["port"])
+        self.memtier_args = option_args(memtier, "memtier_benchmark")
+        if not self.memtier_args:
+            raise SystemExit("memtier_benchmark config has no options")
+        self.memcached_args = option_args(memcached, "memcached")
+        if not self.memcached_args:
+            raise SystemExit("memcached config has no options")
+        self.perf_args = option_args(perf, "perf")
         self.cloudlab_username = cloudlab_username()
 
 
@@ -41,18 +49,16 @@ def cloudlab_username():
     raise SystemExit("set CLOUDLAB_USERNAME in .env to the CloudLab host account")
 
 
-def memtier_args(options):
-    """Turn a mapping of memtier_benchmark options into argv."""
+def option_args(options, name):
+    """Turn a mapping of program options into --key=value argv."""
     if not isinstance(options, dict):
-        raise SystemExit("memtier_benchmark config must be a mapping of options")
+        raise SystemExit(f"{name} config must be a mapping of options")
     args = []
     for key, value in options.items():
         flag = str(key).strip().lstrip("-")
         if not flag:
-            raise SystemExit(f"empty memtier option name: {key!r}")
+            raise SystemExit(f"empty {name} option name: {key!r}")
         args.extend(_flag(flag, value))
-    if not args:
-        raise SystemExit("memtier_benchmark config has no options")
     return args
 
 

@@ -68,11 +68,11 @@ class Experiment:
         out = HERE / "results" / f"{stamp}-{self.sched}"
         out.mkdir(parents=True, exist_ok=True)
 
-        self.memcached.start(out, test_cpus, self.config.port)
+        self.memcached.start(out, test_cpus, self.config.memcached_args)
         print(f"✅ Memcached server is running on cores {test_cpus}")
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
         self.mpstat.start(out, test_cpus, mon_cpus)
-        self.perf.start(out, mon_cpus)
+        self.perf.start(out, mon_cpus, self.config.perf_args)
         print("✅ Memcached client is running on HOST machine (outside this VM)")
         self.memtier.run(out, self.config.cloudlab_username, self.config.memtier_args)
         self.perf.stop()

@@ -7,6 +7,13 @@ MEMTIER_SCRIPT = "~/code/advos_final/experiments/slo-aware/runner/run_memtier.sh
 SSH_KEY = Path.home() / ".ssh" / "vm_to_host"
 
 
+def _port(args):
+    for arg in args:
+        if arg.startswith("--port="):
+            return int(arg.split("=", 1)[1])
+    return 11211
+
+
 def listening(port):
     output = subprocess.run(["ss", "-ltn"], capture_output=True, text=True, check=False).stdout
     return f":{port} " in output
@@ -25,7 +32,8 @@ class Memcached:
         self.proc = None
         self._log = None
 
-    def start(self, out: Path, test_cpus: str, port: int):
+    def start(self, out: Path, test_cpus: str, args: list[str]):
+        port = _port(args)
         subprocess.run(["sudo", "systemctl", "stop", "memcached"], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["sudo", "pkill", "-x", "memcached"], check=False,
@@ -34,8 +42,7 @@ class Memcached:
             raise SystemExit(f"port {port} stayed busy after stopping memcached")
         self._log = open(out / "memcached.txt", "w")
         self.proc = subprocess.Popen(
-            ["sudo", "taskset", "-c", test_cpus, "memcached",
-             "-u", "memcache", "-p", str(port), "-m", "1024", "-t", "4"],
+            ["sudo", "taskset", "-c", test_cpus, "memcached", *args],
             stdout=self._log,
             stderr=subprocess.STDOUT,
         )

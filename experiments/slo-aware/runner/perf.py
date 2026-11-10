@@ -7,7 +7,7 @@ class Perf:
     def __init__(self):
         self.proc = None
 
-    def start(self, out: Path, mon_cpus: str):
+    def start(self, out: Path, mon_cpus: str, args: list[str]):
         server = subprocess.run(
             ["pgrep", "-n", "-x", "memcached"], capture_output=True, text=True, check=True
         ).stdout.strip()
@@ -16,8 +16,7 @@ class Perf:
         env["LC_NUMERIC"] = "C"
         self.proc = subprocess.Popen(
             ["sudo", "taskset", "-c", mon_cpus, "perf", "stat", "-p", server,
-             "-o", str(out / "perf-stat-memtier.txt"),
-             "-e", "task-clock,context-switches,cpu-migrations,page-faults"],
+             "-o", str(out / "perf-stat-memtier.txt"), *args],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             env=env,

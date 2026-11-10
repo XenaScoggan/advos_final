@@ -1,6 +1,16 @@
-# Keys are memtier_benchmark options, without the leading dashes.
-# A value becomes --key=value. true becomes a bare --key. false is omitted.
-# Anything from `~/code/memtier_benchmark/memtier_benchmark  --help` can go here.
+experiment:
+  cores: 4
+  sched: linux
+
+# keys are memcached options without the leading dashes
+# anything from `memcached --help` can go here
+memcached:
+  user: memcache
+  port: 11211
+  memory-limit: 1024
+  threads: 4
+
+# anything from `~/code/memtier_benchmark/memtier_benchmark  --help` can go here
 memtier_benchmark:
   server: 127.0.0.1
   port: 11211
@@ -10,6 +20,7 @@ memtier_benchmark:
   test-time: 30
   ratio: "1:10"
 
-experiment:
-  cores: 4
-  sched: linux
+# keys are perf stat options without the leading dashes
+# adding new events != getting it plotted/summarized (you need to also write the plot/summarize code)
+perf:
+  event: task-clock,context-switches,cpu-migrations,page-faults
