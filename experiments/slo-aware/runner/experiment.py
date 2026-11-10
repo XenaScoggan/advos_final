@@ -93,7 +93,9 @@ class Experiment:
         self.gapbs.stop()
 
         print("✅ done memtier, plotting mpstat...")
-        plot_mpstat(out / "mpstat-memtier.txt", out / "mpstat-memtier.png", test)
-        plot_memcached(out / "memtier.txt", out / "memcached-latency.png", self.config.slo_us)
+        plot_mpstat(out / "mpstat-memtier.txt", out / "mpstat-memtier.png", test, self.config.label)
+        plot_memcached(
+            out / "memtier.txt", out / "memcached-latency.png", self.config.slo_us, self.config.label
+        )
         (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")

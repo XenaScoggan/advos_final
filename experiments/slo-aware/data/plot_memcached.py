@@ -34,7 +34,7 @@ def parse_latency(path):
     return seconds, series
 
 
-def plot(path, dest, slo_us):
+def plot(path, dest, slo_us, label):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -45,6 +45,7 @@ def plot(path, dest, slo_us):
     for name in ("p50", "p95", "p99"):
         axis.plot(seconds, series[name], label=name)
     axis.axhline(slo_us, color="red", linewidth=1.5, label=f"SLO {slo_us} µs")
+    axis.set_title(f"Memcached request latencies - {label}")
     axis.set_xlabel("time (s)")
     axis.set_ylabel("latency (µs)")
     axis.legend(loc="upper right")
@@ -55,9 +56,10 @@ def plot(path, dest, slo_us):
 
 
 def main():
-    if len(sys.argv) != 4:
-        raise SystemExit(f"usage: {sys.argv[0]} memtier.txt memcached-latency.png slo-us")
-    plot(Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3]))
+    if len(sys.argv) not in (4, 5):
+        raise SystemExit(f"usage: {sys.argv[0]} memtier.txt memcached-latency.png slo-us [label]")
+    label = sys.argv[4] if len(sys.argv) == 5 else ""
+    plot(Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3]), label)
 
 
 if __name__ == "__main__":

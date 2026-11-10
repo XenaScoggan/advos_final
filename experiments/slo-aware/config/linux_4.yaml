@@ -1,4 +1,5 @@
 experiment:
+  name: EEVDF scheduler with 4 cores
   cores: 4
   sched: linux
   slo-us: 600

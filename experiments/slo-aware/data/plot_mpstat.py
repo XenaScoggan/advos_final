@@ -84,7 +84,7 @@ def parse_mpstat(path, cpus=None):
     return elapsed, series
 
 
-def plot(path, dest, cpus=None):
+def plot(path, dest, cpus=None, label=""):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -94,6 +94,7 @@ def plot(path, dest, cpus=None):
     figure, axis = plt.subplots(figsize=(10, 5))
     for name in FIELDS:
         axis.plot(elapsed, series[name], label=name)
+    axis.set_title(f"CPU utilizations - {label}")
     axis.set_xlabel("time (s)")
     axis.set_ylabel("% average CPU")
     axis.set_ylim(0, 100)

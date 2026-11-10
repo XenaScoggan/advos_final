@@ -25,6 +25,7 @@ class Config:
     def __init__(self, memtier: dict, experiment: dict, memcached: dict, perf: dict, gapbs: dict):
         self.cores = experiment["cores"]
         self.sched = experiment["sched"]
+        self.label = str(experiment.get("name") or "")
         if "slo-us" not in experiment:
             raise SystemExit("experiment.slo-us is required")
         self.slo_us = int(experiment["slo-us"])
