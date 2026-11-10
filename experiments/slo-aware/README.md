@@ -40,5 +40,7 @@ Memcached server and GAPBS compete for CPU resources
 
 
 ### TODO:
-- SLO options
-- memcached latency metrics/plots
+- gapbs sideloads 
+- more perf events?
+- aggregate python plotter for many experiment results
+- other tools? e.g. bpftrace (optional since high overhead)

@@ -4,8 +4,9 @@ from datetime import datetime
 from pathlib import Path
 
 from config.config import Config
-from metrics.plot_mpstat import plot
-from metrics.summarize import summarize
+from data.plot_memcached import plot as plot_memcached
+from data.plot_mpstat import plot as plot_mpstat
+from data.summarize import summarize
 from runner.memcached import Memcached, Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf
@@ -83,6 +84,7 @@ class Experiment:
         self.mpstat.stop()
 
         print("✅ done memtier, plotting mpstat...")
-        plot(out / "mpstat-memtier.txt", out / "mpstat-memtier.png", test)
+        plot_mpstat(out / "mpstat-memtier.txt", out / "mpstat-memtier.png", test)
+        plot_memcached(out / "memtier.txt", out / "memcached-latency.png", self.config.slo_us)
         (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")

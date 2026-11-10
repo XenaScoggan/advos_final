@@ -1,6 +1,7 @@
 experiment:
   cores: 4
   sched: linux
+  slo-us: 600
 
 # keys are memcached options without the leading dashes
 # anything from `memcached --help` can go here
@@ -19,6 +20,8 @@ memtier_benchmark:
   clients: 10
   test-time: 30
   ratio: "1:10"
+  realtime-latencies: true
+  print-percentiles: "50,95,99"
 
 # keys are perf stat options without the leading dashes
 # adding new events != getting it plotted/summarized (you need to also write the plot/summarize code)

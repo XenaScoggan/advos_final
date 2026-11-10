@@ -23,6 +23,9 @@ class Config:
     def __init__(self, memtier: dict, experiment: dict, memcached: dict, perf: dict):
         self.cores = experiment["cores"]
         self.sched = experiment["sched"]
+        if "slo-us" not in experiment:
+            raise SystemExit("experiment.slo-us is required")
+        self.slo_us = int(experiment["slo-us"])
         self.memtier_args = option_args(memtier, "memtier_benchmark")
         if not self.memtier_args:
             raise SystemExit("memtier_benchmark config has no options")
