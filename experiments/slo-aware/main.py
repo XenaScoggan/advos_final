@@ -18,7 +18,8 @@ def main():
     parser.add_argument("--config", type=Path, default=HERE / "config" / "default.yaml")
     args = parser.parse_args()
 
-    experiment = Experiment(args.cores, args.sched, load(args.config))
+    config = load(args.config)
+    experiment = Experiment(config)
 
     def _stop(signum, _frame):
         raise SystemExit(128 + signum)

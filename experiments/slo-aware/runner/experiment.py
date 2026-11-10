@@ -1,16 +1,16 @@
-import os
-import shlex
-import signal
+import json
 import subprocess
-import sys
-import time
 from datetime import datetime
 from pathlib import Path
 
+from config.config import Config
+from metrics.plot_mpstat import plot
+from metrics.summarize import summarize
+from runner.memcached import Memcached, Memtier
+from runner.mpstat import Mpstat
+from runner.perf import Perf
+
 HERE = Path(__file__).resolve().parents[1]
-ROOT = HERE.parents[1]
-MEMTIER_SCRIPT = "~/code/advos_final/experiments/slo-aware/runner/run_memtier.sh"
-SSH_KEY = Path.home() / ".ssh" / "vm_to_host"
 
 
 def online_cpus():
@@ -24,60 +24,20 @@ def online_cpus():
     return cpus
 
 
-def python_bin():
-    venv = ROOT / ".venv" / "bin" / "python"
-    return venv if venv.is_file() else Path(sys.executable)
-
-
-def listening(port):
-    output = subprocess.run(["ss", "-ltn"], capture_output=True, text=True, check=False).stdout
-    return f":{port} " in output
-
-
-def wait_until(predicate, attempts=50):
-    for _ in range(attempts):
-        if predicate():
-            return True
-        time.sleep(0.1)
-    return False
-
-
 class Experiment:
-    def __init__(self, cores, sched, config):
-        self.cores = cores
-        self.sched = sched
+    def __init__(self, config: Config):
+        self.cores = config.cores
+        self.sched = config.sched
         self.config = config
-        self.memcached = None
-        self._memcached_log = None
-        self.mpstat = None
-        self.perf = None
-        self._mpstat_file = None
+        self.memcached = Memcached()
+        self.memtier = Memtier()
+        self.mpstat = Mpstat()
+        self.perf = Perf()
 
     def cleanup(self):
-        subprocess.run(["sudo", "pkill", "-x", "memcached"], check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self._stop_mpstat()
-        self._stop_perf()
-
-    def _stop_mpstat(self):
-        proc = self.mpstat
-        self.mpstat = None
-        if proc is not None and proc.poll() is None:
-            proc.send_signal(signal.SIGTERM)
-            proc.wait()
-        if self._mpstat_file is not None:
-            self._mpstat_file.close()
-            self._mpstat_file = None
-        if self._memcached_log is not None:
-            self._memcached_log.close()
-            self._memcached_log = None
-
-    def _stop_perf(self):
-        proc = self.perf
-        self.perf = None
-        if proc is not None and proc.poll() is None:
-            subprocess.run(["sudo", "kill", "-INT", str(proc.pid)], check=False)
-            proc.wait()
+        self.memcached.stop()
+        self.mpstat.stop()
+        self.perf.stop()
 
     def run(self):
         subprocess.run(
@@ -102,74 +62,17 @@ class Experiment:
         out = HERE / "results" / f"{stamp}-{self.sched}"
         out.mkdir(parents=True, exist_ok=True)
 
-        self._start_memcached(test_cpus, self.config.port)
+        self.memcached.start(out, test_cpus, self.config.port)
         print(f"✅ Memcached server is running on cores {test_cpus}")
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
-        self._start_monitors(out, test_cpus, mon_cpus)
+        self.mpstat.start(out, test_cpus, mon_cpus)
+        self.perf.start(out, mon_cpus)
         print("✅ Memcached client is running on HOST machine (outside this VM)")
-        self._run_memtier(out, self.config.memtier_args)
-        self._stop_perf()
-        self._stop_mpstat()
+        self.memtier.run(out, self.config.cloudlab_username, self.config.memtier_args)
+        self.perf.stop()
+        self.mpstat.stop()
 
         print("✅ done memtier, plotting mpstat...")
-        py = str(python_bin())
-        subprocess.run(
-            [py, str(HERE / "metrics" / "plot_mpstat.py"),
-             str(out / "mpstat-memtier.txt"), str(out / "mpstat-memtier.png"), test_cpus],
-            check=True,
-        )
-        subprocess.run([py, str(HERE / "metrics" / "summarize.py"), str(out)], check=True)
+        plot(out / "mpstat-memtier.txt", out / "mpstat-memtier.png", test)
+        (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")
-
-    def _start_memcached(self, out, test_cpus, port):
-        subprocess.run(["sudo", "systemctl", "stop", "memcached"], check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["sudo", "pkill", "-x", "memcached"], check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if not wait_until(lambda: not listening(port)):
-            raise SystemExit(f"port {port} stayed busy after stopping memcached")
-        self._memcached_log = open(out / "memcached.txt", "w")
-        self.memcached = subprocess.Popen(
-            ["sudo", "taskset", "-c", test_cpus, "memcached",
-             "-u", "memcache", "-p", str(port), "-m", "1024", "-t", "4"],
-            stdout=self._memcached_log,
-            stderr=subprocess.STDOUT,
-        )
-        if not wait_until(lambda: listening(port)):
-            raise SystemExit(f"memcached did not start listening on port {port}")
-
-    def _start_monitors(self, out, test_cpus, mon_cpus):
-        server = subprocess.run(
-            ["pgrep", "-n", "-x", "memcached"], capture_output=True, text=True, check=True
-        ).stdout.strip()
-        self._mpstat_file = open(out / "mpstat-memtier.txt", "w")
-        env = os.environ.copy()
-        env["LC_NUMERIC"] = "C"
-        self.mpstat = subprocess.Popen(
-            ["taskset", "-c", mon_cpus, "mpstat", "-P", test_cpus, "1"],
-            stdout=self._mpstat_file,
-            stderr=subprocess.DEVNULL,
-            env=env,
-        )
-        self.perf = subprocess.Popen(
-            ["sudo", "taskset", "-c", mon_cpus, "perf", "stat", "-p", server,
-             "-o", str(out / "perf-stat-memtier.txt"),
-             "-e", "task-clock,context-switches,cpu-migrations,page-faults"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            env=env,
-        )
-
-    def _run_memtier(self, out, args):
-        remote = " ".join([MEMTIER_SCRIPT, *(shlex.quote(arg) for arg in args)])
-        log = open(out / "memtier.txt", "w")
-        try:
-            ssh = subprocess.run(
-                ["ssh", "-i", str(SSH_KEY), f"{self.config.cloudlab_username}@10.0.2.2", remote],
-                stdout=log,
-                stderr=subprocess.STDOUT,
-            )
-        finally:
-            log.close()
-        if ssh.returncode != 0:
-            raise SystemExit(f"memtier exited {ssh.returncode}, see {out / 'memtier.txt'}")
