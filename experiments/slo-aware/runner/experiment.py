@@ -1,0 +1,101 @@
+import json
+import subprocess
+from datetime import datetime
+from pathlib import Path
+
+from config.config import Config
+from data.plot_memcached import plot as plot_memcached
+from data.plot_mpstat import plot as plot_mpstat
+from data.summarize import summarize
+from runner.gapbs import Gapbs
+from runner.memcached import Memcached, Memtier
+from runner.mpstat import Mpstat
+from runner.perf import Perf
+from runner.sched_load import SchedLoad
+
+HERE = Path(__file__).resolve().parents[1]
+
+
+def online_cpus():
+    cpus = []
+    for part in Path("/sys/devices/system/cpu/online").read_text().strip().split(","):
+        if "-" in part:
+            start, end = part.split("-", 1)
+            cpus.extend(range(int(start), int(end) + 1))
+        elif part:
+            cpus.append(int(part))
+    return cpus
+
+
+class Experiment:
+    def __init__(self, config: Config):
+        self.cores = config.cores
+        self.sched = config.sched
+        self.config = config
+        self.memcached = Memcached()
+        self.memtier = Memtier()
+        self.gapbs = Gapbs()
+        self.mpstat = Mpstat()
+        self.perf = Perf()
+        self.sched_load = SchedLoad()
+
+    def cleanup(self):
+        self.memcached.stop()
+        self.gapbs.stop()
+        self.mpstat.stop()
+        self.perf.stop()
+        self.sched_load.stop()
+
+    def _validate_cores(self, online):
+        if isinstance(self.cores, bool) or not isinstance(self.cores, int) or self.cores < 1:
+            raise SystemExit("cores must be a positive integer")
+        if self.cores >= online:
+            raise SystemExit(
+                f"cores must be less than {online} so mpstat and perf have a CPU left"
+            )
+
+    def _disable_smt(self):
+        subprocess.run(
+            ["sudo", "tee", "/sys/devices/system/cpu/smt/control"],
+            input=b"off\n",
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
+
+    def run(self):
+        self._disable_smt()
+        cpus = online_cpus()
+        self._validate_cores(len(cpus))
+        test = cpus[: self.cores]
+        monitor = cpus[self.cores :]
+        test_cpus = ",".join(str(cpu) for cpu in test)
+        mon_cpus = ",".join(str(cpu) for cpu in monitor)
+
+        stamp = datetime.now().strftime("%Hh%M-%d-%m-%Y")
+        out = HERE / "results" / f"{stamp}-{self.config.name}"
+        out.mkdir(parents=True, exist_ok=True)
+
+        self.sched_load.start(out, self.sched, mon_cpus)
+        self.memcached.start(out, test_cpus, self.config.memcached_args)
+        print(f"✅ Memcached server is running on cores {test_cpus}")
+        if self.config.gapbs_enabled:
+            print(f"🔄 sideload {self.config.gapbs_workload} on {test_cpus}")
+            self.gapbs.start(
+                out, test_cpus, self.config.gapbs_workload, self.config.gapbs_options
+            )
+        print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
+        self.mpstat.start(out, test_cpus, mon_cpus)
+        self.perf.start(out, mon_cpus, self.config.perf_args)
+        print("✅ Memcached client is running on HOST machine (outside this VM)")
+        self.memtier.run(out, self.config.cloudlab_username, self.config.memtier_args)
+        self.perf.stop()
+        self.mpstat.stop()
+        self.gapbs.stop()
+
+        print("✅ done memtier, plotting mpstat...")
+        plot_mpstat(out / "mpstat-memtier.txt", out / "mpstat-memtier.png", test, self.config.label)
+        plot_memcached(
+            out / "memtier.txt", out / "memcached-latency.png", self.config.slo_us, self.config.label
+        )
+        (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
+        print(f"🏁 Experiment completed, results in {out}")

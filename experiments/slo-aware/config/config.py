@@ -1,0 +1,108 @@
+import os
+import shlex
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def load(path):
+    path = Path(path)
+    data = _read(path)
+    config = Config(
+        data["memtier_benchmark"],
+        data["experiment"],
+        data["memcached"],
+        data["perf"],
+        data.get("gapbs") or {},
+    )
+    config.name = path.stem
+    return config
+
+
+class Config:
+    def __init__(self, memtier: dict, experiment: dict, memcached: dict, perf: dict, gapbs: dict):
+        self.cores = experiment["cores"]
+        self.sched = experiment["sched"]
+        self.label = str(experiment.get("name") or "")
+        if "slo-us" not in experiment:
+            raise SystemExit("experiment.slo-us is required")
+        self.slo_us = int(experiment["slo-us"])
+        self.memtier_args = option_args(memtier, "memtier_benchmark")
+        if not self.memtier_args:
+            raise SystemExit("memtier_benchmark config has no options")
+        self.memcached_args = option_args(memcached, "memcached")
+        if not self.memcached_args:
+            raise SystemExit("memcached config has no options")
+        self.perf_args = option_args(perf, "perf")
+        self.gapbs_enabled = bool(gapbs.get("enabled", False))
+        self.gapbs_workload = str(gapbs.get("workload", ""))
+        self.gapbs_options = shlex.split(str(gapbs.get("options") or ""))
+        if self.gapbs_enabled and (not self.gapbs_workload or "/" in self.gapbs_workload):
+            raise SystemExit("gapbs.workload is required when gapbs is enabled")
+        self.cloudlab_username = cloudlab_username()
+        self.name = ""
+
+
+def _read(path):
+    data = yaml.safe_load(path.read_text()) or {}
+    parent = data.pop("extends", None)
+    if not parent:
+        return data
+    return _merge(_read(path.parent / parent), data)
+
+
+def _merge(base, override):
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def cloudlab_username():
+    name = os.environ.get("CLOUDLAB_USERNAME", "").strip()
+    if name:
+        return name
+    env_path = ROOT / ".env"
+    if env_path.is_file():
+        for raw in env_path.read_text().splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            if key.strip() != "CLOUDLAB_USERNAME":
+                continue
+            name = value.strip().strip("\"'")
+            if name:
+                return name
+    raise SystemExit("set CLOUDLAB_USERNAME in .env to the CloudLab host account")
+
+
+def option_args(options, name):
+    """Turn a mapping of program options into --key=value argv."""
+    if not isinstance(options, dict):
+        raise SystemExit(f"{name} config must be a mapping of options")
+    args = []
+    for key, value in options.items():
+        flag = str(key).strip().lstrip("-")
+        if not flag:
+            raise SystemExit(f"empty {name} option name: {key!r}")
+        args.extend(_flag(flag, value))
+    return args
+
+
+def _flag(flag, value):
+    if value is None or value is False:
+        return []
+    if value is True:
+        return [f"--{flag}"]
+    if isinstance(value, list):
+        built = []
+        for item in value:
+            built.extend(_flag(flag, item))
+        return built
+    return [f"--{flag}={value}"]

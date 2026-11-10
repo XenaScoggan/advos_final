@@ -1,0 +1,8 @@
+extends: linux_4.yaml
+
+experiment:
+  name: EEVDF scheduler with 4 cores (no sideloads)
+  sched: linux
+
+gapbs:
+  enabled: false

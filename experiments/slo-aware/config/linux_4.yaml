@@ -1,0 +1,38 @@
+experiment:
+  name: EEVDF scheduler with 4 cores
+  cores: 4
+  sched: linux
+  slo-us: 600
+
+# keys are memcached options without the leading dashes
+# anything from `memcached --help` can go here
+memcached:
+  user: memcache
+  port: 11211
+  memory-limit: 1024
+  threads: 4
+
+# anything from `~/code/memtier_benchmark/memtier_benchmark  --help` can go here
+memtier_benchmark:
+  server: 127.0.0.1
+  port: 11211
+  protocol: memcache_text
+  threads: 2
+  clients: 10
+  test-time: 30
+  ratio: "1:10"
+  realtime-latencies: true
+  print-percentiles: "50,95,99"
+
+# sideload (low-priority)
+gapbs:
+  enabled: true
+  # available: bc, bfs, cc, cc_sv, converter, pr, pr_spmv, sssp, tc 
+  workload: pr
+  # search options e.g. ~/code/gapbs/pr -h
+  options: -g 20 -n 10
+
+# keys are perf stat options without the leading dashes
+# adding new events != getting it plotted/summarized (you need to also write the plot/summarize code)
+perf:
+  event: task-clock,context-switches,cpu-migrations,page-faults

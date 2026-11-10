@@ -1,0 +1,50 @@
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+SCHED_EXT_STATE = Path("/sys/kernel/sched_ext/state")
+
+
+class SchedLoad:
+    def __init__(self):
+        self.proc = None
+        self._log = None
+
+    def start(self, out: Path, sched: str, mon_cpus: str):
+        if sched == "linux":
+            return
+        if "/" in sched or sched in ("", ".", ".."):
+            raise SystemExit(f"invalid scheduler name {sched!r}")
+
+        source = ROOT / "scheduler" / sched
+        binary = source / "build" / f"scx_{sched}"
+        subprocess.run(["make", "-C", str(source)], check=True)
+        if not binary.is_file():
+            raise SystemExit(f"missing {binary} after make")
+
+        state = SCHED_EXT_STATE.read_text().strip() if SCHED_EXT_STATE.exists() else "missing"
+        if state != "disabled":
+            raise SystemExit(f"sched_ext state is '{state}'; stop the current scheduler first")
+
+        self._log = open(out / f"scx_{sched}.txt", "w")
+        self.proc = subprocess.Popen(
+            ["sudo", "taskset", "-c", mon_cpus, str(binary)],
+            stdout=self._log,
+            stderr=subprocess.STDOUT,
+        )
+        for _ in range(50):
+            if SCHED_EXT_STATE.exists() and SCHED_EXT_STATE.read_text().strip() == "enabled":
+                return
+            time.sleep(0.1)
+        raise SystemExit(f"scx_{sched} did not attach; see {out / f'scx_{sched}.txt'}")
+
+    def stop(self):
+        proc = self.proc
+        self.proc = None
+        if proc is not None and proc.poll() is None:
+            subprocess.run(["sudo", "kill", "-INT", str(proc.pid)], check=False)
+            proc.wait()
+        if self._log is not None:
+            self._log.close()
+            self._log = None

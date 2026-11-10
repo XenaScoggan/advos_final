@@ -1,0 +1,8 @@
+extends: linux_4.yaml
+
+experiment:
+  name: Simple scheduler with 4 cores (no sideloads)
+  sched: simple
+
+gapbs:
+  enabled: false
