@@ -9,6 +9,7 @@ from metrics.summarize import summarize
 from runner.memcached import Memcached, Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf
+from runner.sched_load import SchedLoad
 
 HERE = Path(__file__).resolve().parents[1]
 
@@ -33,11 +34,13 @@ class Experiment:
         self.memtier = Memtier()
         self.mpstat = Mpstat()
         self.perf = Perf()
+        self.sched_load = SchedLoad()
 
     def cleanup(self):
         self.memcached.stop()
         self.mpstat.stop()
         self.perf.stop()
+        self.sched_load.stop()
 
     def _validate_cores(self, online):
         if isinstance(self.cores, bool) or not isinstance(self.cores, int) or self.cores < 1:
@@ -68,6 +71,7 @@ class Experiment:
         out = HERE / "results" / f"{stamp}-{self.sched}"
         out.mkdir(parents=True, exist_ok=True)
 
+        self.sched_load.start(out, self.sched, mon_cpus)
         self.memcached.start(out, test_cpus, self.config.memcached_args)
         print(f"✅ Memcached server is running on cores {test_cpus}")
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")

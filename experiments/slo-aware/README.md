@@ -1,8 +1,9 @@
-## TLDR; running the experiment
+## running the experiments
+you can create new YAMLs in the `config` folder to run different experiments.
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_4.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/simple_4.yaml
 ```
-
 
 ## memcached server (SLO-sensitive workload on tested CPU cores)
 ```bash

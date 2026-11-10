@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def load(path):
-    data = yaml.safe_load(Path(path).read_text())
+    data = _read(Path(path))
     return Config(
         data["memtier_benchmark"],
         data["experiment"],
@@ -28,6 +28,24 @@ class Config:
             raise SystemExit("memcached config has no options")
         self.perf_args = option_args(perf, "perf")
         self.cloudlab_username = cloudlab_username()
+
+
+def _read(path):
+    data = yaml.safe_load(path.read_text()) or {}
+    parent = data.pop("extends", None)
+    if not parent:
+        return data
+    return _merge(_read(path.parent / parent), data)
+
+
+def _merge(base, override):
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
 
 
 def cloudlab_username():

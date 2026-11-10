@@ -38,8 +38,12 @@ LDFLAGS := -lelf -lz -lpthread
 all: $(BIN)
 
 # One sched_ext build produces vmlinux.h, libbpf, and bpftool together.
-kernel-headers:
-	$(MAKE) -C $(SCX_DIR) $(VMLINUX_H)
+# This file is a normal prerequisite of the local header, so it needs its own rule.
+# An order-only kernel-headers dependency is not enough when the file is missing.
+kernel-headers: $(VMLINUX_H)
+
+$(VMLINUX_H):
+	$(MAKE) -C $(SCX_DIR) VMLINUX_BTF=/sys/kernel/btf/vmlinux $@
 
 # sched_ext_ops gained these fields in 7.1, ahead of cpu_online and name.
 $(VMLINUX_LOCAL): $(VMLINUX_H) patch_vmlinux.py | kernel-headers $(OUT)
