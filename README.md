@@ -58,7 +58,7 @@ Host cloudlab-vm
 ~/init.sh "John Doe" email@example.com
 ```
 11. Change working dir into `~/code`. This is the main directory that contains the project repo and the linux repo we're going to clone in next steps.
-12. install dependencies and create python venvfor repo:
+12. install dependencies and create python venv for repo:
 ```bash
 cd ~/code/advos_final
 ./setup/setup.sh
