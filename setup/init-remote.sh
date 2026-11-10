@@ -30,7 +30,7 @@ sudo add-apt-repository -y ppa:deadsnakes/ppa
 sudo apt update
 sudo apt install -y build-essential git gh python3 python3.12 python3.12-venv python3.12-dev cmake libgtest-dev \
     libncurses-dev bison flex libssl-dev libelf-dev dwarves bc \
-    cpio kmod initramfs-tools zstd meson xorriso bear
+    cpio kmod initramfs-tools zstd meson xorriso bear sshpass
 
 # code
 mkdir -p ~/code
