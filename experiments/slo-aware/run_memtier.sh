@@ -21,7 +21,7 @@ start_memtier() {
 		--threads="$THREADS" \
 		--clients="$CLIENTS" \
 		--test-time="$TIME" \
-		--ratio="$RATIO"
+		--ratio="$RATIO" 
 }
 
 start_memtier &
