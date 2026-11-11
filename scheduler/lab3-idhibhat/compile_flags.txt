@@ -1,9 +1,0 @@
--Ibuild
--Iinclude
--I/home/a/code/linux/tools/sched_ext/include
--I/home/a/code/linux/tools/sched_ext/include/bpf-compat
--I/home/a/code/linux/tools/sched_ext/build/include
--I/home/a/code/linux/tools/include/uapi
--I/home/a/code/linux/include
--D__TARGET_ARCH_x86
--DLAB3_POLICY_HEADER="include/scheduler_policy.h"

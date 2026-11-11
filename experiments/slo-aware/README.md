@@ -3,7 +3,11 @@ you can create new YAMLs in the `config` folder to run different experiments.
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_4_pr.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_4_pr.yaml
+
+# custom schedulers
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/simple_4_pr.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/lab3-idhibhat_4_pr.yaml
+
 ```
 
 > VSCode users: you can download the results from the VM to your local machine by right-clicking on the folder and selecting "Download..."
