@@ -99,13 +99,13 @@ def _stat_row(match):
 
 def parse_memtier(path):
     text = Path(path).read_text()
-    threads = re.search(r"^(\d+)\s+Threads", text, re.M)
-    connections = re.search(r"^(\d+)\s+Connections per thread", text, re.M)
-    seconds = re.search(r"^(\d+)\s+Seconds", text, re.M)
+    threads = re.search(r"^(\d+)\s+Threads", text, re.MULTILINE)
+    connections = re.search(r"^(\d+)\s+Connections per thread", text, re.MULTILINE)
+    seconds = re.search(r"^(\d+)\s+Seconds", text, re.MULTILINE)
     row = re.compile(
         r"^(Sets|Gets|Waits|Totals)\s+(\S+)\s+(\S+)\s+(\S+)\s+"
         r"(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)",
-        re.M,
+        re.MULTILINE,
     )
     stats = {}
     for match in row.finditer(text):
@@ -120,17 +120,30 @@ def parse_memtier(path):
     }
 
 
+def _perf_stats(directory):
+    stats = {}
+    for name in ("memcached", "gapbs"):
+        path = directory / f"perf-stat-{name}.txt"
+        if path.exists():
+            stats[name] = parse_perf_stat(path)
+    if "memcached" not in stats:
+        raise SystemExit(f"no perf stat log in {directory}")
+    return stats
+
+
 def summarize(result_dir):
     directory = Path(result_dir)
     memtier = directory / "memtier.txt"
     if not memtier.exists():
         raise SystemExit(f"no memtier log in {directory}")
-    return [{
-        "bench": "memtier",
-        "memtier": parse_memtier(memtier),
-        "perf": parse_perf_stat(directory / "perf-stat.txt"),
-        "mpstat": parse_mpstat_avg(directory / "mpstat.txt"),
-    }]
+    return [
+        {
+            "bench": "memtier",
+            "memtier": parse_memtier(memtier),
+            "perf": _perf_stats(directory),
+            "mpstat": parse_mpstat_avg(directory / "mpstat.txt"),
+        }
+    ]
 
 
 def main():

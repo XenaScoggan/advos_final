@@ -6,11 +6,12 @@ from pathlib import Path
 from config.config import Config
 from data.plot_memcached import plot as plot_memcached
 from data.plot_mpstat import plot as plot_mpstat
+from data.plot_perf_stat import plot as plot_perf
 from data.summarize import summarize
 from runner.gapbs import Gapbs
 from runner.memcached import Memcached, Memtier
 from runner.mpstat import Mpstat
-from runner.perf import Perf
+from runner.perf import Perf, memcached_pid
 from runner.sched_load import SchedLoad
 
 HERE = Path(__file__).resolve().parents[1]
@@ -47,7 +48,11 @@ class Experiment:
         self.sched_load.stop()
 
     def _validate_cores(self, online):
-        if isinstance(self.cores, bool) or not isinstance(self.cores, int) or self.cores < 1:
+        if (
+            isinstance(self.cores, bool)
+            or not isinstance(self.cores, int)
+            or self.cores < 1
+        ):
             raise SystemExit("cores must be a positive integer")
         if self.cores >= online:
             raise SystemExit(
@@ -61,7 +66,10 @@ class Experiment:
             return shared, shared
         memcached_cores = self.config.memcached_cores
         gapbs_cores = self.config.gapbs_cores
-        for name, count in (("memcached-cores", memcached_cores), ("gapbs-cores", gapbs_cores)):
+        for name, count in (
+            ("memcached-cores", memcached_cores),
+            ("gapbs-cores", gapbs_cores),
+        ):
             if isinstance(count, bool) or not isinstance(count, int) or count < 1:
                 raise SystemExit(f"{name} must be a positive integer")
         if memcached_cores + gapbs_cores != len(test):
@@ -96,7 +104,7 @@ class Experiment:
 
         self.sched_load.start(out, self.sched, mon_cpus)
         memcached_cpus, gapbs_cpus = self._partition(test)
-        
+
         self.memcached.start(out, memcached_cpus, self.config.memcached_args)
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
@@ -108,7 +116,15 @@ class Experiment:
 
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
         self.mpstat.start(out, test_cpus, mon_cpus)
-        self.perf.start(out, mon_cpus, self.config.perf_args)
+        perf_logs = [("memcached", out / "perf-stat-memcached.txt")]
+        self.perf.start(
+            out, mon_cpus, self.config.perf_args, memcached_pid(), "memcached"
+        )
+        if self.config.gapbs_enabled:
+            perf_logs.append(("gapbs", out / "perf-stat-gapbs.txt"))
+            self.perf.start(
+                out, mon_cpus, self.config.perf_args, self.gapbs.pid(), "gapbs"
+            )
         print("✅ Memcached client is running on HOST machine (outside this VM)")
         self.memtier.run(out, self.config.cloudlab_username, self.config.memtier_args)
         self.perf.stop()
@@ -117,8 +133,12 @@ class Experiment:
 
         print("✅ done memtier, plotting mpstat...")
         plot_mpstat(out / "mpstat.txt", out / "mpstat.png", test, self.config.label)
+        plot_perf(perf_logs, out / "perf-stat.png", self.config.label)
         plot_memcached(
-            out / "memtier.txt", out / "memcached-latency.png", self.config.slo_us, self.config.label
+            out / "memtier.txt",
+            out / "memcached-latency.png",
+            self.config.slo_us,
+            self.config.label,
         )
         (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")

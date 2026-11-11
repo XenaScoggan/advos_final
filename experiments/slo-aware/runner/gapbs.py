@@ -1,57 +1,119 @@
 import subprocess
-import threading
+import time
 from pathlib import Path
 
 GAPBS = Path.home() / "code" / "gapbs"
+# gapbs run has to outlive memtier; the process is killed when the measurement stops.
+TRIALS = "100000"
+
+
+def _comm(pid):
+    try:
+        return Path(f"/proc/{pid}/comm").read_text().strip()
+    except OSError:
+        return ""
+
+
+def _find(root, name):
+    if _comm(root) == name:
+        return root
+    found = subprocess.run(
+        ["pgrep", "-P", str(root)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    for part in found.stdout.split():
+        child = _find(int(part), name)
+        if child is not None:
+            return child
+    return None
+
+
+def _with_trials(options):
+    kept = []
+    skip = False
+    for arg in options:
+        if skip:
+            skip = False
+            continue
+        if arg == "-n":
+            skip = True
+            continue
+        if arg.startswith("-n") and arg != "-n":
+            continue
+        kept.append(arg)
+    return [*kept, "-n", TRIALS]
 
 
 class Gapbs:
     def __init__(self):
         self.proc = None
         self._log = None
-        self._thread = None
-        self._stop = False
-        self._lock = threading.Lock()
+        self._workload = None
 
     def start(self, out: Path, test_cpus: str, workload: str, options: list[str]):
         binary = GAPBS / workload
         if not binary.is_file():
             raise SystemExit(f"missing {binary}")
-        self._stop = False
+        self._workload = workload
         self._log = open(out / "gapbs.txt", "w")
-        self._thread = threading.Thread(
-            target=self._loop,
-            args=(test_cpus, binary, options),
-            daemon=True,
+        self.proc = subprocess.Popen(
+            ["sudo", "taskset", "-c", test_cpus, str(binary), *_with_trials(options)],
+            stdout=self._log,
+            stderr=subprocess.STDOUT,
         )
-        self._thread.start()
 
-    def _loop(self, test_cpus, binary, options):
-        while not self._stop:
-            proc = subprocess.Popen(
-                ["sudo", "taskset", "-c", test_cpus, str(binary), *options],
-                stdout=self._log,
-                stderr=subprocess.STDOUT,
-            )
-            with self._lock:
-                self.proc = proc
-            if self._stop:
-                self._kill(proc)
-            proc.wait()
+    def pid(self):
+        """Pid of the workload. perf stays attached until the measurement ends."""
+        if self.proc is None:
+            raise SystemExit("gapbs is not running")
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            if self.proc.poll() is not None:
+                raise SystemExit(self._exit_message())
+            found = _find(self.proc.pid, self._workload)
+            if found is not None:
+                return found
+            time.sleep(0.05)
+        raise SystemExit(
+            f"gapbs did not start (pid {self.proc.pid} is {_comm(self.proc.pid) or 'gone'})"
+        )
 
     def stop(self):
-        self._stop = True
-        with self._lock:
-            proc = self.proc
-        if proc is not None and proc.poll() is None:
-            self._kill(proc)
-        if self._thread is not None:
-            self._thread.join()
-            self._thread = None
+        proc = self.proc
         self.proc = None
+        if proc is not None and proc.poll() is None:
+            for pid in self._descendants(proc.pid):
+                subprocess.run(["sudo", "kill", "-KILL", str(pid)], check=False)
+            subprocess.run(["sudo", "kill", "-KILL", str(proc.pid)], check=False)
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.wait()
         if self._log is not None:
             self._log.close()
             self._log = None
 
-    def _kill(self, proc):
-        subprocess.run(["sudo", "kill", "-INT", str(proc.pid)], check=False)
+    def _descendants(self, pid):
+        found = subprocess.run(
+            ["pgrep", "-P", str(pid)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        tree = []
+        for part in found.stdout.split():
+            child = int(part)
+            tree.extend(self._descendants(child))
+            tree.append(child)
+        return tree
+
+    def _exit_message(self):
+        detail = ""
+        if self._log is not None:
+            self._log.flush()
+            text = Path(self._log.name).read_text(errors="replace").strip()
+            if text:
+                detail = ": " + text.splitlines()[-1]
+        return f"gapbs exited {self.proc.returncode}{detail}"
