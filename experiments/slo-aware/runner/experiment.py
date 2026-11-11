@@ -54,6 +54,25 @@ class Experiment:
                 f"cores must be less than {online} so mpstat and perf have a CPU left"
             )
 
+    def _partition(self, test):
+        """CPU lists for memcached and gapbs. linux-static gives each its own cores."""
+        if self.sched != "linux-static":
+            shared = ",".join(str(cpu) for cpu in test)
+            return shared, shared
+        memcached_cores = self.config.memcached_cores
+        gapbs_cores = self.config.gapbs_cores
+        for name, count in (("memcached-cores", memcached_cores), ("gapbs-cores", gapbs_cores)):
+            if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+                raise SystemExit(f"{name} must be a positive integer")
+        if memcached_cores + gapbs_cores != len(test):
+            raise SystemExit(
+                f"memcached-cores ({memcached_cores}) + gapbs-cores ({gapbs_cores}) "
+                f"must equal {len(test)} test cores"
+            )
+        memcached = ",".join(str(cpu) for cpu in test[:memcached_cores])
+        gapbs = ",".join(str(cpu) for cpu in test[memcached_cores:])
+        return memcached, gapbs
+
     def _disable_smt(self):
         subprocess.run(
             ["sudo", "tee", "/sys/devices/system/cpu/smt/control"],
@@ -76,13 +95,17 @@ class Experiment:
         out.mkdir(parents=True, exist_ok=True)
 
         self.sched_load.start(out, self.sched, mon_cpus)
-        self.memcached.start(out, test_cpus, self.config.memcached_args)
-        print(f"✅ Memcached server is running on cores {test_cpus}")
+        memcached_cpus, gapbs_cpus = self._partition(test)
+        
+        self.memcached.start(out, memcached_cpus, self.config.memcached_args)
+        print(f"✅ Memcached server is running on cores {memcached_cpus}")
+
         if self.config.gapbs_enabled:
-            print(f"🔄 sideload {self.config.gapbs_workload} on {test_cpus}")
+            print(f"🔄 sideload {self.config.gapbs_workload} on {gapbs_cpus}")
             self.gapbs.start(
-                out, test_cpus, self.config.gapbs_workload, self.config.gapbs_options
+                out, gapbs_cpus, self.config.gapbs_workload, self.config.gapbs_options
             )
+
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
         self.mpstat.start(out, test_cpus, mon_cpus)
         self.perf.start(out, mon_cpus, self.config.perf_args)

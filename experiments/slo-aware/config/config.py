@@ -26,6 +26,8 @@ class Config:
         self.cores = experiment["cores"]
         self.sched = experiment["sched"]
         self.label = str(experiment.get("name") or "")
+        self.memcached_cores = experiment.get("memcached-cores")
+        self.gapbs_cores = experiment.get("gapbs-cores")
         if "slo-us" not in experiment:
             raise SystemExit("experiment.slo-us is required")
         self.slo_us = int(experiment["slo-us"])

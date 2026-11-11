@@ -2,6 +2,7 @@
 you can create new YAMLs in the `config` folder to run different experiments.
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_4.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_4.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/simple_4.yaml
 ```
 

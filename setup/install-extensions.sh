@@ -13,5 +13,6 @@ fi
 
 code --install-extension anysphere.cpptools
 code --install-extension anysphere.cursorpyright
+code --install-extension charliermarsh.ruff
 code --install-extension llvm-vs-code-extensions.vscode-clangd
 code --install-extension mesonbuild.mesonbuild
