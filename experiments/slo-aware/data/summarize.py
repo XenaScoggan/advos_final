@@ -128,8 +128,8 @@ def summarize(result_dir):
     return [{
         "bench": "memtier",
         "memtier": parse_memtier(memtier),
-        "perf": parse_perf_stat(directory / "perf-stat-memtier.txt"),
-        "mpstat": parse_mpstat_avg(directory / "mpstat-memtier.txt"),
+        "perf": parse_perf_stat(directory / "perf-stat.txt"),
+        "mpstat": parse_mpstat_avg(directory / "mpstat.txt"),
     }]
 
 

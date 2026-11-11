@@ -90,7 +90,7 @@ class Experiment:
         test_cpus = ",".join(str(cpu) for cpu in test)
         mon_cpus = ",".join(str(cpu) for cpu in monitor)
 
-        stamp = datetime.now().strftime("%Hh%M-%d-%m-%Y")
+        stamp = datetime.now().strftime("%Y-%m-%d-%Hh%M")
         out = HERE / "results" / f"{stamp}-{self.config.name}"
         out.mkdir(parents=True, exist_ok=True)
 
@@ -116,7 +116,7 @@ class Experiment:
         self.gapbs.stop()
 
         print("✅ done memtier, plotting mpstat...")
-        plot_mpstat(out / "mpstat-memtier.txt", out / "mpstat-memtier.png", test, self.config.label)
+        plot_mpstat(out / "mpstat.txt", out / "mpstat.png", test, self.config.label)
         plot_memcached(
             out / "memtier.txt", out / "memcached-latency.png", self.config.slo_us, self.config.label
         )

@@ -16,7 +16,7 @@ class Perf:
         env["LC_NUMERIC"] = "C"
         self.proc = subprocess.Popen(
             ["sudo", "taskset", "-c", mon_cpus, "perf", "stat", "-p", server,
-             "-o", str(out / "perf-stat-memtier.txt"), *args],
+             "-o", str(out / "perf-stat.txt"), *args],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             env=env,
