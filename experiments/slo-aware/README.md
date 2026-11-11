@@ -12,6 +12,8 @@ you can create new YAMLs in the `config` folder to run different experiments.
 
 > VSCode users: you can download the results from the VM to your local machine by right-clicking on the folder and selecting "Download..."
 
+### trobleshooting
+- if you get an error in `memtier.txt` like `<cloudlab_user>@10.0.2.2: Permission denied (publickey).`, try running `setup/init-remote-to-vm.sh <vm_user> <vm_password>` to reset the SSH keys.
 
 ## memcached server (SLO-sensitive workload on tested CPU cores)
 ```bash
