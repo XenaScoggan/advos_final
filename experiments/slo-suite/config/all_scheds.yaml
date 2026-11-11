@@ -5,7 +5,6 @@ experiments:
 schedulers:
   - linux
   - linux-static
-  - simple
   - lab3-idhibhat
 
 sideloads:
