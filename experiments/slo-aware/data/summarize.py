@@ -55,9 +55,6 @@ def parse_perf_stat(path):
         "cache_misses": int(counters["cache_misses"])
         if "cache_misses" in counters
         else None,
-        "sched_stat_wait": int(counters["sched_sched_stat_wait"])
-        if "sched_sched_stat_wait" in counters
-        else None,
         "time_elapsed_s": float(elapsed.group(1)),
         "user_s": float(user.group(1)) if user else None,
         "sys_s": float(sys_time.group(1)) if sys_time else None,

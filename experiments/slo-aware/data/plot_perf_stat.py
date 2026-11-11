@@ -14,7 +14,6 @@ FIELDS = (
     ("cycles", "cycles"),
     ("instructions", "instructions"),
     ("cache-misses", "cache-misses"),
-    ("sched:sched_stat_wait", "run-queue waits"),
 )
 
 

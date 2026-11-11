@@ -40,7 +40,6 @@ class Experiment:
         self.mpstat = Mpstat()
         self.perf = Perf()
         self.sched_load = SchedLoad()
-        self._schedstats = None
 
     def cleanup(self):
         self.memcached.stop()
@@ -48,7 +47,6 @@ class Experiment:
         self.mpstat.stop()
         self.perf.stop()
         self.sched_load.stop()
-        self._restore_schedstats()
 
     def _validate_cores(self, online):
         if (
@@ -83,30 +81,6 @@ class Experiment:
         memcached = ",".join(str(cpu) for cpu in test[:memcached_cores])
         gapbs = ",".join(str(cpu) for cpu in test[memcached_cores:])
         return memcached, gapbs
-
-    def _enable_schedstats(self):
-        """sched:sched_stat_wait stays at 0 until this sysctl is on."""
-        path = Path("/proc/sys/kernel/sched_schedstats")
-        self._schedstats = path.read_text().strip()
-        if self._schedstats == "1":
-            return
-        subprocess.run(
-            ["sudo", "tee", str(path)],
-            input=b"1\n",
-            stdout=subprocess.DEVNULL,
-            check=True,
-        )
-
-    def _restore_schedstats(self):
-        if self._schedstats is None or self._schedstats == "1":
-            return
-        subprocess.run(
-            ["sudo", "tee", "/proc/sys/kernel/sched_schedstats"],
-            input=f"{self._schedstats}\n".encode(),
-            stdout=subprocess.DEVNULL,
-            check=False,
-        )
-        self._schedstats = None
 
     def _disable_smt(self):
         subprocess.run(
@@ -143,7 +117,6 @@ class Experiment:
             )
 
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
-        self._enable_schedstats()
         self.mpstat.start(out, test_cpus, mon_cpus)
         perf_logs = [("memcached", out / "perf-stat-memcached.txt")]
         self.perf.start(
