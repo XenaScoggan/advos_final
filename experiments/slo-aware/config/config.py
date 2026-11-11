@@ -18,11 +18,14 @@ def load(path):
         data.get("gapbs") or {},
     )
     config.name = path.stem
+    config.document = data
     return config
 
 
 class Config:
-    def __init__(self, memtier: dict, experiment: dict, memcached: dict, perf: dict, gapbs: dict):
+    def __init__(
+        self, memtier: dict, experiment: dict, memcached: dict, perf: dict, gapbs: dict
+    ):
         self.cores = experiment["cores"]
         self.sched = experiment["sched"]
         self.label = str(experiment.get("name") or "")
@@ -41,10 +44,16 @@ class Config:
         self.gapbs_enabled = bool(gapbs.get("enabled", False))
         self.gapbs_workload = str(gapbs.get("workload", ""))
         self.gapbs_options = shlex.split(str(gapbs.get("options") or ""))
-        if self.gapbs_enabled and (not self.gapbs_workload or "/" in self.gapbs_workload):
+        if self.gapbs_enabled and (
+            not self.gapbs_workload or "/" in self.gapbs_workload
+        ):
             raise SystemExit("gapbs.workload is required when gapbs is enabled")
         self.cloudlab_username = cloudlab_username()
         self.name = ""
+        self.document = {}
+
+    def dump(self, path):
+        path.write_text(yaml.safe_dump(self.document, sort_keys=False))
 
 
 def _read(path):

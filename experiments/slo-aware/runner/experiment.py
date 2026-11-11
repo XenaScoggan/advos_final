@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 from config.config import Config
+from data.plot_gapbs import plot as plot_gapbs
 from data.plot_memcached import plot as plot_memcached
 from data.plot_mpstat import plot as plot_mpstat
 from data.plot_perf_stat import plot as plot_perf
@@ -101,6 +102,7 @@ class Experiment:
         stamp = datetime.now().strftime("%Y-%m-%d-%Hh%M")
         out = HERE / "results" / f"{stamp}-{self.config.name}"
         out.mkdir(parents=True, exist_ok=True)
+        self.config.dump(out / "config.yaml")
 
         self.sched_load.start(out, self.sched, mon_cpus)
         memcached_cpus, gapbs_cpus = self._partition(test)
@@ -134,6 +136,10 @@ class Experiment:
         print("✅ done memtier, plotting mpstat...")
         plot_mpstat(out / "mpstat.txt", out / "mpstat.png", test, self.config.label)
         plot_perf(perf_logs, out / "perf-stat.png", self.config.label)
+        if self.config.gapbs_enabled:
+            plot_gapbs(
+                out / "gapbs.txt", out / "gapbs_throughput.png", self.config.label
+            )
         plot_memcached(
             out / "memtier.txt",
             out / "memcached-latency.png",

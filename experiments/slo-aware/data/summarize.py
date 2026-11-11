@@ -6,6 +6,8 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 
 def _number(token):
     if token == "---":
@@ -120,6 +122,27 @@ def parse_memtier(path):
     }
 
 
+def parse_gapbs(path):
+    """Trial lines that reached the log. The mean is the per-trial rate."""
+    times = []
+    for line in Path(path).read_text(errors="replace").splitlines():
+        if not line.startswith("Trial Time:"):
+            continue
+        times.append(float(line.split()[-1]))
+    if not times:
+        return {
+            "trials_logged": 0,
+            "mean_trial_time_s": None,
+            "trials_per_second": None,
+        }
+    mean = sum(times) / len(times)
+    return {
+        "trials_logged": len(times),
+        "mean_trial_time_s": round(mean, 5),
+        "trials_per_second": round(1 / mean, 2),
+    }
+
+
 def _perf_stats(directory):
     stats = {}
     for name in ("memcached", "gapbs"):
@@ -131,19 +154,29 @@ def _perf_stats(directory):
     return stats
 
 
+def _config(directory):
+    path = directory / "config.yaml"
+    if not path.exists():
+        return None
+    return yaml.safe_load(path.read_text())
+
+
 def summarize(result_dir):
     directory = Path(result_dir)
     memtier = directory / "memtier.txt"
     if not memtier.exists():
         raise SystemExit(f"no memtier log in {directory}")
-    return [
-        {
-            "bench": "memtier",
-            "memtier": parse_memtier(memtier),
-            "perf": _perf_stats(directory),
-            "mpstat": parse_mpstat_avg(directory / "mpstat.txt"),
-        }
-    ]
+    row = {
+        "bench": "memtier",
+        "config": _config(directory),
+        "memtier": parse_memtier(memtier),
+        "perf": _perf_stats(directory),
+        "mpstat": parse_mpstat_avg(directory / "mpstat.txt"),
+    }
+    gapbs = directory / "gapbs.txt"
+    if gapbs.exists():
+        row["gapbs"] = parse_gapbs(gapbs)
+    return [row]
 
 
 def main():
