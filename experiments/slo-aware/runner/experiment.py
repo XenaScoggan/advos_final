@@ -90,7 +90,7 @@ class Experiment:
             check=True,
         )
 
-    def run(self):
+    def run(self, out=None):
         self._disable_smt()
         cpus = online_cpus()
         self._validate_cores(len(cpus))
@@ -99,8 +99,11 @@ class Experiment:
         test_cpus = ",".join(str(cpu) for cpu in test)
         mon_cpus = ",".join(str(cpu) for cpu in monitor)
 
-        stamp = datetime.now().strftime("%Y-%m-%d-%Hh%M")
-        out = HERE / "results" / f"{stamp}-{self.config.name}"
+        if out is None:
+            stamp = datetime.now().strftime("%Y-%m-%d-%Hh%M")
+            out = HERE / "results" / f"{stamp}-{self.config.name}"
+        else:
+            out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
         self.config.dump(out / "config.yaml")
 
