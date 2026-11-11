@@ -1,0 +1,5 @@
+# Delta-stepping. Weights are 1..255; -d 16 is the bucket width.
+gapbs:
+  enabled: true
+  workload: sssp
+  options: -g 20 -d 16

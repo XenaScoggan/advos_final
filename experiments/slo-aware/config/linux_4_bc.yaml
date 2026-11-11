@@ -1,8 +1,6 @@
-extends: linux_4_pr.yaml
+extends:
+  - templates/base.yaml
+  - templates/bc.yaml
 
 experiment:
   name: EEVDF scheduler with 4 cores (betweenness-centrality sideload)
-  sched: linux
-
-gapbs:
-  enabled: false

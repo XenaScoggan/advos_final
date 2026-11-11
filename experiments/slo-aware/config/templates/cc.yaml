@@ -1,0 +1,5 @@
+# Afforest. Sampling, then irregular linking.
+gapbs:
+  enabled: true
+  workload: cc
+  options: -g 20

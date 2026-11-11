@@ -1,0 +1,5 @@
+# One Brandes source per trial (-i). Heavier and finer-grained than BFS.
+gapbs:
+  enabled: true
+  workload: bc
+  options: -g 20 -i 1

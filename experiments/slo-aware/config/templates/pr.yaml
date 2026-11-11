@@ -1,0 +1,5 @@
+# Iterative, bulk-synchronous. Stops at tolerance or 20 iterations.
+gapbs:
+  enabled: true
+  workload: pr
+  options: -g 20 -i 20 -t 0.0001

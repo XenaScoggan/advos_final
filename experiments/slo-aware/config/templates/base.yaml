@@ -1,0 +1,46 @@
+experiment:
+  name: EEVDF scheduler with 4 cores
+  cores: 4
+  sched: linux
+  slo-us: 600
+
+# keys are memcached options without the leading dashes
+# anything from `memcached --help` can go here
+memcached:
+  user: memcache
+  port: 11211
+  memory-limit: 1024
+  threads: 4
+
+# anything from `~/code/memtier_benchmark/memtier_benchmark  --help` can go here
+memtier_benchmark:
+  server: 127.0.0.1
+  port: 11211
+  protocol: memcache_text
+  threads: 2
+  clients: 10
+  test-time: 30
+  ratio: "1:10"
+  realtime-latencies: true
+  print-percentiles: "50,95,99"
+
+# sideload. A workload template turns this on.
+# -g 20 is the same Kronecker graph everywhere (2^20 vertices, Graph500).
+# The runner replaces -n so the process outlives the memcached run, then kills it.
+gapbs:
+  enabled: false
+
+# keys are perf stat options without the leading dashes
+# adding new events != getting it plotted/summarized (you need to also write the plot/summarize code)
+perf:
+  event:
+    # software counters (counted by kernel)
+    - task-clock
+    - context-switches
+    - cpu-migrations
+    - page-faults
+    # hardware counters: (EXPENSIVE, on every switch the kernel has to save those registers)
+    # - cycles
+    # - instructions
+    # EPYC exposes L2 misses as cache-misses; LLC-load-misses is not supported
+    # - cache-misses

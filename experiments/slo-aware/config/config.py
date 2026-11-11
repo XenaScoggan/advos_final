@@ -58,10 +58,13 @@ class Config:
 
 def _read(path):
     data = yaml.safe_load(path.read_text()) or {}
-    parent = data.pop("extends", None)
-    if not parent:
-        return data
-    return _merge(_read(path.parent / parent), data)
+    parents = data.pop("extends", None) or []
+    if isinstance(parents, str):
+        parents = [parents]
+    merged = {}
+    for parent in parents:
+        merged = _merge(merged, _read(path.parent / parent))
+    return _merge(merged, data)
 
 
 def _merge(base, override):
