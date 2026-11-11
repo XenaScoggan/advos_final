@@ -1,6 +1,10 @@
 #ifndef ADV_OS_LAB3_POLICY_BRIDGE_H
 #define ADV_OS_LAB3_POLICY_BRIDGE_H
 /* Supplied adapter: both the simulator and sched_ext call these functions. */
+#include "../load.h"
+#include "../placement.h"
+#include "../service.h"
+#include "../queue.h"
 struct scheduler_policy_state {
   struct student_load_state load;
   struct student_service_state service;

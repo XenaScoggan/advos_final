@@ -5,7 +5,7 @@ struct scx_cid_topo;
 #include <scx/common.bpf.h>
 #define SCHEDULER_POLICY_BPF
 #ifndef LAB3_POLICY_HEADER
-#define LAB3_POLICY_HEADER "../../submission/src/scheduler_policy.h"
+#define LAB3_POLICY_HEADER "include/scheduler_policy.h"
 #endif
 #include LAB3_POLICY_HEADER
 #include "stats.h"
