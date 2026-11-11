@@ -1,0 +1,15 @@
+#!/bin/bash
+root=$(git rev-parse --show-toplevel)
+ruff="$root/.venv/bin/ruff"
+if [[ ! -x "$ruff" ]]; then
+	echo "ruff is not installed in $root/.venv" >&2
+	exit 1
+fi
+
+mapfile -t files < <(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.py$' || true)
+if ((${#files[@]} == 0)); then
+	exit 0
+fi
+
+"$ruff" format "${files[@]}"
+git add -- "${files[@]}"

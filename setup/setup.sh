@@ -19,6 +19,8 @@ if [[ ! -d "$root/.venv" ]]; then
 	"$root/.venv/bin/pip" install matplotlib pyyaml ruff
 fi
 
+install -m 755 "$root/setup/hooks/pre-commit" "$root/.git/hooks/pre-commit"
+
 if [[ ! -d "$root/schbench" ]]; then
   cd "$root/.."
   git clone https://github.com/masoncl/schbench.git
