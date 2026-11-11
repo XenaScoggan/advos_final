@@ -11,6 +11,10 @@ FIELDS = (
     ("context-switches", "context-switches"),
     ("cpu-migrations", "cpu-migrations"),
     ("page-faults", "page-faults"),
+    ("cycles", "cycles"),
+    ("instructions", "instructions"),
+    ("cache-misses", "cache-misses"),
+    ("sched:sched_stat_wait", "run-queue waits"),
 )
 
 
@@ -19,7 +23,10 @@ def parse_perf_stat(path):
     text = Path(path).read_text()
     counters = {}
     for line in text.splitlines():
-        match = re.match(r"\s*([\d,\.]+)\s+(?:msec\s+)?([A-Za-z0-9_-]+)\s*$", line)
+        match = re.match(
+            r"\s*([\d,\.]+)\s+(?:msec\s+)?([A-Za-z][A-Za-z0-9_:-]*)",
+            line,
+        )
         if match is None:
             continue
         counters[match.group(2)] = float(match.group(1).replace(",", ""))
@@ -37,13 +44,18 @@ def plot(series, dest, label=""):
     import matplotlib.pyplot as plt
 
     parsed = [(name, *parse_perf_stat(path)) for name, path in series]
-    figure, axis = plt.subplots(figsize=(10, 5))
+    fields = [
+        (field, title)
+        for field, title in FIELDS
+        if any(field in counters for _name, counters, _elapsed in parsed)
+    ]
+    figure, axis = plt.subplots(figsize=(12, 5))
     count = len(parsed)
     width = 0.8 / count
-    positions = list(range(len(FIELDS)))
+    positions = list(range(len(fields)))
     for index, (name, counters, _elapsed) in enumerate(parsed):
         offset = (index - (count - 1) / 2) * width
-        values = [counters.get(field, 0) for field, _title in FIELDS]
+        values = [counters.get(field, 0) for field, _title in fields]
         axis.bar(
             [position + offset for position in positions],
             [value if value > 0 else float("nan") for value in values],
@@ -51,7 +63,9 @@ def plot(series, dest, label=""):
             label=name,
         )
     axis.set_yscale("log")
-    axis.set_xticks(positions, [title for _field, title in FIELDS])
+    axis.set_xticks(
+        positions, [title for _field, title in fields], rotation=20, ha="right"
+    )
     axis.set_title(f"Perf counters - {label}")
     axis.set_ylabel("count (log scale)")
     axis.legend(loc="upper right")

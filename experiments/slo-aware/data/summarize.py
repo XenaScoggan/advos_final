@@ -15,26 +15,49 @@ def _number(token):
     return float(token.replace(",", ""))
 
 
+def _perf_counters(text):
+    counters = {}
+    for line in text.splitlines():
+        match = re.match(
+            r"\s*([\d,\.]+)\s+(?:msec\s+)?([A-Za-z][A-Za-z0-9_:-]*)",
+            line,
+        )
+        if match is None:
+            continue
+        name = match.group(2).replace("-", "_").replace(":", "_")
+        counters[name] = _number(match.group(1))
+    return counters
+
+
 def parse_perf_stat(path):
     text = Path(path).read_text()
     command = re.search(r"Performance counter stats for '([^']*)'", text)
-    counters = {}
-    for line in text.splitlines():
-        match = re.match(r"\s*([\d,\.]+)\s+(?:msec\s+)?([A-Za-z0-9_-]+)\s*$", line)
-        if match is None:
-            continue
-        counters[match.group(2).replace("-", "_")] = _number(match.group(1))
+    counters = _perf_counters(text)
     elapsed = re.search(r"([\d.]+) seconds time elapsed", text)
     user = re.search(r"([\d.]+) seconds user", text)
     sys_time = re.search(r"([\d.]+) seconds sys", text)
     if "task_clock" not in counters or elapsed is None:
         raise SystemExit(f"no perf stat counters in {path}")
+    cycles = counters.get("cycles")
+    instructions = counters.get("instructions")
+    ipc = None
+    if cycles and instructions:
+        ipc = round(instructions / cycles, 3)
     return {
         "command": command.group(1) if command else None,
         "task_clock_ms": counters["task_clock"],
         "context_switches": int(counters.get("context_switches", 0)),
         "cpu_migrations": int(counters.get("cpu_migrations", 0)),
         "page_faults": int(counters.get("page_faults", 0)),
+        "cycles": int(cycles) if cycles is not None else None,
+        "instructions": int(instructions) if instructions is not None else None,
+        "ipc": ipc,
+        "cache_misses": int(counters["cache_misses"])
+        if "cache_misses" in counters
+        else None,
+        "sched_stat_wait": int(counters["sched_sched_stat_wait"])
+        if "sched_sched_stat_wait" in counters
+        else None,
         "time_elapsed_s": float(elapsed.group(1)),
         "user_s": float(user.group(1)) if user else None,
         "sys_s": float(sys_time.group(1)) if sys_time else None,

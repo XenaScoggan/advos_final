@@ -36,4 +36,14 @@ gapbs:
 # keys are perf stat options without the leading dashes
 # adding new events != getting it plotted/summarized (you need to also write the plot/summarize code)
 perf:
-  event: task-clock,context-switches,cpu-migrations,page-faults
+  event:
+    - task-clock
+    - context-switches
+    - cpu-migrations
+    - page-faults
+    - cycles
+    - instructions
+    # EPYC exposes L2 misses as cache-misses; LLC-load-misses is not supported
+    - cache-misses
+    # count of run-queue waits; needs sched_schedstats=1, not the wait duration
+    - sched:sched_stat_wait

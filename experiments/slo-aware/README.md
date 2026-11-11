@@ -44,8 +44,6 @@ Memcached server and GAPBS compete for CPU resources
 
 
 ### TODO:
-- sideloads metrics + plots e.g. throughput, latency, etc. 
-- more perf events?
 - more variety of sideloads: make it test scheduler's ability to generalize dynamic workload patterns (more yaml testing gapbs w/ diff configs)
 - aggregate runner and plotter for the above (all-rounder test)
 - other tools? e.g. bpftrace (optional since high overhead)
