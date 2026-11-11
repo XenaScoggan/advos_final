@@ -11,7 +11,7 @@ from data.plot_sideloads import plot as plot_sideloads
 
 def main():
     parser = argparse.ArgumentParser(description="Plot one slo-suite results folder")
-    parser.add_argument("folder", help="results folder name, e.g. 2026-11-11-16h17m23")
+    parser.add_argument("folder", help="results folder name, e.g. 2026-11-11-19h30")
     args = parser.parse_args()
     results = HERE / "results" / args.folder
     if not results.is_dir():

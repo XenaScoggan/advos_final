@@ -1,0 +1,15 @@
+experiments:
+  cores: 4
+  slo-us: 600
+
+schedulers:
+  - linux
+  - linux-static
+  - lab3-idhibhat
+
+sideloads:
+  # pr stands in for bc, bfs, cc, cc_sv, and sssp
+  - pr
+  - pr_spmv
+  # slow sideload
+  - tc
