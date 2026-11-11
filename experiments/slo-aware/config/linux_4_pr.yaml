@@ -1,5 +1,5 @@
 experiment:
-  name: EEVDF scheduler with 4 cores
+  name: EEVDF scheduler with 4 cores (PageRank sideload)
   cores: 4
   sched: linux
   slo-us: 600

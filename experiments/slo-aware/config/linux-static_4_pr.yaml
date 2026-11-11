@@ -1,7 +1,7 @@
 extends: linux_4.yaml
 
 experiment:
-  name: EEVDF scheduler with 4 cores (2 for memcached, 2 for gapbs)
+  name: EEVDF scheduler with 4 cores (2 for memcached, 2 for PageRank sideload)
   sched: linux-static
   cores: 4
   memcached-cores: 2

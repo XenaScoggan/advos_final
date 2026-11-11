@@ -1,9 +1,9 @@
 ## running the experiments
 you can create new YAMLs in the `config` folder to run different experiments.
 ```bash
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_4.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_4.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/simple_4.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_4_pr.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_4_pr.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/simple_4_pr.yaml
 ```
 
 > VSCode users: you can download the results from the VM to your local machine by right-clicking on the folder and selecting "Download..."
@@ -44,7 +44,6 @@ Memcached server and GAPBS compete for CPU resources
 
 
 ### TODO:
-- linux EEVDF but pin cores mode
 - sideloads metrics + plots e.g. throughput, latency, etc. 
 - more perf events?
 - more variety of sideloads: make it test scheduler's ability to generalize dynamic workload patterns (more yaml testing gapbs w/ diff configs)
