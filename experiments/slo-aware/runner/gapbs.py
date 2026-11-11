@@ -58,8 +58,19 @@ class Gapbs:
             raise SystemExit(f"missing {binary}")
         self._workload = workload
         self._log = open(out / "gapbs.txt", "w")
+        # Line-buffer stdout. A pipe holds printf until 4 KB, and a 2-core run
+        # finishes fewer than that many trials before it is killed.
         self.proc = subprocess.Popen(
-            ["sudo", "taskset", "-c", test_cpus, str(binary), *_with_trials(options)],
+            [
+                "sudo",
+                "taskset",
+                "-c",
+                test_cpus,
+                "stdbuf",
+                "-oL",
+                str(binary),
+                *_with_trials(options),
+            ],
             stdout=self._log,
             stderr=subprocess.STDOUT,
         )
