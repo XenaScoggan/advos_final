@@ -1,4 +1,4 @@
-extends: linux_4.yaml
+extends: linux_4_pr.yaml
 
 experiment:
   name: Simple scheduler with 4 cores (PageRank sideload)

@@ -30,7 +30,8 @@ gapbs:
   # available: bc, bfs, cc, cc_sv, converter, pr, pr_spmv, sssp, tc 
   workload: pr
   # search options e.g. ~/code/gapbs/pr -h
-  options: -g 20 -n 10
+  # -n is set by the runner so this outlives the memcached run, then it is killed
+  options: -g 20
 
 # keys are perf stat options without the leading dashes
 # adding new events != getting it plotted/summarized (you need to also write the plot/summarize code)
