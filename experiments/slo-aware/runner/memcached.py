@@ -15,7 +15,9 @@ def _port(args):
 
 
 def listening(port):
-    output = subprocess.run(["ss", "-ltn"], capture_output=True, text=True, check=False).stdout
+    output = subprocess.run(
+        ["ss", "-ltn"], capture_output=True, text=True, check=False
+    ).stdout
     return f":{port} " in output
 
 
@@ -34,10 +36,18 @@ class Memcached:
 
     def start(self, out: Path, test_cpus: str, args: list[str]):
         port = _port(args)
-        subprocess.run(["sudo", "systemctl", "stop", "memcached"], check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["sudo", "pkill", "-x", "memcached"], check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(
+            ["sudo", "systemctl", "stop", "memcached"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        subprocess.run(
+            ["sudo", "pkill", "-x", "memcached"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         if not wait_until(lambda: not listening(port)):
             raise SystemExit(f"port {port} stayed busy after stopping memcached")
         self._log = open(out / "memcached.txt", "w")
@@ -50,8 +60,12 @@ class Memcached:
             raise SystemExit(f"memcached did not start listening on port {port}")
 
     def stop(self):
-        subprocess.run(["sudo", "pkill", "-x", "memcached"], check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(
+            ["sudo", "pkill", "-x", "memcached"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         self.proc = None
         if self._log is not None:
             self._log.close()
@@ -64,11 +78,14 @@ class Memtier:
         log = open(out / "memtier.txt", "w")
         try:
             ssh = subprocess.run(
-                ["ssh", "-i", str(SSH_KEY), f"{username}@10.0.2.2", remote],
+                ["ssh", "-n", "-i", str(SSH_KEY), f"{username}@10.0.2.2", remote],
+                stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
         finally:
             log.close()
         if ssh.returncode != 0:
-            raise SystemExit(f"memtier exited {ssh.returncode}, see {out / 'memtier.txt'}")
+            raise SystemExit(
+                f"memtier exited {ssh.returncode}, see {out / 'memtier.txt'}"
+            )

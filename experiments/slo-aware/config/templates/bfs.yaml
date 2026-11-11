@@ -1,0 +1,5 @@
+# Irregular frontier. Each trial starts from a new random vertex.
+gapbs:
+  enabled: true
+  workload: bfs
+  options: -g 20

@@ -15,7 +15,10 @@ HERE = Path(__file__).resolve().parent
 
 def main():
     parser = argparse.ArgumentParser(description="SLO-aware memcached experiment")
-    parser.add_argument("--config", type=Path, default=HERE / "config" / "default.yaml")
+    parser.add_argument(
+        "--config", type=Path, default=HERE / "config" / "linux_4_pr.yaml"
+    )
+    parser.add_argument("--results", type=Path)
     args = parser.parse_args()
 
     config = load(args.config)
@@ -27,7 +30,7 @@ def main():
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
     try:
-        experiment.run()
+        experiment.run(args.results)
     finally:
         experiment.cleanup()
 

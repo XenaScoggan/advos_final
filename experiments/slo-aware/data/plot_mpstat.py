@@ -5,7 +5,6 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-
 FIELDS = ("usr", "nice", "sys", "iowait", "irq", "soft", "idle")
 
 

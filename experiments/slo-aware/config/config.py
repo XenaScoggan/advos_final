@@ -18,14 +18,19 @@ def load(path):
         data.get("gapbs") or {},
     )
     config.name = path.stem
+    config.document = data
     return config
 
 
 class Config:
-    def __init__(self, memtier: dict, experiment: dict, memcached: dict, perf: dict, gapbs: dict):
+    def __init__(
+        self, memtier: dict, experiment: dict, memcached: dict, perf: dict, gapbs: dict
+    ):
         self.cores = experiment["cores"]
         self.sched = experiment["sched"]
         self.label = str(experiment.get("name") or "")
+        self.memcached_cores = experiment.get("memcached-cores")
+        self.gapbs_cores = experiment.get("gapbs-cores")
         if "slo-us" not in experiment:
             raise SystemExit("experiment.slo-us is required")
         self.slo_us = int(experiment["slo-us"])
@@ -39,18 +44,27 @@ class Config:
         self.gapbs_enabled = bool(gapbs.get("enabled", False))
         self.gapbs_workload = str(gapbs.get("workload", ""))
         self.gapbs_options = shlex.split(str(gapbs.get("options") or ""))
-        if self.gapbs_enabled and (not self.gapbs_workload or "/" in self.gapbs_workload):
+        if self.gapbs_enabled and (
+            not self.gapbs_workload or "/" in self.gapbs_workload
+        ):
             raise SystemExit("gapbs.workload is required when gapbs is enabled")
         self.cloudlab_username = cloudlab_username()
         self.name = ""
+        self.document = {}
+
+    def dump(self, path):
+        path.write_text(yaml.safe_dump(self.document, sort_keys=False))
 
 
 def _read(path):
     data = yaml.safe_load(path.read_text()) or {}
-    parent = data.pop("extends", None)
-    if not parent:
-        return data
-    return _merge(_read(path.parent / parent), data)
+    parents = data.pop("extends", None) or []
+    if isinstance(parents, str):
+        parents = [parents]
+    merged = {}
+    for parent in parents:
+        merged = _merge(merged, _read(path.parent / parent))
+    return _merge(merged, data)
 
 
 def _merge(base, override):

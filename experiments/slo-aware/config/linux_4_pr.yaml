@@ -1,0 +1,6 @@
+extends:
+  - templates/base.yaml
+  - templates/pr.yaml
+
+experiment:
+  name: EEVDF scheduler with 4 cores (PageRank sideload)

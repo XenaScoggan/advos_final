@@ -12,7 +12,7 @@ class SchedLoad:
         self._log = None
 
     def start(self, out: Path, sched: str, mon_cpus: str):
-        if sched == "linux":
+        if sched == "linux" or sched == "linux-static":
             return
         if "/" in sched or sched in ("", ".", ".."):
             raise SystemExit(f"invalid scheduler name {sched!r}")

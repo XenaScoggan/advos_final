@@ -1,0 +1,5 @@
+# Pointer-jumping connected components. More synchronous than Afforest.
+gapbs:
+  enabled: true
+  workload: cc_sv
+  options: -g 20

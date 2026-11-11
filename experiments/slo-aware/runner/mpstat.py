@@ -10,7 +10,7 @@ class Mpstat:
         self._file = None
 
     def start(self, out: Path, test_cpus: str, mon_cpus: str):
-        self._file = open(out / "mpstat-memtier.txt", "w")
+        self._file = open(out / "mpstat.txt", "w")
         env = os.environ.copy()
         env["LC_NUMERIC"] = "C"
         self.proc = subprocess.Popen(

@@ -1,4 +1,4 @@
-extends: linux_4.yaml
+extends: linux_4_pr.yaml
 
 experiment:
   name: EEVDF scheduler with 4 cores (no sideloads)

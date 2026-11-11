@@ -1,0 +1,5 @@
+# Relabel, then intersect neighbor lists. Compute-heavy once the graph is built.
+gapbs:
+  enabled: true
+  workload: tc
+  options: -g 20

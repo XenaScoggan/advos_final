@@ -1,0 +1,5 @@
+# Same PageRank problem as pr, implemented as a sparse matrix-vector product.
+gapbs:
+  enabled: true
+  workload: pr_spmv
+  options: -g 20 -i 20 -t 0.0001

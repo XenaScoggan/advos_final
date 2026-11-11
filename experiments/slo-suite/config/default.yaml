@@ -1,0 +1,18 @@
+experiments:
+  cores: 4
+  slo-us: 600
+
+schedulers:
+  - linux
+  - linux-static
+  - simple
+
+sideloads:
+  - bc
+  - bfs
+  - cc_sv
+  - cc
+  - pr_spmv
+  - pr
+  - sssp
+  - tc
