@@ -1,0 +1,14 @@
+schedulers:
+  - linux
+  - linux-static
+  - simple
+
+sideloads:
+  - bc
+  - bfs
+  - cc_sv
+  - cc
+  - pr_spmv
+  - pr
+  - sssp
+  - tc
