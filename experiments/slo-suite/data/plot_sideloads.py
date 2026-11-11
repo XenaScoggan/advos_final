@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from data.results import SCHEDULERS, SIDELOADS, color, load_runs, order
+from data.results import SCHEDULERS, SIDELOADS, color, graphs_dir, load_runs, order
 
 
 def plot(results):
@@ -41,7 +41,7 @@ def plot(results):
     axis.grid(True, axis="y", alpha=0.3)
     axis.legend()
     figure.tight_layout()
-    dest = results / "sideload-throughput.png"
+    dest = graphs_dir(results) / "sideload-throughput.png"
     figure.savefig(dest)
     plt.close(figure)
     return dest

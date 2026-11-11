@@ -12,6 +12,12 @@ COLORS = {
 }
 
 
+def graphs_dir(results):
+    dest = Path(results) / "graphs"
+    dest.mkdir(parents=True, exist_ok=True)
+    return dest
+
+
 def load_runs(results):
     results = Path(results)
     if not results.is_dir():

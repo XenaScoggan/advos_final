@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from data.results import SCHEDULERS, SIDELOADS, color, load_runs, order
+from data.results import SCHEDULERS, SIDELOADS, color, graphs_dir, load_runs, order
 
 
 def plot(results):
@@ -39,7 +39,7 @@ def plot(results):
     axes[0].set_ylabel("p99 latency (µs)")
     figure.suptitle("Memcached p99")
     figure.tight_layout()
-    dest = results / "memcached-p99.png"
+    dest = graphs_dir(results) / "memcached-p99.png"
     figure.savefig(dest)
     plt.close(figure)
     return dest
