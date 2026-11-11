@@ -36,7 +36,7 @@ def main():
 
     spec = _spec(args.config)
     configs = _generate(spec, HERE / "tmp_configs")
-    stamp = datetime.now().strftime("%Y-%m-%d-%Hh%Mm%S")
+    stamp = datetime.now().strftime("%Y-%m-%d-%Hh%M")
     results = HERE / "results" / stamp
     print(f"running {len(configs)} experiments into {results}")
     for path in configs:
