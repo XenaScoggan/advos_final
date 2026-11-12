@@ -14,7 +14,7 @@ CC ?= gcc
 
 OUT := build
 # The experiment loader runs build/scx_<scheduler directory name>.
-BIN := $(OUT)/scx_lab3-idhibhat
+BIN := $(OUT)/scx_lab3-nail
 # Running kernel is 7.0; its BTF has no sub_attach/sub_detach/sub_cgroup_id.
 # The 7.1 headers still expect those members so SCX_OPS_OPEN can clear them.
 VMLINUX_LOCAL := $(OUT)/vmlinux.h
