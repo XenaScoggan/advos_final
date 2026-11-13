@@ -9,7 +9,9 @@ char _license[] SEC("license") = "GPL";
 
 const volatile bool fifo_sched;
 
-
+//these two variables are given by the loader, they specify the id given to the be groups and the number of cpus dedicated to the lc task
+const volatile u64 be_cgrp_id;
+const volatile u32 nr_lc_cpus;
 //global vtime
 static u64 vtime_now;
 UEI_DEFINE(uei);
@@ -24,8 +26,8 @@ UEI_DEFINE(uei);
  
  //small change made, necessary for the dispatching
  //like the simple example, GLOBAL and LOCAL can't be used with priority, so we create BE_DSQ and LC_DSQ, which only contain the respective task types
-#define BE_DSQ;
-#define LC_DSQ;
+#define BE_DSQ 1;
+#define LC_DSQ 0;
 
 //values representing the type of task. In the on_CPU array, the value for each key is one or the other (and is u8 as either 0 or 1)
 #define TASK_LC 0
@@ -37,7 +39,7 @@ struct {
   __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
   __uint(key_size, sizeof(u32));
   __uint(value_size, sizeof(u64));
-  __uint(max_entries, 2); /* [local, global] */
+  __uint(max_entries, 3); /* [LC_DSQ, BED_DSQ, local] */
 } stats SEC(".maps");
 
 static void stat_inc(u32 idx) {
@@ -115,6 +117,7 @@ s32 BPF_STRUCT_OPS(select_idle_cpu, struct task_struct *p, s32 prev_cpu,
 //same parameters as in simple_select, and also returns the selected cpu
 
 //this is a placement hint, when the cpu is not idle, enqueue is the one that makes the actual placement
+//if insert is used, enqueue is overrided and it does make the placement
 s32 BPF_STRUCT_OPS(select_cpu, struct task_struct *p, s32 prev_cpu, u64 wake_flags) {
   bool be = task_is_be(p);
   //function defined above. It returns -1 if no idle cpu
@@ -123,7 +126,7 @@ s32 BPF_STRUCT_OPS(select_cpu, struct task_struct *p, s32 prev_cpu, u64 wake_fla
   if (cpu >= 0) {
     //added to the local dsq, increments stat as in simple
     //same insert procedure as in simple, once the cpu is found. Enqueue is skipped(see sched_ext overview)
-    stat_inc(0);
+    stat_inc(2);
     scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, SCX_SLICE_DFL, 0);
     
     return cpu;
@@ -133,39 +136,61 @@ s32 BPF_STRUCT_OPS(select_cpu, struct task_struct *p, s32 prev_cpu, u64 wake_fla
   }
 }
 
+
+//helper function, used to determine if any of the cpus that we used are permitted given the class of the task. The enqueue function will use this to check, and if there are no allowed cpus, to prevent stalling by never receiving a CPU, we flip the task class so that it can run on the other classe's CPU
+static bool has_allowed_cpu(struct task_struct *p, bool be) {
+  s32 nr = scx_bpf_nr_cpu_ids();
+  
+  //if all are allowed there is no way to have an issue to return true immediately
+  if (p->nr_cpus_allowed >= nr)
+    return true;
+    
+  //we run through all cpus. If there is one matching the class and in the affinity than we are good
+  bpf_for(cpu, 0, nr) {
+    if (cpu_is_be(cpu) == be && bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
+      return true;
+  }
+  return false;
+}
 //runs if there is no idle CPU
 void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
- //if we run the scheduler in fifo mode, we simply directly enqueue in the share dsq the task given
-  if (fifo_sched) {
-    scx_bpf_dsq_insert(p, SHARED_DSQ, SCX_SLICE_DFL, enq_flags);
-  } else {
-    //get the task's vtime
-    u64 vtime = p->scx.dsq_vtime;
-
-    /*
-     * Limit the amount of budget that an idling task can accumulate
-     * to one slice.
-     */
-    //vtime corresponds to credit that a tasks receive, when it is lower, it has an advantage. To prevent tasks from accumulate much of this advantage, it can only be one slice behind (a slice is the max time a task can run before kernel takes back CPU)
-    if (time_before(vtime, vtime_now - SCX_SLICE_DFL))
-      vtime = vtime_now - SCX_SLICE_DFL;
-    //insert according to vtime, this allows for fairer scheduling
-    scx_bpf_dsq_insert_vtime(p, SHARED_DSQ, SCX_SLICE_DFL, vtime, enq_flags);
-  }
+  //one issue that can occur: a task has an affinity corresponding only to CPUs that are of a different task from that task
+  //first check if all cpus are allowed, then this should not be an issue
+  bool be;
+  be = task_is_be(p);
+  
+  //we flip the class to be (not an actual change, just that we set it to be true that it is in the other class)
+  //we then choose the appropriate dispatch queue
+  if (!has_allowed_cpu(p, be))
+    be != be;
+    
+  dsq = be ? BE_DSQ : LC_DSQ;
+  
+  //increment the global LC or BE dsq, depending on which queue we chose
+  stat_inc(be);
+  
+  //get the task's vtime
+  u64 vtime = p->scx.dsq_vtime;
+  
+  /*
+    * Limit the amount of budget that an idling task can accumulate
+    * to one slice.
+    */
+  //vtime corresponds to credit that a tasks receive, when it is lower, it has an advantage. To prevent tasks from accumulate much of this advantage, it can only be one slice behind (a slice is the max time a task can run before kernel takes back CPU)
+  if (time_before(vtime, vtime_now - SCX_SLICE_DFL))
+    vtime = vtime_now - SCX_SLICE_DFL;
+  //insert according to vtime, this allows for fairer scheduling
+  scx_bpf_dsq_insert_vtime(p, dsq, SCX_SLICE_DFL, vtime, enq_flags);
 }
 
 //when a cpu can do so, this is called, and a task from the shared dsq is sent to its local dsq to be executed shortly
 //however, only take from the dsq that corresponds to the CPU, unlike the simple example
-void BPF_STRUCT_OPS(simple_dispatch, s32 cpu, struct task_struct *prev) {
+void BPF_STRUCT_OPS(custom_dispatch, s32 cpu, struct task_struct *prev) {
   scx_bpf_dsq_move_to_local(cpu_is_be(cpu) ? BE_DSQ : LS_DSQ, 0);
 }
 
 //when the task starts running, this is called. In non-fifo mode, it will update the vtime to the running task's vtime
-void BPF_STRUCT_OPS(simple_running, struct task_struct *p) {
-  //fifo scheduling completely ignores vtime so needs no updates here
-  if (fifo_sched)
-    return;
-
+void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
   /*
    * Global vtime always progresses forward as tasks start executing. The
    * test and update can be performed concurrently from multiple CPUs and
@@ -177,10 +202,7 @@ void BPF_STRUCT_OPS(simple_running, struct task_struct *p) {
 }
 
 //called whenever a task stops to charge it by updating its vtime
-void BPF_STRUCT_OPS(simple_stopping, struct task_struct *p, bool runnable) {
-  if (fifo_sched)
-    return;
-
+void BPF_STRUCT_OPS(custom_stopping, struct task_struct *p, bool runnable) {
   /*
    * Scale the execution time by the inverse of the weight and charge.
    *
@@ -198,20 +220,44 @@ void BPF_STRUCT_OPS(simple_stopping, struct task_struct *p, bool runnable) {
 }
 
 //called when a task joins the scheduler, its vtime must be set to the current global vtime
-void BPF_STRUCT_OPS(simple_enable, struct task_struct *p) {
+void BPF_STRUCT_OPS(custom_enable, struct task_struct *p) {
   scx_bpf_task_set_dsq_vtime(p, vtime_now);
 }
 
 //BPF_STRUCT_OPS_SLEEPABLE marks the function as sleepable
 //this task only run once to initialize the scheduler
 s32 BPF_STRUCT_OPS_SLEEPABLE(simple_init) {
+  s32 nr = scx_bpf_nr_cpu_ids();
   int ret;
+  
+  //we check during init that the values given by the loader are valid. For example:
+  if (nr_lc_cpus == 0 || nr_lc_cpus >= nr) {
+    scx_bpf_error("nr_lc_cpus=%u must be in [1, %d)", nr_lc_cpus, nr - 1);
+    return -EINVAL;
+  }
+
 
   //allocation of dsq is done using GFP_KERNEL, so the task may sleep
-  ret = scx_bpf_create_dsq(SHARED_DSQ, -1);
+  ret = scx_bpf_create_dsq(LC_DSQ, -1);
   if (ret) {
-    scx_bpf_error("failed to create DSQ %d (%d)", SHARED_DSQ, ret);
+    scx_bpf_error("failed to create LC DSQ %d (%d)", LC_DSQ, ret);
     return ret;
+  }
+  
+  //allocation of dsq is done using GFP_KERNEL, so the task may sleep
+  ret = scx_bpf_create_dsq(BE_DSQ, -1);
+  if (ret) {
+    scx_bpf_error("failed to create BE DSQ %d (%d)", BE_DSQ, ret);
+    return ret;
+  }
+  
+  //before starting, we also set the map of CPU and what type of class is run on each
+  
+  bpf_for(cpu, 0, nr) {
+    u32 c = cpu;
+    //the frst nr_lc cpus are set to lc, others are for be
+    u8 class_type = c < nr_lc_cpus ? TASK_LC : TASK_BE;
+    bpf_map_update_elem(&on_CPU, &c, &owner, BPF_ANY)
   }
 
   return 0;
@@ -225,9 +271,9 @@ void BPF_STRUCT_OPS(simple_exit, struct scx_exit_info *ei) {
 //associates all of the functions to kernel callbacks. The kernel can now run the policy
 //https://www.techveda.live/2025/09/16/the-sched_ext-architecture/ for a good description of sched_ext framework
 SCX_OPS_DEFINE(simple_ops, .select_cpu = (void *)simple_select_cpu,
-               .enqueue = (void *)simple_enqueue,
-               .dispatch = (void *)simple_dispatch,
-               .running = (void *)simple_running,
-               .stopping = (void *)simple_stopping,
-               .enable = (void *)simple_enable, .init = (void *)simple_init,
-               .exit = (void *)simple_exit, .name = "simple");
+               .enqueue = (void *)custom_enqueue,
+               .dispatch = (void *)custom_dispatch,
+               .running = (void *)custom_running,
+               .stopping = (void *)custom_stopping,
+               .enable = (void *)custom_enable, .init = (void *)simple_init,
+               .exit = (void *)custom_exit, .name = "simple");
