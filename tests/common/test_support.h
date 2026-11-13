@@ -80,7 +80,7 @@ class Sim {
     k.burst_ns = burst_ns;
     k.sleep_ns = sleep_ns;
     k.wake_time = now_;
-    return static_cast<int>(tasks_.size() - 1);
+    return (int)tasks_.size() - 1;
   }
 
   Task &task(int i) { return tasks_[i]; }

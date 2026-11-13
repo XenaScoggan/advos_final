@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: tests/run.sh <scheduler> [unit|integration|all]
+# Usage: tests/run.sh <scheduler> [unit|integration|live|all]   (all = unit+integration; live needs root + sched_ext)
 #        tests/run.sh --list
 # <scheduler> is a directory name under scheduler/ (a path like scheduler/lab3-idhibhat works too).
 set -euo pipefail
@@ -8,12 +8,14 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 list() {
   for d in "$root"/scheduler/*/; do
     n="$(basename "$d")"
-    if [[ -f "$d/include/scheduler_policy.h" ]]; then echo "$n  (testable)"
-    else echo "$n  (no include/scheduler_policy.h: not host-testable yet)"; fi
+    own=$(compgen -G "$d/tests/*.cc" || true)
+    if [[ -f "$d/include/scheduler_policy.h" ]]; then echo "$n  (common + own tests)"
+    elif [[ -n "$own" ]]; then echo "$n  (own tests only)"
+    else echo "$n  (nothing to test yet: no scheduler_policy.h, no tests/*.cc)"; fi
   done
 }
 if [[ "${1:-}" == "--list" || -z "${1:-}" ]]; then
-  echo "usage: tests/run.sh <scheduler> [unit|integration|all]"; list
+  echo "usage: tests/run.sh <scheduler> [unit|integration|live|all]"; list
   [[ "${1:-}" == "--list" ]] && exit 0 || exit 2
 fi
 
@@ -24,5 +26,5 @@ cmake -S "$root/tests" -B "$build" -DSCHEDULER="$sched" >/dev/null || { echo; li
 ln -sf "$build/compile_commands.json" "$root/tests/compile_commands.json"
 cmake --build "$build" -j"$(nproc)"
 args=(--test-dir "$build" --output-on-failure)
-[[ "$kind" != "all" ]] && args+=(-L "$kind")
+if [[ "$kind" == "all" ]]; then args+=(-LE live); else args+=(-L "$kind"); fi
 ctest "${args[@]}"

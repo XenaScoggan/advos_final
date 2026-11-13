@@ -14,7 +14,8 @@ get_filename_component(SCHED_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../scheduler" ABS
 file(GLOB _candidates RELATIVE "${SCHED_ROOT}" "${SCHED_ROOT}/*")
 set(_testable "")
 foreach(c ${_candidates})
-  if(EXISTS "${SCHED_ROOT}/${c}/include/scheduler_policy.h")
+  file(GLOB _own "${SCHED_ROOT}/${c}/tests/*.cc")
+  if(EXISTS "${SCHED_ROOT}/${c}/include/scheduler_policy.h" OR _own)
     list(APPEND _testable ${c})
   endif()
 endforeach()
@@ -26,11 +27,18 @@ set(SCHED_DIR "${SCHED_ROOT}/${SCHEDULER}")
 if(NOT IS_DIRECTORY "${SCHED_DIR}")
   message(FATAL_ERROR "scheduler/${SCHEDULER} does not exist. Testable schedulers: ${_testable}")
 endif()
-if(NOT EXISTS "${SCHED_DIR}/include/scheduler_policy.h")
+# Two ways for a scheduler to be testable on the host:
+#  - it provides the lab3-style adapter include/scheduler_policy.h -> tests/common/ also run on it;
+#  - it only has its own tests in scheduler/<name>/tests/*.cc (e.g. a scheduler written directly
+#    in sched_ext whose pure decision logic lives in a header shared with the .bpf.c).
+file(GLOB SPECIFIC CONFIGURE_DEPENDS "${SCHED_DIR}/tests/*.cc")
+if(EXISTS "${SCHED_DIR}/include/scheduler_policy.h")
+  set(HAS_CONTRACT ON)
+elseif(NOT SPECIFIC)
   message(FATAL_ERROR
-    "scheduler/${SCHEDULER} has no include/scheduler_policy.h, so there is no host-testable "
-    "policy yet (a pure-BPF scheduler can only be tested live in the VM). "
-    "Testable schedulers: ${_testable}. See tests/README.md for the contract.")
+    "scheduler/${SCHEDULER} has neither include/scheduler_policy.h nor tests in "
+    "scheduler/${SCHEDULER}/tests/*.cc: nothing to build yet. "
+    "Testable schedulers: ${_testable}. See tests/README.md.")
 endif()
 message(STATUS "Testing scheduler: ${SCHEDULER}")
 
@@ -42,24 +50,48 @@ enable_testing()
 include(GoogleTest)
 
 # Scheduler-specific tests live next to the scheduler in scheduler/<name>/tests/:
-#   integration_*.cc -> integration_tests target, any other *.cc -> unit_tests target.
-file(GLOB SPECIFIC CONFIGURE_DEPENDS "${SCHED_DIR}/tests/*.cc")
+#   live_*.cc        -> live_tests (needs root + a sched_ext kernel, see tests/common/live_support.h)
+#   integration_*.cc -> integration_tests,  any other *.cc -> unit_tests
+set(SPECIFIC_LIVE ${SPECIFIC})
+list(FILTER SPECIFIC_LIVE INCLUDE REGEX "/live_[^/]*\\.cc$")
+list(FILTER SPECIFIC EXCLUDE REGEX "/live_[^/]*\\.cc$")
 set(SPECIFIC_INTEGRATION ${SPECIFIC})
 list(FILTER SPECIFIC_INTEGRATION INCLUDE REGEX "/integration_[^/]*\\.cc$")
 list(FILTER SPECIFIC EXCLUDE REGEX "/integration_[^/]*\\.cc$")
+set(COMMON_UNIT "")
+set(COMMON_INTEGRATION "")
+if(HAS_CONTRACT)
+  set(COMMON_UNIT common/test_policy_api.cc common/test_contract.cc)
+  set(COMMON_INTEGRATION common/test_integration.cc)
+endif()
 
 function(sched_test target)
   add_executable(${target} ${ARGN})
   target_include_directories(${target} PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/common" "${SCHED_DIR}/include")
+    "${CMAKE_CURRENT_SOURCE_DIR}/common" "${SCHED_DIR}/include" "${SCHED_DIR}")
   target_compile_definitions(${target} PRIVATE SCHEDULER_NAME="${SCHEDULER}")
   target_compile_options(${target} PRIVATE -Wall -Wextra -fsanitize=address,undefined)
   target_link_options(${target} PRIVATE -fsanitize=address,undefined)
   target_link_libraries(${target} PRIVATE GTest::gtest_main)
 endfunction()
 
-sched_test(unit_tests common/test_policy_api.cc common/test_contract.cc ${SPECIFIC})
-sched_test(integration_tests common/test_integration.cc ${SPECIFIC_INTEGRATION})
-
-gtest_discover_tests(unit_tests        PROPERTIES LABELS unit)
-gtest_discover_tests(integration_tests PROPERTIES LABELS integration)
+if(COMMON_UNIT OR SPECIFIC)
+  sched_test(unit_tests ${COMMON_UNIT} ${SPECIFIC})
+  gtest_discover_tests(unit_tests PROPERTIES LABELS unit)
+endif()
+if(COMMON_INTEGRATION OR SPECIFIC_INTEGRATION)
+  sched_test(integration_tests ${COMMON_INTEGRATION} ${SPECIFIC_INTEGRATION})
+  gtest_discover_tests(integration_tests PROPERTIES LABELS integration)
+endif()
+if(SPECIFIC_LIVE)
+  sched_test(live_tests ${SPECIFIC_LIVE})
+  find_package(PkgConfig QUIET)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(LIBBPF QUIET libbpf)
+    if(LIBBPF_FOUND)
+      target_link_libraries(live_tests PRIVATE ${LIBBPF_LIBRARIES})
+      target_include_directories(live_tests PRIVATE ${LIBBPF_INCLUDE_DIRS})
+    endif()
+  endif()
+  gtest_discover_tests(live_tests PROPERTIES LABELS live TIMEOUT 600)
+endif()

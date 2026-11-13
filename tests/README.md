@@ -22,19 +22,43 @@ anything. Hence the rule: `tests/common/` holds only what is true for *any* poli
 describes a policy goal (equal shares, interactive-first, LC beats best-effort...) belongs in the
 scheduler's own folder. Files are auto-globbed: add one and re-run.
 
-## Contract for a host-testable scheduler
+## Two kinds of testable scheduler
+
+1. **Template-based** (like `lab3-idhibhat`): provides `include/scheduler_policy.h` (the adapter
+   `scheduler_policy_*` + `student_queue_*`). `tests/common/` runs on it in addition to its own tests.
+2. **Written directly in sched_ext** (like the planned `heracles`): no adapter, so `tests/common/`
+   is skipped and only `scheduler/<name>/tests/*.cc` runs.
+
+## Testing a scheduler written directly in sched_ext
+
+A `.bpf.c` file cannot be linked into a gtest binary (it calls `scx_bpf_*` helpers and is checked by
+the BPF verifier). Two layers instead:
+
+- **Host tests (`unit_*` / `integration_*`)**: move every *decision* into a plain-C header with no
+  BPF helpers (e.g. `scheduler/heracles/include/heracles_policy.h`: how many CPUs the LC partition
+  needs given its demand and SLO slack, hysteresis, which CPU to give back, how to throttle the
+  best-effort side). Both `scx_heracles.bpf.c` and the tests `#include` it, so the tested code is
+  the code that runs. Keep the BPF file as thin glue (`scx_bpf_dsq_insert`, maps, timers).
+  Tests may include it by name (`scheduler/<name>/` and `scheduler/<name>/include/` are on the
+  include path).
+- **Live tests (`live_*.cc`, `tests/run.sh <name> live`)**: attach the real scheduler in the VM, run
+  workloads (e.g. memcached + a load generator vs. side loads) and assert on the measured SLO,
+  throughput and work conservation. They call `REQUIRE_SCHED_EXT()` from `common/live_support.h`
+  and are **skipped** without root or without `/sys/kernel/sched_ext`. `run.sh <name>` (= `all`)
+  never runs them; libbpf is linked automatically if `pkg-config` finds it.
+
+File naming in `scheduler/<name>/tests/`: `live_*.cc` -> `live_tests`, `integration_*.cc` ->
+`integration_tests`, anything else -> `unit_tests`. Files are auto-globbed.
+
+## Contract for template-based schedulers (enables `tests/common/`)
 
 `scheduler/<name>/include/scheduler_policy.h` must provide, in host mode (`SCHEDULER_POLICY_BPF` undefined):
 the types and `scheduler_policy_{init,runnable,quiescent,observe,load,running,stopping,select_cpu}`
 from `lab3/policy_bridge.h`, plus `student_queue_{init,account,wake,position}` and
-`scheduler_policy_vtime_before` used by the simulator. A scheduler derived from the lab 3 template
-satisfies this as is.
+`scheduler_policy_vtime_before` used by the simulator.
 
 ## Status of the schedulers in this repo
 
-- `lab3-idhibhat`: testable (common + its own unit tests).
-- `simple`: pure BPF (`scx_simple.bpf.c` talks to `scx_bpf_*` directly), no policy header, so it is
-  rejected with an explicit message. Testing it requires the live VM harness, or extracting its logic
-  into a header.
-- `heracles`: empty for now; as soon as it gets an `include/scheduler_policy.h`, `run.sh heracles`
-  works with no change to the tests.
+- `lab3-idhibhat`: common + its own tests.
+- `simple`: pure BPF, nothing host-testable (add a `tests/` only if you extract logic).
+- `heracles`: empty. `run.sh heracles` starts working as soon as `scheduler/heracles/tests/` has a `.cc`.
