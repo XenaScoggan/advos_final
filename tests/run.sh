@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: tests/run.sh <scheduler> [unit|integration|live|all]   (all = unit+integration; live needs root + sched_ext)
 #        tests/run.sh --list
+# Env: GTEST_SRC=/usr/src/googletest to use a local GoogleTest instead of downloading it.
 # <scheduler> is a directory name under scheduler/ (a path like scheduler/lab3-idhibhat works too).
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,7 +22,7 @@ fi
 
 sched="$(basename "${1%/}")"; kind="${2:-all}"
 build="$root/build/tests-$sched"
-cmake -S "$root/tests" -B "$build" -DSCHEDULER="$sched" >/dev/null || { echo; list; exit 1; }
+cmake -S "$root/tests" -B "$build" -DSCHEDULER="$sched" ${GTEST_SRC:+-DGTEST_SRC="$GTEST_SRC"} >/dev/null || { echo; list; exit 1; }
 # Stable path for the editor: tests/compile_commands.json -> last scheduler configured.
 ln -sf "$build/compile_commands.json" "$root/tests/compile_commands.json"
 cmake --build "$build" -j"$(nproc)"

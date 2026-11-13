@@ -4,6 +4,9 @@
 cmake_minimum_required(VERSION 3.14)
 project(scheduler_tests CXX)
 
+if(POLICY CMP0135)
+  cmake_policy(SET CMP0135 NEW)   # silence the FetchContent timestamp warning
+endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   # build/.../compile_commands.json for VS Code / clangd
@@ -42,10 +45,26 @@ elseif(NOT SPECIFIC)
 endif()
 message(STATUS "Testing scheduler: ${SCHEDULER}")
 
-include(FetchContent)
-FetchContent_Declare(googletest
-  URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip)
-FetchContent_MakeAvailable(googletest)
+# GoogleTest, in order of preference:
+#   1. -DGTEST_SRC=/path/to/googletest   (e.g. /usr/src/googletest from the libgtest-dev package)
+#   2. a GoogleTest already installed on the system (find_package)
+#   3. downloaded with FetchContent (needs network + free disk space)
+set(GTEST_SRC "" CACHE PATH "Path to a googletest source tree (optional)")
+if(GTEST_SRC)
+  message(STATUS "GoogleTest: building from ${GTEST_SRC}")
+  add_subdirectory("${GTEST_SRC}" googletest-build EXCLUDE_FROM_ALL)
+else()
+  find_package(GTest QUIET)
+  if(GTest_FOUND)
+    message(STATUS "GoogleTest: using the system installation")
+  else()
+    message(STATUS "GoogleTest: not installed, downloading it")
+    include(FetchContent)
+    FetchContent_Declare(googletest
+      URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip)
+    FetchContent_MakeAvailable(googletest)
+  endif()
+endif()
 enable_testing()
 include(GoogleTest)
 
