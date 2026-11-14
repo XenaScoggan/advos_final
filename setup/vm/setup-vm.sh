@@ -25,7 +25,7 @@ qemu-system-x86_64 \
     -smp ${CPUS},sockets=1,cores=${CORES},threads=${THREADS} \
     -m ${MEM_GB}G \
     -drive file="$HOME/code/ubuntu-disk.qcow2",format=qcow2,if=virtio \
-    -netdev user,id=net0,hostfwd=tcp::2222-:22 \
+    -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 \
     -device virtio-net-pci,netdev=net0 \
     -cdrom "$HOME/code/ubuntu-26.04-live-server-amd64.iso" \
     -bios /usr/share/ovmf/OVMF.fd \
