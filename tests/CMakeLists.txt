@@ -80,7 +80,7 @@ list(FILTER SPECIFIC EXCLUDE REGEX "/integration_[^/]*\\.cc$")
 set(COMMON_UNIT "")
 set(COMMON_INTEGRATION "")
 if(HAS_CONTRACT)
-  set(COMMON_UNIT common/test_policy_api.cc common/test_contract.cc)
+  set(COMMON_UNIT common/test_policy_api.cc common/test_contract.cc common/test_contract_behavior.cc)
   set(COMMON_INTEGRATION common/test_integration.cc)
 endif()
 

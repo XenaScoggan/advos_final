@@ -22,6 +22,25 @@ anything. Hence the rule: `tests/common/` holds only what is true for *any* poli
 describes a policy goal (equal shares, interactive-first, LC beats best-effort...) belongs in the
 scheduler's own folder. Files are auto-globbed: add one and re-run.
 
+## Portable vs white-box tests (important when copying tests between lab3 schedulers)
+
+The lab3 template says of `student_load_state`, `student_service_state` and `student_queue_state`:
+*"you may replace these fields"*. Their layout is each student's choice, so:
+
+| Kind | Where | Portable? |
+|---|---|---|
+| **Contract tests**: only `scheduler_policy_*`, the observation/action structs and `student_queue_*` as opaque calls | `tests/common/` (`test_contract.cc`, `test_contract_behavior.cc`, `test_integration.cc`, ...) | **Yes**: run automatically on every lab3 scheduler, nothing to copy |
+| **White-box tests**: read private fields (`demand`, `curr_run`, `cum_service`, `wake_credit`) or macros (`PERIOD`) | `scheduler/<name>/tests/test_load.cc`, `test_service.cc`, `test_queue.cc` | **No**: tied to one implementation; copying them fails to compile elsewhere |
+| **Policy tests**: public API but encode one design (128 margin in placement, fair-share latency...) | `scheduler/<name>/tests/test_placement.cc`, `integration_behavior.cc` | Compile anywhere, but may *legitimately* fail on a different design |
+
+Rule for `tests/common/`: never name a field of a `student_*_state` or a template-private macro.
+A quick way to check: copy `scheduler/<name>/include` to a scratch scheduler, rename those fields
+with `sed`, and run `tests/run.sh` on it: common tests must still compile and behave the same.
+
+For a new lab3 scheduler (e.g. `lab3-nail`): do **not** copy the white-box files. `tests/run.sh lab3-nail`
+already runs all of `tests/common/`. Add a white-box file there only by writing it against that
+scheduler's own field names.
+
 ## Two kinds of testable scheduler
 
 1. **Template-based** (like `lab3-idhibhat`): provides `include/scheduler_policy.h` (the adapter
@@ -60,5 +79,6 @@ from `lab3/policy_bridge.h`, plus `student_queue_{init,account,wake,position}` a
 ## Status of the schedulers in this repo
 
 - `lab3-idhibhat`: common + its own tests.
+- `lab3-nail`: common + its own tests.
 - `simple`: pure BPF, nothing host-testable (add a `tests/` only if you extract logic).
 - `heracles`: empty. `run.sh heracles` starts working as soon as `scheduler/heracles/tests/` has a `.cc`.
