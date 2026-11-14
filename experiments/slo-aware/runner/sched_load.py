@@ -28,6 +28,7 @@ class SchedLoad:
             raise SystemExit(f"sched_ext state is '{state}'; stop the current scheduler first")
 
         self._log = open(out / f"scx_{sched}.txt", "w")
+        #add an arguments section so that we can send to it the cgroups of memcached, gapbs, the partition etc..
         self.proc = subprocess.Popen(
             ["sudo", "taskset", "-c", mon_cpus, str(binary)],
             stdout=self._log,
