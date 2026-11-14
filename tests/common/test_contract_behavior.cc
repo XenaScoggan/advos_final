@@ -6,20 +6,19 @@
 #include <gtest/gtest.h>
 #include "test_support.h"
 
-namespace 
+namespace
 {
-    using S = scheduler_policy_state;
+  using S = scheduler_policy_state;
 
-    // Call observe() every `step` ns until `until` (a realistic cadence for the kernel).
-    uint64_t advance(S& s, uint64_t now, uint64_t until, uint64_t step = t::kMs) {
-        while (now < until) { now = std::min(now + step, until); scheduler_policy_observe(&s, now); }
-        return now;
-    }
+  // Call observe() every `step` ns until `until` (a realistic cadence for the kernel).
+  uint64_t advance(S& s, uint64_t now, uint64_t until, uint64_t step = t::kMs) {
+    while (now < until) { now = std::min(now + step, until); scheduler_policy_observe(&s, now); }
+    return now;
+  }
 
-    uint32_t dist (uint64_t from, uint64_t to) { return (uint32_t)(to - from); }
+  uint32_t dist (uint64_t from, uint64_t to) { return static_cast<uint32_t>(to - from); }
 } // namespace
 
-// ============================ load  (TODO: load.h) ===========================
 TEST(ContractLoad, ElapsedTimeGoesToExactlyOneCounterUsingTheOldMode) {
   auto s = t::fresh_state(0);
   scheduler_policy_runnable(&s, 1000);                 // slept 1000
@@ -70,16 +69,28 @@ TEST(ContractLoad, WaitingCountsAsDemandButNotAsExecution) {   // "account for r
   EXPECT_EQ(o.execution, 0u);
 }
 
-TEST(ContractLoad, DemandHalvesAfterAboutTwentyMillisecondsOfSleep) {  // "smooth over time" (20.48 ms in the template)
+// The template only says "smooth ... over time": it fixes no time constant (idhibhat uses a
+// 20.48 ms half-life, lab3-nail a 16 ms window). So we only check what ANY smoothing must do:
+// it does not collapse instantly, and it does forget a long-gone burst.
+TEST(ContractLoad, DemandIsSmoothedRatherThanDroppingInstantly) {
   auto s = t::fresh_state(0);
   scheduler_policy_running(&s, 0);
   advance(s, 0, 500 * t::kMs);
   scheduler_policy_quiescent(&s, 500 * t::kMs);
   uint32_t peak = scheduler_policy_observe(&s, 500 * t::kMs).demand;
-  const uint64_t half = 20480000ULL;                 // 20.48 ms
-  advance(s, 500 * t::kMs, 500 * t::kMs + half);
-  auto o = scheduler_policy_observe(&s, 500 * t::kMs + half);
-  EXPECT_NEAR((double)o.demand, peak / 2.0, peak * 0.12);
+  auto o = scheduler_policy_observe(&s, 500 * t::kMs + t::kMs);   // 1 ms after it went to sleep
+  EXPECT_GT(o.demand, peak / 2);
+}
+
+TEST(ContractLoad, DemandFallsBelowHalfWithinAHundredMillisecondsOfSleep) {
+  auto s = t::fresh_state(0);
+  scheduler_policy_running(&s, 0);
+  advance(s, 0, 500 * t::kMs);
+  scheduler_policy_quiescent(&s, 500 * t::kMs);
+  uint32_t peak = scheduler_policy_observe(&s, 500 * t::kMs).demand;
+  advance(s, 500 * t::kMs, 600 * t::kMs);
+  auto o = scheduler_policy_observe(&s, 600 * t::kMs);
+  EXPECT_LT(o.demand, peak / 2);
 }
 
 TEST(ContractLoad, FiftyPercentDutyCycleSettlesNearHalfScale) {
@@ -112,7 +123,7 @@ struct Ledger {   // Σservice / Σcharge as seen from outside the policy
     svc += service; chg += a.service_charge_ns;
     return a.service_charge_ns;
   }
-  int64_t advantage() const { return (int64_t)svc - (int64_t)chg; }
+  int64_t advantage() const { return static_cast<int64_t>(svc) - static_cast<uint64_t>(chg); }
 };
 }  // namespace
 
@@ -120,7 +131,7 @@ TEST(ContractService, ShortBlockingBurstsGetABoundedAdvantage) {  // "bounded ad
   Ledger l;
   for (int i = 0; i < 200; i++) {
     l.slice(100 * t::kUs, /*runnable=*/false);
-    ASSERT_LE(l.advantage(), (int64_t)SCHEDULER_POLICY_MAX_ADVANTAGE_NS) << "burst " << i;
+    ASSERT_LE(l.advantage(), static_cast<int64_t>(SCHEDULER_POLICY_MAX_ADVANTAGE_NS)) << "burst " << i;
   }
   EXPECT_GT(l.advantage(), 0) << "bursts that block should be charged less than they used";
 }
@@ -130,7 +141,7 @@ TEST(ContractService, AdvantageIsRecoveredWhenTheTaskStaysRunnable) {  // "recov
   for (int i = 0; i < 20; i++) l.slice(100 * t::kUs, false);
   ASSERT_GT(l.advantage(), 0);
   for (int i = 0; i < 300; i++) l.slice(1 * t::kMs, true);
-  EXPECT_LE(l.advantage(), (int64_t)(1 * t::kMs)) << "debt not repaid after 300 ms under load";
+  EXPECT_LE(l.advantage(), static_cast<int64_t>(1 * t::kMs)) << "debt not repaid after 300 ms under load";
 }
 
 TEST(ContractService, AdvantageNeverExceedsTheMaximumOnRandomMixes) {
@@ -139,7 +150,7 @@ TEST(ContractService, AdvantageNeverExceedsTheMaximumOnRandomMixes) {
     Ledger l;
     for (int i = 0; i < 400; i++) {
       l.slice(1 + rng() % (3 * t::kMs), rng() & 1);
-      ASSERT_LE(l.advantage(), (int64_t)SCHEDULER_POLICY_MAX_ADVANTAGE_NS);
+      ASSERT_LE(l.advantage(), static_cast<int64_t>(SCHEDULER_POLICY_MAX_ADVANTAGE_NS));
     }
   }
 }

@@ -2,18 +2,20 @@
 #include "test_support.h"
 
 // ---- stale / reordered events -------------------------------------------------
-TEST(Adapter, StaleStoppingNeitherSpendsNorRepaysServiceCredit) {
+// Only the public adapter is used here: whatever fields an implementation keeps, a
+// rejected (out-of-order) stopping event must not change any of its state.
+TEST(Adapter, StaleStoppingLeavesTheWholeStateUntouched) {
     auto s = t::fresh_state(0);
     scheduler_policy_runnable(&s, 1000);
     scheduler_policy_running(&s, 2000);
     auto ok = scheduler_policy_stopping(&s, 5000, 3000, 0);
     ASSERT_EQ(ok.accepted, 1u);
-    auto cs = s.service.cum_service, cc = s.service.cum_charge;
+    scheduler_policy_state before;
+    std::memcpy(&before, &s, sizeof(s));
     auto stale = scheduler_policy_stopping(&s, 4000, 3000, 0);
     EXPECT_EQ(stale.accepted, 0u);
     EXPECT_EQ(stale.service_charge_ns, 0u);
-    EXPECT_EQ(s.service.cum_service, cs);
-    EXPECT_EQ(s.service.cum_charge, cc);
+    EXPECT_EQ(std::memcmp(&before, &s, sizeof(s)), 0);
 }
 
 TEST(Adapter, ObserveIsIdempotentAtTheSameTimestamp) {
