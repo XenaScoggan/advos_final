@@ -2,6 +2,7 @@
 #define LIVE_SUPPORT_H
 #include <gtest/gtest.h>
 #include <unistd.h>
+#include "live_harness.h"
 
 #define REQUIRE_SCHED_EXT()                                                             \
     do {                                                                                \
