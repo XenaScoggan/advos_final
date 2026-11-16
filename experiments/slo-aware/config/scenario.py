@@ -58,9 +58,10 @@ def expand(scenario, threads, clients):
 
     A constant rate is one fixed --rate-limiting. A rising rate is also one
     invocation: memtier cannot change --rate-limiting mid-run, but it can add
-    clients on a one-second staircase, and each new client carries the same
-    per-connection cap, so the aggregate rate climbs the line. A rate of zero
-    offers no load. Memtier cannot drop clients, so a falling rate is rejected.
+    clients on a staircase, and each new client carries the same per-connection
+    cap, so the aggregate rate climbs the line. A falling rate is a few fixed
+    holds along the line, because memtier cannot remove clients. A rate of zero
+    offers no load.
     """
     if threads < 1 or clients < 1:
         raise SystemExit("memtier threads and clients must be positive")
@@ -77,10 +78,9 @@ def expand(scenario, threads, clients):
             _hold(steps, _fixed(max(start, end), seconds, threads, clients, max_ops))
             continue
         if end < start:
-            raise SystemExit(
-                "memtier can add clients during a run but not remove them, "
-                f"so {start} -> {end} req/s cannot be one linear run"
-            )
+            for step in _falling(start, end, seconds, threads, clients, max_ops):
+                _hold(steps, step)
+            continue
         _hold(steps, _rising(start, end, seconds, threads, clients, max_ops))
     return steps
 
@@ -121,6 +121,23 @@ def _fixed(rate, seconds, threads, clients, max_ops):
         "clients": step_clients,
         "rate_limiting": limit,
     }
+
+
+def _falling(start, end, seconds, threads, clients, max_ops):
+    """Fixed-rate holds along a downward line. Two seconds each, the last one shorter."""
+    width = 2 if seconds >= 4 else 1
+    pieces = []
+    done = 0
+    while done < seconds:
+        span = min(width, seconds - done)
+        if done + span >= seconds:
+            rate = end
+        else:
+            mid = done + span / 2
+            rate = int(round(start + (end - start) * mid / seconds))
+        pieces.append(_fixed(max(rate, 1), span, threads, clients, max_ops))
+        done += span
+    return pieces
 
 
 def _rising(start, end, seconds, threads, clients, max_ops):

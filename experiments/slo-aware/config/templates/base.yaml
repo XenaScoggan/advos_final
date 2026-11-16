@@ -4,7 +4,7 @@ experiment:
   sched: linux
   slo-us: 1000
   # config/scenarios/<name>.json
-  scenario: constant
+  scenario: changing
 
 # keys are memcached options without the leading dashes
 # anything from `memcached --help` can go here
