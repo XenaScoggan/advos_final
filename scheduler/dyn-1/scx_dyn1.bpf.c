@@ -199,8 +199,6 @@ static __noinline void assign_cores(void) {
   scx_bpf_put_cpumask(online);
 }
 
-/* An exec keeps the same task_struct. Move the runnable count when comm
- * changes. */
 static __always_inline void recount(struct task_struct *p,
                                     struct task_ctx *task) {
   u32 next = classify(p);
