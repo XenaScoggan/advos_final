@@ -2,7 +2,7 @@ experiment:
   name: EEVDF scheduler with 4 cores
   cores: 4
   sched: linux
-  slo-us: 600
+  slo-us: 1000
 
 # keys are memcached options without the leading dashes
 # anything from `memcached --help` can go here
