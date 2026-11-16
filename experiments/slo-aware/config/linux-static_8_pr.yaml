@@ -5,6 +5,3 @@ experiment:
   sched: linux-static
   memcached-cores: 4
   gapbs-cores: 4
-
-memcached:
-  threads: 4

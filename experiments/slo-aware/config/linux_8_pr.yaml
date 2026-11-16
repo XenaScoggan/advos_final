@@ -7,7 +7,7 @@ experiment:
   cores: 8
 
 memcached:
-  threads: 6
+  threads: 8
 
 memtier_benchmark:
   threads: 4

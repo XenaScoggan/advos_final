@@ -10,6 +10,7 @@ memcached:
   user: memcache
   port: 11211
   memory-limit: 1024
+  # should be the same as all cores (don't impose hard cap on memcached cores)
   threads: 4
 
 # anything from `~/code/memtier_benchmark/memtier_benchmark  --help` can go here
