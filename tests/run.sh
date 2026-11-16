@@ -20,6 +20,8 @@ list() {
     compgen -G "$d/tests/*.cc" >/dev/null && parts+=("own tests")
     compgen -G "$d/tests/live_*.cc" >/dev/null && parts+=("own live tests")
     [[ -f "$d/Makefile" ]] && parts+=("build check" "generic live tests")
+    [[ -f "$d/include/slo_policy.h" ]] && parts+=("SLO host contract")
+    [[ -f "$d/tests/slo_traits.h" ]] && parts+=("SLO live contract")
     if ((${#parts[@]})); then echo "$n  ($(IFS=,; echo "${parts[*]}" | sed 's/,/, /g'))"
     else echo "$n  (nothing to test yet)"; fi
   done
@@ -33,7 +35,7 @@ gt=(${GTEST_SRC:+-DGTEST_SRC="$GTEST_SRC"})
 if [[ "$1" == "--selftest" ]]; then
   build="$root/build/tests-selftest"
   cmake -S "$root/tests" -B "$build" -DSELFTEST_ONLY=ON "${gt[@]}" >/dev/null
-  cmake --build "$build" -j"$(nproc)" --target harness_selftests
+  cmake --build "$build" -j"$(nproc)"
   ctest --test-dir "$build" --output-on-failure -L selftest
   exit
 fi

@@ -100,14 +100,41 @@ Contract for the lab3 adapter (enables the common host tests): `scheduler/<name>
 provides `scheduler_policy_{init,runnable,quiescent,observe,load,running,stopping,select_cpu}` from
 `lab3/policy_bridge.h`, plus `student_queue_{init,account,wake,position}` and `scheduler_policy_vtime_before`.
 
+## Contracts: what every scheduler is held to
+
+A contract is a set of tests that run on every scheduler that opts in, so results are comparable. They are
+ordered from "any sched_ext scheduler" to "SLO-aware and dynamic". Each level only uses what the experiments
+themselves rely on (`experiments/slo-aware/runner/`), never one design's internals.
+
+| Level | Applies to | Where | What it pins down |
+|---|---|---|---|
+| **C0 loader + lifecycle** | every scheduler with a Makefile | `common/live_generic.cc`, `build_check.sh` | binary is `build/scx_<dir name>` (what `sched_load.py` runs); `make` succeeds; `-n` verify-only loads without attaching (when the loader advertises it); attaches within the **5 s** the runner waits, also under `taskset -c`; stays enabled and starves nobody at 2x oversubscription; detaches cleanly on SIGINT |
+| **C1 SLO isolation + priority** (live) | schedulers with `tests/slo_traits.h` | `common/live_slo_contract.cc` | with the side load saturating every CPU: the SLO task's wake-up latency stays under a budget (`LIVE_LC_P99_US`, default 2000 us), unclassified tasks (ssh, perf, mpstat) keep running, the side load still gets >= 1 CPU, and (if `partitions_cores`) SLO and side load never share a core |
+| **C2 feedback controller** (live) | `slo_traits.h` with `dynamic = true` | same file, `SloController.*` | the `-f FILE` protocol (`seq p99_us slo_us`) and the `slo_cpus= slo_limit=` report line: violation never shrinks the SLO set and reaches the cap, slack never grows it and keeps >= 1 core, a sample (same `seq`) is applied once, `seq = 0` / `slo_us = 0` are ignored, `|slo_cpus| == slo_limit` |
+| **C3 SLO host logic** | schedulers with `include/slo_policy.h` | `common/test_slo_contract.cc` | `slo_classify(comm)`, `slo_next_limit(limit, cap, p99, slo)`, `slo_assign_cores(online, nr, limit, is_slo)`: exact workload names, limit always in [1, cap], monotone in latency, first online CPUs own the SLO class, offline CPUs skipped |
+| **C4 lab3 adapter** | schedulers with `include/scheduler_policy.h` | `common/test_contract*.cc`, ... | see "Portable vs white-box" |
+
+What is deliberately NOT in a contract: constants that are one design's choice (the 60 %/80 % band of dyn-1,
++-1 core per step, half the cores at start, a half-life). Those go in `scheduler/<name>/tests/`.
+
+**Opting in.**
+- C1/C2: add `scheduler/<name>/tests/slo_traits.h` (see `scheduler/dyn-1/tests/slo_traits.h`, 4 lines). A scheduler that
+  tells classes apart by cgroup instead of comm overrides `side_cgroup()`.
+- C3: put the three functions in `scheduler/<name>/include/slo_policy.h` (plain C, kernel typedefs, no BPF helpers) and
+  `#include` it from the `.bpf.c`/loader. `selftest/slo_policy.h` is a reference implementation to copy from.
+  **The header must be the code that runs**, not a copy: a copy would let the tests pass on logic that is not the one in
+  the kernel.
+- `LIVE_BASELINE=1` runs C1 on the kernel's own scheduler (nothing attached): a control that shows what the tests
+  measure. It is expected to FAIL the isolation test, since stock Linux shares cores.
+
+The contract tests themselves are tested (`tests/run.sh --selftest`): the reference policy passes C3 and six
+deliberately broken variants (prefix instead of exact match, inverted controller, no floor, offline CPUs counted,
+case-insensitive match, last CPUs instead of first) must each be rejected.
+
 ## Status of the schedulers in this repo
 
-- `lab3-idhibhat`: common + own host tests, build, generic live.
-- `lab3-nail`: common + own host tests, build, generic live.
-- `custom_static`: static partition by cgroup. Build check, generic live, and its own partition live tests.
-  No host tests until its logic is extracted into a header.
-- `heracles`: currently the same static code plus latency timestamps. Build check and generic live tests
-  apply today. When it becomes dynamic, add its own `live_*.cc` (SLO under overcommitment, BE throughput,
-  recovered work conservation vs `custom_static`) and extract the sizing/hysteresis logic for host tests.
-  Do not reuse `live_static_partition.cc` for it: a dynamic partition is *supposed* to cross that line.
-- `simple`: build check and generic live tests.
+- `lab3-idhibhat`: C0, C4 + own host tests.
+- `dyn-1` (dynamic, comm-based): C0, C1, C2. C3 once its `classify` / controller thresholds / `assign_cores` move into
+  `include/slo_policy.h`.
+- `simple`: C0.
+- `heracles`: README only for now. As soon as it has a Makefile it gets C0; add `slo_traits.h` to get C1/C2.
