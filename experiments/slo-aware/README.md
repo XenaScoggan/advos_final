@@ -50,6 +50,7 @@ Memcached server and GAPBS compete for CPU resources
 
 
 ### TODO:
+- memtier load is CONSTANT, make it dynamic to prove static pin sucks
 - taskset does NOT guarantee that the task gets those CPUs exclusively.
 - other tools? e.g. bpftrace (optional since high overhead)
 
