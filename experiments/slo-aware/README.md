@@ -52,7 +52,6 @@ Memcached server and GAPBS compete for CPU resources
 ### TODO:
 - make it overcommitted: CPU b/w of both jobs > available CPUs
 - taskset does NOT guarantee that the task gets those CPUs exclusively.
-- dyn: show cpu for memcache count over time graph
 - other tools? e.g. bpftrace (optional since high overhead)
 - dyn-1 too much ctx switch + migration
 
