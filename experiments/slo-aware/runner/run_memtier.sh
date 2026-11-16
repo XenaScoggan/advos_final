@@ -7,4 +7,5 @@ if [[ $# -eq 0 ]]; then
 	exit 1
 fi
 
-exec ~/code/memtier_benchmark/memtier_benchmark "$@"
+# Line-buffer so each realtime p99 reaches the scheduler within the second.
+exec stdbuf -oL ~/code/memtier_benchmark/memtier_benchmark "$@"

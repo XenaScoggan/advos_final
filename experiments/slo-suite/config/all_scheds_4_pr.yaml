@@ -1,15 +1,18 @@
 experiments:
   cores: 4
-  slo-us: 600
+  slo-us: 1000
 
 schedulers:
   - linux
   - linux-static
   - lab3-idhibhat
+  - dyn-1
 
 sideloads:
-  # pr stands in for bc, bfs, cc, cc_sv, and sssp
   - pr
-  - pr_spmv
-  # slow sideload
-  - tc
+
+memcached:
+  threads: 4
+
+memtier_benchmark:
+  threads: 2

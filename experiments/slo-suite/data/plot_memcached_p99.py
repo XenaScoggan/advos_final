@@ -33,7 +33,6 @@ def plot(results):
             axis.axhline(slo, color="red", linewidth=1.5, label=f"SLO {slo:g} µs")
         axis.set_title(sched)
         axis.set_xticks(positions, sideloads, rotation=40, ha="right")
-        axis.set_yscale("log")
         axis.grid(True, axis="y", alpha=0.3)
         axis.legend(loc="upper right")
     axes[0].set_ylabel("p99 latency (µs)")
