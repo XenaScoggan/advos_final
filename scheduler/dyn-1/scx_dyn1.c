@@ -139,7 +139,7 @@ static void read_feedback(struct scx_dyn1 *skel) {
   if (p99_us >= slo_us - slo_us / 5) {
     if (slo_limit < slo_cap)
       slo_limit++;
-  } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > 1) {
+  } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > 2) {
     slo_limit--;
   }
   write_limit(skel);
@@ -215,8 +215,8 @@ int main(int argc, char **argv) {
   SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
   /* Half the test set. A limit of zero means every online CPU. */
   slo_limit = slo_cap / 2;
-  if (slo_limit < 1)
-    slo_limit = 1;
+  if (slo_limit < 2)
+    slo_limit = slo_cap < 2 ? slo_cap : 2;
   write_limit(skel);
   if (verify_only) {
     printf("BPF scheduler programs verified without attachment\n");

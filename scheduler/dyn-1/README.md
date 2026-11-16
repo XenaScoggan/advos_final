@@ -27,6 +27,6 @@ Each class has its own FIFO queue and a 1 ms slice. A core serves its own queue 
 
 The first N online CPUs are memcached's. N starts at half the test set (`-c / 2`) so PageRank has cores inside its taskset before the first p99 sample. It does not follow how many workers happen to be awake. Offline SMT siblings are skipped, so the cores are `0,2,4,...`.
 
-The experiment passes `-f` a feedback file. Each memtier realtime line writes `seq p99_us slo_us`. A p99 below 60% of the SLO gives one core to the side load, down to one core kept for memcached. A p99 at or above 80% takes one back, up to the full test set. The scheduler log prints `slo_limit` and `p99_us`.
+The experiment passes `-f` a feedback file. Each memtier realtime line writes `seq p99_us slo_us`. A p99 below 60% of the SLO gives one core to the side load, down to two cores kept for memcached. A p99 at or above 80% takes one back, up to the full test set. The scheduler log prints `slo_limit` and `p99_us`.
 
 When N changes, the cores that flipped are preempted. A core runs its own class and then unrelated tasks. It does not run the other workload while idle: PageRank stays on cores that are not in the memcached set.
