@@ -1,0 +1,349 @@
+/* SPDX-License-Identifier: GPL-2.0 */
+/*
+ * Two-class scheduler. Memcached and the GAPBS side load never share a core
+ * while the other class has a task that can run there. Cores move as a whole:
+ * the lowest N CPUs are memcached's, and N is how many memcached tasks are
+ * runnable right now. Everyone else keeps the remaining CPUs.
+ *
+ * Tasks are identified by comm, re-read on every runnable/running/stopping
+ * transition so an exec from sudo/taskset/stdbuf into memcached or pr is
+ * noticed. There is no cgroup or pid list.
+ */
+#include <scx/common.bpf.h>
+
+char _license[] SEC("license") = "GPL";
+
+#define MAX_CPUS 64
+#define DYN_SLICE_NS 1000000ULL
+
+enum {
+	CLASS_OTHER = 0,
+	CLASS_SLO = 1,
+	CLASS_SIDE = 2,
+	CLASS_NR = 3,
+};
+
+enum {
+	DSQ_OTHER = 0,
+	DSQ_SLO = 1,
+	DSQ_SIDE = 2,
+};
+
+enum {
+	STAT_OTHER = 0,
+	STAT_SLO = 1,
+	STAT_SIDE = 2,
+	STAT_LOCAL = 3,
+	STAT_NR = 4,
+};
+
+struct task_ctx {
+	u32 class;
+	bool counted;
+};
+
+struct {
+	__uint(type, BPF_MAP_TYPE_TASK_STORAGE);
+	__uint(map_flags, BPF_F_NO_PREALLOC);
+	__type(key, int);
+	__type(value, struct task_ctx);
+} task_ctx_stor SEC(".maps");
+
+struct {
+	__uint(type, BPF_MAP_TYPE_ARRAY);
+	__type(key, u32);
+	__type(value, u32);
+	__uint(max_entries, CLASS_NR);
+} runnable SEC(".maps");
+
+struct {
+	__uint(type, BPF_MAP_TYPE_ARRAY);
+	__type(key, u32);
+	__type(value, u32);
+	__uint(max_entries, MAX_CPUS);
+} cpu_class SEC(".maps");
+
+struct {
+	__uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
+	__type(key, u32);
+	__type(value, u64);
+	__uint(max_entries, STAT_NR);
+} stats SEC(".maps");
+
+UEI_DEFINE(uei);
+
+static __always_inline void stat_inc(u32 idx)
+{
+	u64 *value = bpf_map_lookup_elem(&stats, &idx);
+
+	if (value)
+		*value += 1;
+}
+
+static __always_inline struct task_ctx *task_ctx(struct task_struct *p)
+{
+	return bpf_task_storage_get(&task_ctx_stor, p, 0, 0);
+}
+
+static __always_inline bool comm_is(struct task_struct *p, const char *name)
+{
+	return bpf_strncmp(p->comm, sizeof(p->comm), name) == 0;
+}
+
+/* Exact comm of the process the experiment execs. Threads keep that name. */
+static __always_inline u32 classify(struct task_struct *p)
+{
+	if (comm_is(p, "memcached"))
+		return CLASS_SLO;
+	if (comm_is(p, "pr") || comm_is(p, "pr_spmv") || comm_is(p, "bc") ||
+	    comm_is(p, "bfs") || comm_is(p, "cc") || comm_is(p, "cc_sv") ||
+	    comm_is(p, "sssp") || comm_is(p, "tc"))
+		return CLASS_SIDE;
+	return CLASS_OTHER;
+}
+
+static __always_inline u64 dsq_of(u32 class)
+{
+	if (class == CLASS_SLO)
+		return DSQ_SLO;
+	if (class == CLASS_SIDE)
+		return DSQ_SIDE;
+	return DSQ_OTHER;
+}
+
+static __always_inline void gauge_add(u32 class, int delta)
+{
+	u32 *value = bpf_map_lookup_elem(&runnable, &class);
+
+	if (value)
+		__sync_fetch_and_add(value, delta);
+}
+
+static __always_inline u32 gauge_read(u32 class)
+{
+	u32 *value = bpf_map_lookup_elem(&runnable, &class);
+
+	return value ? *value : 0;
+}
+
+/* Lowest `slo_runnable` CPUs become memcached's. The highest CPU stays with
+ * the side load so monitor tasks and ssh still have somewhere to run. */
+static __noinline void assign_cores(void)
+{
+	u32 nr = scx_bpf_nr_cpu_ids();
+	u32 want = gauge_read(CLASS_SLO);
+	u32 cpu;
+
+	if (nr > MAX_CPUS)
+		nr = MAX_CPUS;
+	if (want >= nr && nr > 0)
+		want = nr - 1;
+
+	bpf_for(cpu, 0, MAX_CPUS) {
+		u32 key = cpu, next, *slot;
+
+		if (cpu >= nr)
+			break;
+		slot = bpf_map_lookup_elem(&cpu_class, &key);
+		if (!slot)
+			continue;
+		next = cpu < want ? CLASS_SLO : CLASS_SIDE;
+		if (*slot == next)
+			continue;
+		*slot = next;
+		scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
+	}
+}
+
+/* An exec keeps the same task_struct. Move the runnable count when comm changes. */
+static __always_inline void recount(struct task_struct *p, struct task_ctx *task)
+{
+	u32 next = classify(p);
+
+	if (task->counted && next != task->class) {
+		gauge_add(task->class, -1);
+		gauge_add(next, 1);
+		assign_cores();
+	}
+	task->class = next;
+}
+
+static __noinline s32 pick_class_cpu(struct task_struct *p, s32 prev_cpu,
+				     u32 class, bool *is_idle)
+{
+	const struct cpumask *idle;
+	u32 cpu, nr = scx_bpf_nr_cpu_ids();
+	s32 match = -1, idle_match = -1;
+
+	if (nr > MAX_CPUS)
+		nr = MAX_CPUS;
+	idle = scx_bpf_get_idle_cpumask();
+	bpf_for(cpu, 0, MAX_CPUS) {
+		u32 key = cpu, *slot;
+
+		if (cpu >= nr)
+			break;
+		if (!bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
+			continue;
+		slot = bpf_map_lookup_elem(&cpu_class, &key);
+		if (!slot || *slot != class)
+			continue;
+		if (match < 0 || (s32)cpu == prev_cpu)
+			match = cpu;
+		if (bpf_cpumask_test_cpu(cpu, idle) &&
+		    (idle_match < 0 || (s32)cpu == prev_cpu))
+			idle_match = cpu;
+	}
+	scx_bpf_put_cpumask(idle);
+
+	if (idle_match >= 0 && scx_bpf_test_and_clear_cpu_idle(idle_match)) {
+		*is_idle = true;
+		return idle_match;
+	}
+	*is_idle = false;
+	if (match >= 0)
+		return match;
+	if (prev_cpu >= 0 && bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr))
+		return prev_cpu;
+	return scx_bpf_task_cpu(p);
+}
+
+s32 BPF_STRUCT_OPS(dyn_select_cpu, struct task_struct *p, s32 prev_cpu,
+		   u64 wake_flags)
+{
+	struct task_ctx *task = task_ctx(p);
+	u32 class = task ? task->class : classify(p);
+	bool is_idle = false;
+	s32 cpu;
+
+	if (class == CLASS_OTHER) {
+		cpu = scx_bpf_select_cpu_dfl(p, prev_cpu, wake_flags, &is_idle);
+	} else {
+		cpu = pick_class_cpu(p, prev_cpu, class, &is_idle);
+	}
+	if (is_idle) {
+		stat_inc(STAT_LOCAL);
+		scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, DYN_SLICE_NS, 0);
+	}
+	return cpu;
+}
+
+void BPF_STRUCT_OPS(dyn_enqueue, struct task_struct *p, u64 enq_flags)
+{
+	struct task_ctx *task = task_ctx(p);
+	u32 class = task ? task->class : classify(p);
+
+	stat_inc(class);
+	scx_bpf_dsq_insert(p, dsq_of(class), DYN_SLICE_NS, enq_flags);
+}
+
+void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev)
+{
+	u32 key = cpu, *slot, class;
+	u64 own;
+
+	(void)prev;
+	if (cpu < 0 || cpu >= MAX_CPUS)
+		return;
+	slot = bpf_map_lookup_elem(&cpu_class, &key);
+	class = slot ? *slot : CLASS_SIDE;
+	own = class == CLASS_SLO ? DSQ_SLO : DSQ_SIDE;
+	/* The other workload is not a fallback. A core runs its own class, then
+	 * unrelated tasks, until assign_cores() moves the core and preempts it. */
+	if (scx_bpf_dsq_move_to_local(own, 0))
+		return;
+	scx_bpf_dsq_move_to_local(DSQ_OTHER, 0);
+}
+
+void BPF_STRUCT_OPS(dyn_running, struct task_struct *p)
+{
+	struct task_ctx *task = task_ctx(p);
+
+	if (task)
+		recount(p, task);
+}
+
+void BPF_STRUCT_OPS(dyn_stopping, struct task_struct *p, bool runnable)
+{
+	struct task_ctx *task = task_ctx(p);
+
+	(void)runnable;
+	if (task)
+		recount(p, task);
+}
+
+void BPF_STRUCT_OPS(dyn_runnable, struct task_struct *p, u64 enq_flags)
+{
+	struct task_ctx *task = task_ctx(p);
+
+	(void)enq_flags;
+	if (!task)
+		return;
+	task->class = classify(p);
+	if (!task->counted) {
+		gauge_add(task->class, 1);
+		task->counted = true;
+		assign_cores();
+	}
+}
+
+void BPF_STRUCT_OPS(dyn_quiescent, struct task_struct *p, u64 deq_flags)
+{
+	struct task_ctx *task = task_ctx(p);
+
+	(void)deq_flags;
+	if (!task)
+		return;
+	recount(p, task);
+	if (task->counted) {
+		gauge_add(task->class, -1);
+		task->counted = false;
+		assign_cores();
+	}
+}
+
+s32 BPF_STRUCT_OPS(dyn_init_task, struct task_struct *p,
+		   struct scx_init_task_args *args)
+{
+	struct task_ctx *task;
+
+	(void)args;
+	task = bpf_task_storage_get(&task_ctx_stor, p, 0,
+				    BPF_LOCAL_STORAGE_GET_F_CREATE);
+	if (!task)
+		return -ENOMEM;
+	task->class = CLASS_OTHER;
+	task->counted = false;
+	return 0;
+}
+
+s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init)
+{
+	s32 ret;
+
+	if (scx_bpf_nr_cpu_ids() > MAX_CPUS)
+		return -E2BIG;
+	ret = scx_bpf_create_dsq(DSQ_SLO, -1);
+	if (ret)
+		return ret;
+	ret = scx_bpf_create_dsq(DSQ_SIDE, -1);
+	if (ret)
+		return ret;
+	ret = scx_bpf_create_dsq(DSQ_OTHER, -1);
+	if (ret)
+		return ret;
+	assign_cores();
+	return 0;
+}
+
+void BPF_STRUCT_OPS(dyn_exit, struct scx_exit_info *ei)
+{
+	UEI_RECORD(uei, ei);
+}
+
+SCX_OPS_DEFINE(dyn_ops, .select_cpu = (void *)dyn_select_cpu,
+	       .enqueue = (void *)dyn_enqueue, .dispatch = (void *)dyn_dispatch,
+	       .running = (void *)dyn_running, .stopping = (void *)dyn_stopping,
+	       .runnable = (void *)dyn_runnable, .quiescent = (void *)dyn_quiescent,
+	       .init_task = (void *)dyn_init_task, .init = (void *)dyn_init,
+	       .exit = (void *)dyn_exit, .name = "dyn1");
