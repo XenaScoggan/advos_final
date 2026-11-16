@@ -107,7 +107,8 @@ class Experiment:
         out.mkdir(parents=True, exist_ok=True)
         self.config.dump(out / "config.yaml")
 
-        self.sched_load.start(out, self.sched, mon_cpus)
+        feedback = out / "slo-feedback"
+        self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores)
         memcached_cpus, gapbs_cpus = self._partition(test)
 
         self.memcached.start(out, memcached_cpus, self.config.memcached_args)
@@ -131,7 +132,13 @@ class Experiment:
                 out, mon_cpus, self.config.perf_args, self.gapbs.pid(), "gapbs"
             )
         print("✅ Memcached client is running on HOST machine (outside this VM)")
-        self.memtier.run(out, self.config.cloudlab_username, self.config.memtier_args)
+        self.memtier.run(
+            out,
+            self.config.cloudlab_username,
+            self.config.memtier_args,
+            feedback,
+            self.config.slo_us,
+        )
         self.perf.stop()
         self.mpstat.stop()
         self.gapbs.stop()
