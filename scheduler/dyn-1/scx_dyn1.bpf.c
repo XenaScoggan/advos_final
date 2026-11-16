@@ -17,7 +17,7 @@ char _license[] SEC("license") = "GPL";
 #define MAX_CPUS 64
 #define DYN_SLICE_NS 1000000ULL
 /* Two real cores, so a quiet gap does not hand every test core to PageRank. */
-#define SLO_FLOOR 2
+#define SLO_FLOOR 1
 
 enum {
   CLASS_OTHER = 0,

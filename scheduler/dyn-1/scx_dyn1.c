@@ -23,14 +23,13 @@ static const char help_fmt[] =
     "Memcached (comm memcached or mc-*) and GAPBS (comm pr, pr_spmv, bc, bfs, "
     "cc,\n"
     "cc_sv, sssp, tc) are kept on separate cores. The first N online CPUs are\n"
-    "given to memcached. N starts at every core (or -c) and stays there until\n"
-    "p99 falls below 60%% of the SLO. Offline SMT siblings are skipped, and "
-    "at\n"
-    "least two online CPUs stay reserved.\n"
+    "given to memcached. N starts at half of the test set so the side load has\n"
+    "cores before the first p99 sample. Offline SMT siblings are skipped, and\n"
+    "at least one online CPU stays with memcached.\n"
     "\n"
     "Usage: %s [-nv] [-c N] [-f FILE]\n"
     "\n"
-    "  -c N          Start with the first N online CPUs. Default: all of them\n"
+    "  -c N          Test set size. Memcached starts at N/2 and may grow to N\n"
     "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
     "count\n"
     "  -n            Verify BPF programs without attaching the scheduler\n"
@@ -140,7 +139,7 @@ static void read_feedback(struct scx_dyn1 *skel) {
   if (p99_us >= slo_us - slo_us / 5) {
     if (slo_limit < slo_cap)
       slo_limit++;
-  } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > 2) {
+  } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > 1) {
     slo_limit--;
   }
   write_limit(skel);
@@ -214,7 +213,10 @@ int main(int argc, char **argv) {
   }
 
   SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
-  slo_limit = slo_cap;
+  /* Half the test set. A limit of zero means every online CPU. */
+  slo_limit = slo_cap / 2;
+  if (slo_limit < 1)
+    slo_limit = 1;
   write_limit(skel);
   if (verify_only) {
     printf("BPF scheduler programs verified without attachment\n");
