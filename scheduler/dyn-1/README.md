@@ -29,4 +29,4 @@ The first N online CPUs are memcached's. N starts at every core the experiment h
 
 The experiment passes `-f` a feedback file. Each memtier realtime line writes `seq p99_us slo_us`. A p99 below 60% of the SLO gives one core to the side load. A p99 at or above 80% takes one back, up to the starting set. The scheduler log prints `slo_limit` and `p99_us`.
 
-When N changes, the cores that flipped are preempted. A core does not pull from the other workload's queue. Unrelated tasks run there only when that core's own queue is empty.
+When N changes, the cores that flipped are preempted. A core runs its own class first. If that queue has nothing for it, it runs the other workload instead of going idle, so a task cannot sit queued for the 30s watchdog. Unrelated tasks run only after both of those queues.

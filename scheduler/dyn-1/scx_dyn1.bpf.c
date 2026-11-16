@@ -285,9 +285,12 @@ void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev)
 	slot = bpf_map_lookup_elem(&cpu_class, &key);
 	class = slot ? *slot : CLASS_SIDE;
 	own = class == CLASS_SLO ? DSQ_SLO : DSQ_SIDE;
-	/* The other workload is not a fallback. A core runs its own class, then
-	 * unrelated tasks, until assign_cores() moves the core and preempts it. */
+	/* Own class wins. If this core would otherwise go idle, run the other
+	 * workload: leaving it queued while every allowed CPU is the other class
+	 * trips the sched_ext watchdog at 30s. */
 	if (scx_bpf_dsq_move_to_local(own, 0))
+		return;
+	if (scx_bpf_dsq_move_to_local(own == DSQ_SLO ? DSQ_SIDE : DSQ_SLO, 0))
 		return;
 	scx_bpf_dsq_move_to_local(DSQ_OTHER, 0);
 }
