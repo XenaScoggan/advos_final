@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Requests/s, p99, and memcached CPUs on one timeline.
+
+CPU is drawn for dyn-1 and linux-static. Other schedulers share the cores
+without a recorded memcached assignment, so that series is left off.
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from data.plot_cpus import align_to_end, constant_series, parse_cpus
+from data.plot_memcached import parse_latency
+from data.plot_memtier import parse_throughput
+
+
+def plot(memtier, dest, slo_us, label="", cpu=None):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    rate_seconds, rates = parse_throughput(memtier)
+    latency_seconds, latency = parse_latency(memtier)
+    figure, rate_axis = plt.subplots(figsize=(12, 5))
+    latency_axis = rate_axis.twinx()
+    drawn = rate_axis.plot(rate_seconds, rates, color="C0", label="requests/s")
+    drawn += latency_axis.plot(latency_seconds, latency["p99"], color="C2", label="p99")
+    drawn.append(
+        latency_axis.axhline(slo_us, color="red", linewidth=1.2, label=f"SLO {slo_us:g} µs")
+    )
+    rate_axis.set_xlabel("time (s)")
+    rate_axis.set_ylabel("requests/s", color="C0")
+    latency_axis.set_ylabel("p99 (µs)", color="C2")
+    latency_axis.set_ylim(0, max(max(latency["p99"]), slo_us) * 1.15)
+    if cpu is not None:
+        cpu_axis = rate_axis.twinx()
+        cpu_axis.spines["right"].set_position(("outward", 60))
+        drawn += cpu_axis.step(cpu[0], cpu[1], where="post", color="black", label="memcached CPUs")
+        cpu_axis.set_ylabel("memcached CPUs")
+        cpu_axis.set_ylim(0, max(cpu[1]) + 1)
+    rate_axis.legend(drawn, [line.get_label() for line in drawn], loc="upper left")
+    rate_axis.set_title(f"Load, p99, CPUs - {label}")
+    rate_axis.grid(True, alpha=0.3)
+    figure.tight_layout()
+    figure.savefig(dest)
+    plt.close(figure)
+
+
+def cpu_series(sched, directory, end, memcached_cores=None):
+    """CPUs on the memtier clock. None unless the scheduler pins memcached."""
+    directory = Path(directory)
+    if sched == "dyn-1":
+        return align_to_end(*parse_cpus(directory / "scx_dyn-1.txt"), end)
+    if sched == "linux-static":
+        if not isinstance(memcached_cores, int) or isinstance(memcached_cores, bool):
+            raise SystemExit("linux-static overlay needs memcached-cores")
+        return constant_series(memcached_cores, end)
+    return None
+
+
+def main():
+    if len(sys.argv) not in (4, 5):
+        raise SystemExit(
+            f"usage: {sys.argv[0]} memtier.txt overlay.png slo-us [label]"
+        )
+    label = sys.argv[4] if len(sys.argv) == 5 else ""
+    plot(Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3]), label)
+
+
+if __name__ == "__main__":
+    main()

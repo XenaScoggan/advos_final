@@ -119,25 +119,122 @@ def _stat_row(match):
     }
 
 
+_STEP = re.compile(r"^# step seconds=(\d+) processes=(\d+)\b.*$", re.MULTILINE)
+_ROW = re.compile(
+    r"^(Sets|Gets|Waits|Totals)\s+(\S+)\s+(\S+)\s+(\S+)\s+"
+    r"(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)",
+    re.MULTILINE,
+)
+_RATE_FIELDS = ("ops_per_s", "hits_per_s", "misses_per_s", "kb_per_s")
+_LATENCY_FIELDS = (
+    "avg_latency_ms",
+    "p50_latency_ms",
+    "p99_latency_ms",
+    "p99_9_latency_ms",
+)
+
+
+def _tables(text):
+    tables = []
+    for part in text.split("ALL STATS")[1:]:
+        stats = {}
+        for match in _ROW.finditer(part):
+            stats[match.group(1).lower()] = _stat_row(match)
+        if "totals" in stats:
+            tables.append(stats)
+    return tables
+
+
+def _merge_concurrent(tables):
+    """Sum rates across memtiers that ran together. Latency keeps the worst."""
+    names = set()
+    for table in tables:
+        names.update(table)
+    merged = {}
+    for name in names:
+        rows = [table[name] for table in tables if name in table]
+        row = {}
+        for field in _RATE_FIELDS:
+            values = [item[field] for item in rows if item[field] is not None]
+            row[field] = sum(values) if values else None
+        for field in _LATENCY_FIELDS:
+            values = [item[field] for item in rows if item[field] is not None]
+            row[field] = max(values) if values else None
+        merged[name] = row
+    return merged
+
+
+def _merge_steps(steps):
+    """Time-weighted rates across sequential steps. Latency keeps the worst."""
+    names = set()
+    for step in steps:
+        names.update(step["stats"])
+    seconds = sum(step["seconds"] for step in steps)
+    merged = {}
+    for name in names:
+        row = {}
+        for field in _RATE_FIELDS:
+            total = 0.0
+            for step in steps:
+                stats = step["stats"].get(name)
+                value = 0.0 if stats is None or stats[field] is None else stats[field]
+                total += value * step["seconds"]
+            row[field] = total / seconds
+        for field in _LATENCY_FIELDS:
+            values = [
+                step["stats"][name][field]
+                for step in steps
+                if name in step["stats"] and step["stats"][name][field] is not None
+            ]
+            row[field] = max(values) if values else None
+        merged[name] = row
+    return seconds, merged
+
+
 def parse_memtier(path):
     text = Path(path).read_text()
     threads = re.search(r"^(\d+)\s+Threads", text, re.MULTILINE)
     connections = re.search(r"^(\d+)\s+Connections per thread", text, re.MULTILINE)
-    seconds = re.search(r"^(\d+)\s+Seconds", text, re.MULTILINE)
-    row = re.compile(
-        r"^(Sets|Gets|Waits|Totals)\s+(\S+)\s+(\S+)\s+(\S+)\s+"
-        r"(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)",
-        re.MULTILINE,
-    )
-    stats = {}
-    for match in row.finditer(text):
-        stats[match.group(1).lower()] = _stat_row(match)
+    banners = list(_STEP.finditer(text))
+    if not banners:
+        seconds = re.search(r"^(\d+)\s+Seconds", text, re.MULTILINE)
+        stats = {}
+        for match in _ROW.finditer(text):
+            stats[match.group(1).lower()] = _stat_row(match)
+        if "totals" not in stats:
+            raise SystemExit(f"no memtier ALL STATS table in {path}")
+        return {
+            "threads": int(threads.group(1)) if threads else None,
+            "connections_per_thread": int(connections.group(1)) if connections else None,
+            "seconds": int(seconds.group(1)) if seconds else None,
+            **stats,
+        }
+    steps = []
+    for index, banner in enumerate(banners):
+        end = banners[index + 1].start() if index + 1 < len(banners) else len(text)
+        tables = _tables(text[banner.end() : end])
+        processes = int(banner.group(2))
+        if processes and not tables:
+            raise SystemExit(f"no memtier ALL STATS table in {path}")
+        steps.append(
+            {
+                "seconds": int(banner.group(1)),
+                "processes": processes,
+                "stats": _merge_concurrent(tables) if tables else {},
+            }
+        )
+    if len(steps) == 1:
+        seconds = steps[0]["seconds"]
+        stats = steps[0]["stats"]
+    else:
+        seconds, stats = _merge_steps(steps)
     if "totals" not in stats:
         raise SystemExit(f"no memtier ALL STATS table in {path}")
     return {
         "threads": int(threads.group(1)) if threads else None,
         "connections_per_thread": int(connections.group(1)) if connections else None,
-        "seconds": int(seconds.group(1)) if seconds else None,
+        "seconds": seconds,
+        "steps": len(steps),
         **stats,
     }
 

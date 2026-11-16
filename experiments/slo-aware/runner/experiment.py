@@ -4,13 +4,19 @@ from datetime import datetime
 from pathlib import Path
 
 from config.config import Config
+from data.plot_cpus import plot as plot_cpus
 from data.plot_gapbs import plot as plot_gapbs
 from data.plot_memcached import plot as plot_memcached
+from data.plot_memtier import parse_throughput
+from data.plot_memtier import plot as plot_memtier
 from data.plot_mpstat import plot as plot_mpstat
+from data.plot_overlay import cpu_series
+from data.plot_overlay import plot as plot_overlay
 from data.plot_perf_stat import plot as plot_perf
 from data.summarize import summarize
 from runner.gapbs import Gapbs
-from runner.memcached import Memcached, Memtier
+from runner.memcached import Memcached
+from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
 from runner.sched_load import SchedLoad
@@ -136,6 +142,7 @@ class Experiment:
             out,
             self.config.cloudlab_username,
             self.config.memtier_args,
+            self.config.scenario,
             feedback,
             self.config.slo_us,
         )
@@ -155,6 +162,30 @@ class Experiment:
             out / "memcached-latency.png",
             self.config.slo_us,
             self.config.label,
+        )
+        plot_memtier(
+            out / "memtier.txt", out / "memtier-throughput.png", self.config.label
+        )
+        end = parse_throughput(out / "memtier.txt")[0][-1]
+        cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
+        if self.sched == "dyn-1":
+            plot_cpus(
+                out / "scx_dyn-1.txt", out / "memcached-cpus.png", self.config.label
+            )
+        elif self.sched == "linux-static":
+            plot_cpus(
+                None,
+                out / "memcached-cpus.png",
+                self.config.label,
+                count=self.config.memcached_cores,
+                until=end,
+            )
+        plot_overlay(
+            out / "memtier.txt",
+            out / "overlay.png",
+            self.config.slo_us,
+            self.config.label,
+            cpu,
         )
         (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")
