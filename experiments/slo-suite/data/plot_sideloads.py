@@ -35,7 +35,6 @@ def plot(results):
             color=color(sched, index),
         )
     axis.set_xticks(positions, sideloads, rotation=40, ha="right")
-    axis.set_yscale("log")
     axis.set_ylabel("trials per second")
     axis.set_title("GAPBS throughput")
     axis.grid(True, axis="y", alpha=0.3)
