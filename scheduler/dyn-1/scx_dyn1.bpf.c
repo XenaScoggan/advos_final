@@ -284,15 +284,18 @@ void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev)
 		return;
 	slot = bpf_map_lookup_elem(&cpu_class, &key);
 	class = slot ? *slot : CLASS_SIDE;
-	own = class == CLASS_SLO ? DSQ_SLO : DSQ_SIDE;
-	/* Own class wins. If this core would otherwise go idle, run the other
-	 * workload: leaving it queued while every allowed CPU is the other class
-	 * trips the sched_ext watchdog at 30s. */
+	if (class == CLASS_SLO)
+		own = DSQ_SLO;
+	else if (class == CLASS_SIDE)
+		own = DSQ_SIDE;
+	else
+		own = DSQ_OTHER;
+	/* A memcached core never runs PageRank, and a PageRank core never runs
+	 * memcached. The other class keeps the cores that are not in this set. */
 	if (scx_bpf_dsq_move_to_local(own, 0))
 		return;
-	if (scx_bpf_dsq_move_to_local(own == DSQ_SLO ? DSQ_SIDE : DSQ_SLO, 0))
-		return;
-	scx_bpf_dsq_move_to_local(DSQ_OTHER, 0);
+	if (own != DSQ_OTHER)
+		scx_bpf_dsq_move_to_local(DSQ_OTHER, 0);
 }
 
 void BPF_STRUCT_OPS(dyn_running, struct task_struct *p)
