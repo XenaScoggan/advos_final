@@ -25,6 +25,8 @@ GAPBS names match exactly. Memcached also matches the `mc-` prefix, because its 
 
 Each class has its own FIFO queue and a 1 ms slice. A core serves its own queue first.
 
-`runnable` / `quiescent` track how many tasks of each class are awake. The first N online CPUs are memcached's, where N is the memcached runnable count. Offline SMT siblings are skipped, so the cores are `0,2,4,...` rather than `0,1,2,...`. N is at least 2, so a gap between requests does not give every test core to PageRank. The highest online CPU is never given to memcached. The experiment lays cores out the same way: test cores are the lowest online ids, monitor cores are the highest.
+The first N online CPUs are memcached's. N starts at every core the experiment handed the scheduler (`-c`, the test set) and does not follow how many workers happen to be awake. Offline SMT siblings are skipped, so the cores are `0,2,4,...`.
+
+The experiment passes `-f` a feedback file. Each memtier realtime line writes `seq p99_us slo_us`. A p99 below 60% of the SLO gives one core to the side load. A p99 at or above 80% takes one back, up to the starting set. The scheduler log prints `slo_limit` and `p99_us`.
 
 When N changes, the cores that flipped are preempted. A core does not pull from the other workload's queue. Unrelated tasks run there only when that core's own queue is empty.

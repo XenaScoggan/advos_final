@@ -2,9 +2,9 @@
 /*
  * Two-class scheduler. Memcached and the GAPBS side load never share a core
  * while the other class has a task that can run there. Cores move as a whole:
- * the first N online CPUs are memcached's, and N is how many memcached tasks
- * are runnable right now. Offline SMT siblings are skipped. At least two
- * online CPUs stay with memcached. Everyone else keeps the remaining CPUs.
+ * the first N online CPUs are memcached's. N starts as every core and drops
+ * by one only when the client p99 is comfortably under the SLO. Offline SMT
+ * siblings are skipped. At least two online CPUs stay with memcached.
  *
  * Tasks are identified by comm, re-read on every runnable/running/stopping
  * transition so an exec from sudo/taskset/stdbuf, or a pthread rename from
@@ -73,6 +73,14 @@ struct {
 	__uint(max_entries, STAT_NR);
 } stats SEC(".maps");
 
+/* Absolute online-CPU count for memcached. Zero means every online CPU. */
+struct {
+	__uint(type, BPF_MAP_TYPE_ARRAY);
+	__type(key, u32);
+	__type(value, u32);
+	__uint(max_entries, 1);
+} slo_limit SEC(".maps");
+
 UEI_DEFINE(uei);
 
 static __always_inline void stat_inc(u32 idx)
@@ -129,13 +137,6 @@ static __always_inline void gauge_add(u32 class, int delta)
 		__sync_fetch_and_add(value, delta);
 }
 
-static __always_inline u32 gauge_read(u32 class)
-{
-	u32 *value = bpf_map_lookup_elem(&runnable, &class);
-
-	return value ? *value : 0;
-}
-
 /* One CPU per call. The loop stays in the caller so the verifier does not
  * replay every branch for all 64 ids. */
 static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
@@ -160,14 +161,13 @@ static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
 		scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
 }
 
-/* The first `slo_runnable` online CPUs become memcached's. SMT is off, so the
- * odd ids are offline and must not consume a slot. The highest online CPU
- * stays with the side load so monitor tasks and ssh still have somewhere to run. */
+/* The first `slo_limit` online CPUs are memcached's. SMT siblings are offline
+ * and must not consume a slot. A limit of zero keeps every online CPU. */
 static __noinline void assign_cores(void)
 {
 	const struct cpumask *online;
 	u32 nr = scx_bpf_nr_cpu_ids();
-	u32 online_nr = 0, want, given = 0, cpu;
+	u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit;
 
 	if (nr > MAX_CPUS)
 		nr = MAX_CPUS;
@@ -178,13 +178,12 @@ static __noinline void assign_cores(void)
 		if (bpf_cpumask_test_cpu(cpu, online))
 			online_nr++;
 	}
-	want = gauge_read(CLASS_SLO);
+	limit = bpf_map_lookup_elem(&slo_limit, &zero);
+	want = (!limit || *limit == 0) ? online_nr : *limit;
 	if (want < SLO_FLOOR)
 		want = SLO_FLOOR;
 	if (want > online_nr)
 		want = online_nr;
-	if (online_nr > SLO_FLOOR && want == online_nr)
-		want = online_nr - 1;
 	bpf_for(cpu, 0, MAX_CPUS) {
 		if (cpu >= nr)
 			break;
