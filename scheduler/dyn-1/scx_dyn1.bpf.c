@@ -20,373 +20,354 @@ char _license[] SEC("license") = "GPL";
 #define SLO_FLOOR 2
 
 enum {
-	CLASS_OTHER = 0,
-	CLASS_SLO = 1,
-	CLASS_SIDE = 2,
-	CLASS_NR = 3,
+  CLASS_OTHER = 0,
+  CLASS_SLO = 1,
+  CLASS_SIDE = 2,
+  CLASS_NR = 3,
 };
 
 enum {
-	DSQ_OTHER = 0,
-	DSQ_SLO = 1,
-	DSQ_SIDE = 2,
+  DSQ_OTHER = 0,
+  DSQ_SLO = 1,
+  DSQ_SIDE = 2,
 };
 
 enum {
-	STAT_OTHER = 0,
-	STAT_SLO = 1,
-	STAT_SIDE = 2,
-	STAT_LOCAL = 3,
-	STAT_NR = 4,
+  STAT_OTHER = 0,
+  STAT_SLO = 1,
+  STAT_SIDE = 2,
+  STAT_LOCAL = 3,
+  STAT_NR = 4,
 };
 
 struct task_ctx {
-	u32 class;
-	bool counted;
+  u32 class;
+  bool counted;
 };
 
 struct {
-	__uint(type, BPF_MAP_TYPE_TASK_STORAGE);
-	__uint(map_flags, BPF_F_NO_PREALLOC);
-	__type(key, int);
-	__type(value, struct task_ctx);
+  __uint(type, BPF_MAP_TYPE_TASK_STORAGE);
+  __uint(map_flags, BPF_F_NO_PREALLOC);
+  __type(key, int);
+  __type(value, struct task_ctx);
 } task_ctx_stor SEC(".maps");
 
 struct {
-	__uint(type, BPF_MAP_TYPE_ARRAY);
-	__type(key, u32);
-	__type(value, u32);
-	__uint(max_entries, CLASS_NR);
+  __uint(type, BPF_MAP_TYPE_ARRAY);
+  __type(key, u32);
+  __type(value, u32);
+  __uint(max_entries, CLASS_NR);
 } runnable SEC(".maps");
 
 struct {
-	__uint(type, BPF_MAP_TYPE_ARRAY);
-	__type(key, u32);
-	__type(value, u32);
-	__uint(max_entries, MAX_CPUS);
+  __uint(type, BPF_MAP_TYPE_ARRAY);
+  __type(key, u32);
+  __type(value, u32);
+  __uint(max_entries, MAX_CPUS);
 } cpu_class SEC(".maps");
 
 struct {
-	__uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
-	__type(key, u32);
-	__type(value, u64);
-	__uint(max_entries, STAT_NR);
+  __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
+  __type(key, u32);
+  __type(value, u64);
+  __uint(max_entries, STAT_NR);
 } stats SEC(".maps");
 
 /* Absolute online-CPU count for memcached. Zero means every online CPU. */
 struct {
-	__uint(type, BPF_MAP_TYPE_ARRAY);
-	__type(key, u32);
-	__type(value, u32);
-	__uint(max_entries, 1);
+  __uint(type, BPF_MAP_TYPE_ARRAY);
+  __type(key, u32);
+  __type(value, u32);
+  __uint(max_entries, 1);
 } slo_limit SEC(".maps");
 
 UEI_DEFINE(uei);
 
-static __always_inline void stat_inc(u32 idx)
-{
-	u64 *value = bpf_map_lookup_elem(&stats, &idx);
+static __always_inline void stat_inc(u32 idx) {
+  u64 *value = bpf_map_lookup_elem(&stats, &idx);
 
-	if (value)
-		*value += 1;
+  if (value)
+    *value += 1;
 }
 
-static __always_inline struct task_ctx *task_ctx(struct task_struct *p)
-{
-	return bpf_task_storage_get(&task_ctx_stor, p, 0, 0);
+static __always_inline struct task_ctx *task_ctx(struct task_struct *p) {
+  return bpf_task_storage_get(&task_ctx_stor, p, 0, 0);
 }
 
-static __always_inline bool comm_is(struct task_struct *p, const char *name)
-{
-	return bpf_strncmp(p->comm, sizeof(p->comm), name) == 0;
+static __always_inline bool comm_is(struct task_struct *p, const char *name) {
+  return bpf_strncmp(p->comm, sizeof(p->comm), name) == 0;
 }
 
 /* The main thread keeps comm "memcached". Workers and helpers rename
  * themselves to mc-worker, mc-lrumaint, and the other mc-* names. */
-static __always_inline bool is_memcached(struct task_struct *p)
-{
-	return comm_is(p, "memcached") ||
-	       (p->comm[0] == 'm' && p->comm[1] == 'c' && p->comm[2] == '-');
+static __always_inline bool is_memcached(struct task_struct *p) {
+  return comm_is(p, "memcached") ||
+         (p->comm[0] == 'm' && p->comm[1] == 'c' && p->comm[2] == '-');
 }
 
-static __always_inline u32 classify(struct task_struct *p)
-{
-	if (is_memcached(p))
-		return CLASS_SLO;
-	if (comm_is(p, "pr") || comm_is(p, "pr_spmv") || comm_is(p, "bc") ||
-	    comm_is(p, "bfs") || comm_is(p, "cc") || comm_is(p, "cc_sv") ||
-	    comm_is(p, "sssp") || comm_is(p, "tc"))
-		return CLASS_SIDE;
-	return CLASS_OTHER;
+static __always_inline u32 classify(struct task_struct *p) {
+  if (is_memcached(p))
+    return CLASS_SLO;
+  if (comm_is(p, "pr") || comm_is(p, "pr_spmv") || comm_is(p, "bc") ||
+      comm_is(p, "bfs") || comm_is(p, "cc") || comm_is(p, "cc_sv") ||
+      comm_is(p, "sssp") || comm_is(p, "tc"))
+    return CLASS_SIDE;
+  return CLASS_OTHER;
 }
 
-static __always_inline u64 dsq_of(u32 class)
-{
-	if (class == CLASS_SLO)
-		return DSQ_SLO;
-	if (class == CLASS_SIDE)
-		return DSQ_SIDE;
-	return DSQ_OTHER;
+static __always_inline u64 dsq_of(u32 class) {
+  if (class == CLASS_SLO)
+    return DSQ_SLO;
+  if (class == CLASS_SIDE)
+    return DSQ_SIDE;
+  return DSQ_OTHER;
 }
 
-static __always_inline void gauge_add(u32 class, int delta)
-{
-	u32 *value = bpf_map_lookup_elem(&runnable, &class);
+static __always_inline void gauge_add(u32 class, int delta) {
+  u32 *value = bpf_map_lookup_elem(&runnable, &class);
 
-	if (value)
-		__sync_fetch_and_add(value, delta);
+  if (value)
+    __sync_fetch_and_add(value, delta);
 }
 
 /* One CPU per call. The loop stays in the caller so the verifier does not
  * replay every branch for all 64 ids. */
 static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
-				  u32 want, u32 *given)
-{
-	u32 key = cpu, next, *slot;
-	bool on = bpf_cpumask_test_cpu(cpu, online);
+                                  u32 want, u32 *given) {
+  u32 key = cpu, next, *slot;
+  bool on = bpf_cpumask_test_cpu(cpu, online);
 
-	slot = bpf_map_lookup_elem(&cpu_class, &key);
-	if (!slot)
-		return;
-	if (on && *given < want) {
-		next = CLASS_SLO;
-		(*given)++;
-	} else {
-		next = CLASS_SIDE;
-	}
-	if (*slot == next)
-		return;
-	*slot = next;
-	if (on)
-		scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
+  slot = bpf_map_lookup_elem(&cpu_class, &key);
+  if (!slot)
+    return;
+  if (on && *given < want) {
+    next = CLASS_SLO;
+    (*given)++;
+  } else {
+    next = CLASS_SIDE;
+  }
+  if (*slot == next)
+    return;
+  *slot = next;
+  if (on)
+    scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
 }
 
 /* The first `slo_limit` online CPUs are memcached's. SMT siblings are offline
  * and must not consume a slot. A limit of zero keeps every online CPU. */
-static __noinline void assign_cores(void)
-{
-	const struct cpumask *online;
-	u32 nr = scx_bpf_nr_cpu_ids();
-	u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit;
+static __noinline void assign_cores(void) {
+  const struct cpumask *online;
+  // [0, nr)
+  u32 nr = scx_bpf_nr_cpu_ids();
+  u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit;
 
-	if (nr > MAX_CPUS)
-		nr = MAX_CPUS;
-	online = scx_bpf_get_online_cpumask();
-	bpf_for(cpu, 0, MAX_CPUS) {
-		if (cpu >= nr)
-			break;
-		if (bpf_cpumask_test_cpu(cpu, online))
-			online_nr++;
-	}
-	limit = bpf_map_lookup_elem(&slo_limit, &zero);
-	want = (!limit || *limit == 0) ? online_nr : *limit;
-	if (want < SLO_FLOOR)
-		want = SLO_FLOOR;
-	if (want > online_nr)
-		want = online_nr;
-	bpf_for(cpu, 0, MAX_CPUS) {
-		if (cpu >= nr)
-			break;
-		assign_cpu(cpu, online, want, &given);
-	}
-	scx_bpf_put_cpumask(online);
+  if (nr > MAX_CPUS)
+    nr = MAX_CPUS;
+  online = scx_bpf_get_online_cpumask();
+  bpf_for(cpu, 0, MAX_CPUS) {
+    if (cpu >= nr)
+      break;
+    if (bpf_cpumask_test_cpu(cpu, online))
+      online_nr++;
+  }
+  limit = bpf_map_lookup_elem(&slo_limit, &zero);
+  want = (!limit || *limit == 0) ? online_nr : *limit;
+  if (want < SLO_FLOOR)
+    want = SLO_FLOOR;
+  if (want > online_nr)
+    want = online_nr;
+  bpf_for(cpu, 0, MAX_CPUS) {
+    if (cpu >= nr)
+      break;
+    assign_cpu(cpu, online, want, &given);
+  }
+  scx_bpf_put_cpumask(online);
 }
 
-/* An exec keeps the same task_struct. Move the runnable count when comm changes. */
-static __always_inline void recount(struct task_struct *p, struct task_ctx *task)
-{
-	u32 next = classify(p);
+/* An exec keeps the same task_struct. Move the runnable count when comm
+ * changes. */
+static __always_inline void recount(struct task_struct *p,
+                                    struct task_ctx *task) {
+  u32 next = classify(p);
 
-	if (task->counted && next != task->class) {
-		gauge_add(task->class, -1);
-		gauge_add(next, 1);
-		assign_cores();
-	}
-	task->class = next;
+  if (task->counted && next != task->class) {
+    gauge_add(task->class, -1);
+    gauge_add(next, 1);
+    assign_cores();
+  }
+  task->class = next;
 }
 
 static __noinline s32 pick_class_cpu(struct task_struct *p, s32 prev_cpu,
-				     u32 class, bool *is_idle)
-{
-	const struct cpumask *idle;
-	u32 cpu, nr = scx_bpf_nr_cpu_ids();
-	s32 match = -1, idle_match = -1;
+                                     u32 class, bool *is_idle) {
+  const struct cpumask *idle;
+  u32 cpu, nr = scx_bpf_nr_cpu_ids();
+  s32 match = -1, idle_match = -1;
 
-	if (nr > MAX_CPUS)
-		nr = MAX_CPUS;
-	idle = scx_bpf_get_idle_cpumask();
-	bpf_for(cpu, 0, MAX_CPUS) {
-		u32 key = cpu, *slot;
+  if (nr > MAX_CPUS)
+    nr = MAX_CPUS;
+  idle = scx_bpf_get_idle_cpumask();
+  bpf_for(cpu, 0, MAX_CPUS) {
+    u32 key = cpu, *slot;
 
-		if (cpu >= nr)
-			break;
-		if (!bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
-			continue;
-		slot = bpf_map_lookup_elem(&cpu_class, &key);
-		if (!slot || *slot != class)
-			continue;
-		if (match < 0 || (s32)cpu == prev_cpu)
-			match = cpu;
-		if (bpf_cpumask_test_cpu(cpu, idle) &&
-		    (idle_match < 0 || (s32)cpu == prev_cpu))
-			idle_match = cpu;
-	}
-	scx_bpf_put_cpumask(idle);
+    if (cpu >= nr)
+      break;
+    if (!bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
+      continue;
+    slot = bpf_map_lookup_elem(&cpu_class, &key);
+    if (!slot || *slot != class)
+      continue;
+    if (match < 0 || (s32)cpu == prev_cpu)
+      match = cpu;
+    if (bpf_cpumask_test_cpu(cpu, idle) &&
+        (idle_match < 0 || (s32)cpu == prev_cpu))
+      idle_match = cpu;
+  }
+  scx_bpf_put_cpumask(idle);
 
-	if (idle_match >= 0 && scx_bpf_test_and_clear_cpu_idle(idle_match)) {
-		*is_idle = true;
-		return idle_match;
-	}
-	*is_idle = false;
-	if (match >= 0)
-		return match;
-	if (prev_cpu >= 0 && bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr))
-		return prev_cpu;
-	return scx_bpf_task_cpu(p);
+  if (idle_match >= 0 && scx_bpf_test_and_clear_cpu_idle(idle_match)) {
+    *is_idle = true;
+    return idle_match;
+  }
+  *is_idle = false;
+  if (match >= 0)
+    return match;
+  if (prev_cpu >= 0 && bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr))
+    return prev_cpu;
+  return scx_bpf_task_cpu(p);
 }
 
 s32 BPF_STRUCT_OPS(dyn_select_cpu, struct task_struct *p, s32 prev_cpu,
-		   u64 wake_flags)
-{
-	struct task_ctx *task = task_ctx(p);
-	u32 class = task ? task->class : classify(p);
-	bool is_idle = false;
-	s32 cpu;
+                   u64 wake_flags) {
+  struct task_ctx *task = task_ctx(p);
+  u32 class = task ? task->class : classify(p);
+  bool is_idle = false;
+  s32 cpu;
 
-	if (class == CLASS_OTHER) {
-		cpu = scx_bpf_select_cpu_dfl(p, prev_cpu, wake_flags, &is_idle);
-	} else {
-		cpu = pick_class_cpu(p, prev_cpu, class, &is_idle);
-	}
-	if (is_idle) {
-		stat_inc(STAT_LOCAL);
-		scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, DYN_SLICE_NS, 0);
-	}
-	return cpu;
+  if (class == CLASS_OTHER) {
+    cpu = scx_bpf_select_cpu_dfl(p, prev_cpu, wake_flags, &is_idle);
+  } else {
+    cpu = pick_class_cpu(p, prev_cpu, class, &is_idle);
+  }
+  if (is_idle) {
+    stat_inc(STAT_LOCAL);
+    scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, DYN_SLICE_NS, 0);
+  }
+  return cpu;
 }
 
-void BPF_STRUCT_OPS(dyn_enqueue, struct task_struct *p, u64 enq_flags)
-{
-	struct task_ctx *task = task_ctx(p);
-	u32 class = task ? task->class : classify(p);
+void BPF_STRUCT_OPS(dyn_enqueue, struct task_struct *p, u64 enq_flags) {
+  struct task_ctx *task = task_ctx(p);
+  u32 class = task ? task->class : classify(p);
 
-	stat_inc(class);
-	scx_bpf_dsq_insert(p, dsq_of(class), DYN_SLICE_NS, enq_flags);
+  stat_inc(class);
+  scx_bpf_dsq_insert(p, dsq_of(class), DYN_SLICE_NS, enq_flags);
 }
 
-void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev)
-{
-	u32 key = cpu, *slot, class;
-	u64 own;
+void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev) {
+  u32 key = cpu, *slot, class;
+  u64 own;
 
-	(void)prev;
-	if (cpu < 0 || cpu >= MAX_CPUS)
-		return;
-	slot = bpf_map_lookup_elem(&cpu_class, &key);
-	class = slot ? *slot : CLASS_SIDE;
-	if (class == CLASS_SLO)
-		own = DSQ_SLO;
-	else if (class == CLASS_SIDE)
-		own = DSQ_SIDE;
-	else
-		own = DSQ_OTHER;
-	/* A memcached core never runs PageRank, and a PageRank core never runs
-	 * memcached. The other class keeps the cores that are not in this set. */
-	if (scx_bpf_dsq_move_to_local(own, 0))
-		return;
-	if (own != DSQ_OTHER)
-		scx_bpf_dsq_move_to_local(DSQ_OTHER, 0);
+  (void)prev;
+  if (cpu < 0 || cpu >= MAX_CPUS)
+    return;
+  slot = bpf_map_lookup_elem(&cpu_class, &key);
+  class = slot ? *slot : CLASS_SIDE;
+  if (class == CLASS_SLO)
+    own = DSQ_SLO;
+  else if (class == CLASS_SIDE)
+    own = DSQ_SIDE;
+  else
+    own = DSQ_OTHER;
+  /* A memcached core never runs PageRank, and a PageRank core never runs
+   * memcached. The other class keeps the cores that are not in this set. */
+  if (scx_bpf_dsq_move_to_local(own, 0))
+    return;
+  if (own != DSQ_OTHER)
+    scx_bpf_dsq_move_to_local(DSQ_OTHER, 0);
 }
 
-void BPF_STRUCT_OPS(dyn_running, struct task_struct *p)
-{
-	struct task_ctx *task = task_ctx(p);
+void BPF_STRUCT_OPS(dyn_running, struct task_struct *p) {
+  struct task_ctx *task = task_ctx(p);
 
-	if (task)
-		recount(p, task);
+  if (task)
+    recount(p, task);
 }
 
-void BPF_STRUCT_OPS(dyn_stopping, struct task_struct *p, bool runnable)
-{
-	struct task_ctx *task = task_ctx(p);
+void BPF_STRUCT_OPS(dyn_stopping, struct task_struct *p, bool runnable) {
+  struct task_ctx *task = task_ctx(p);
 
-	(void)runnable;
-	if (task)
-		recount(p, task);
+  (void)runnable;
+  if (task)
+    recount(p, task);
 }
 
-void BPF_STRUCT_OPS(dyn_runnable, struct task_struct *p, u64 enq_flags)
-{
-	struct task_ctx *task = task_ctx(p);
+void BPF_STRUCT_OPS(dyn_runnable, struct task_struct *p, u64 enq_flags) {
+  struct task_ctx *task = task_ctx(p);
 
-	(void)enq_flags;
-	if (!task)
-		return;
-	task->class = classify(p);
-	if (!task->counted) {
-		gauge_add(task->class, 1);
-		task->counted = true;
-		assign_cores();
-	}
+  (void)enq_flags;
+  if (!task)
+    return;
+  task->class = classify(p);
+  if (!task->counted) {
+    gauge_add(task->class, 1);
+    task->counted = true;
+    assign_cores();
+  }
 }
 
-void BPF_STRUCT_OPS(dyn_quiescent, struct task_struct *p, u64 deq_flags)
-{
-	struct task_ctx *task = task_ctx(p);
+void BPF_STRUCT_OPS(dyn_quiescent, struct task_struct *p, u64 deq_flags) {
+  struct task_ctx *task = task_ctx(p);
 
-	(void)deq_flags;
-	if (!task)
-		return;
-	recount(p, task);
-	if (task->counted) {
-		gauge_add(task->class, -1);
-		task->counted = false;
-		assign_cores();
-	}
+  (void)deq_flags;
+  if (!task)
+    return;
+  recount(p, task);
+  if (task->counted) {
+    gauge_add(task->class, -1);
+    task->counted = false;
+    assign_cores();
+  }
 }
 
 s32 BPF_STRUCT_OPS(dyn_init_task, struct task_struct *p,
-		   struct scx_init_task_args *args)
-{
-	struct task_ctx *task;
+                   struct scx_init_task_args *args) {
+  struct task_ctx *task;
 
-	(void)args;
-	task = bpf_task_storage_get(&task_ctx_stor, p, 0,
-				    BPF_LOCAL_STORAGE_GET_F_CREATE);
-	if (!task)
-		return -ENOMEM;
-	task->class = CLASS_OTHER;
-	task->counted = false;
-	return 0;
+  (void)args;
+  task = bpf_task_storage_get(&task_ctx_stor, p, 0,
+                              BPF_LOCAL_STORAGE_GET_F_CREATE);
+  if (!task)
+    return -ENOMEM;
+  task->class = CLASS_OTHER;
+  task->counted = false;
+  return 0;
 }
 
-s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init)
-{
-	s32 ret;
+s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init) {
+  s32 ret;
 
-	if (scx_bpf_nr_cpu_ids() > MAX_CPUS)
-		return -E2BIG;
-	ret = scx_bpf_create_dsq(DSQ_SLO, -1);
-	if (ret)
-		return ret;
-	ret = scx_bpf_create_dsq(DSQ_SIDE, -1);
-	if (ret)
-		return ret;
-	ret = scx_bpf_create_dsq(DSQ_OTHER, -1);
-	if (ret)
-		return ret;
-	assign_cores();
-	return 0;
+  if (scx_bpf_nr_cpu_ids() > MAX_CPUS)
+    return -E2BIG;
+  ret = scx_bpf_create_dsq(DSQ_SLO, -1);
+  if (ret)
+    return ret;
+  ret = scx_bpf_create_dsq(DSQ_SIDE, -1);
+  if (ret)
+    return ret;
+  ret = scx_bpf_create_dsq(DSQ_OTHER, -1);
+  if (ret)
+    return ret;
+  assign_cores();
+  return 0;
 }
 
-void BPF_STRUCT_OPS(dyn_exit, struct scx_exit_info *ei)
-{
-	UEI_RECORD(uei, ei);
-}
+void BPF_STRUCT_OPS(dyn_exit, struct scx_exit_info *ei) { UEI_RECORD(uei, ei); }
 
 SCX_OPS_DEFINE(dyn_ops, .select_cpu = (void *)dyn_select_cpu,
-	       .enqueue = (void *)dyn_enqueue, .dispatch = (void *)dyn_dispatch,
-	       .running = (void *)dyn_running, .stopping = (void *)dyn_stopping,
-	       .runnable = (void *)dyn_runnable, .quiescent = (void *)dyn_quiescent,
-	       .init_task = (void *)dyn_init_task, .init = (void *)dyn_init,
-	       .exit = (void *)dyn_exit, .name = "dyn1");
+               .enqueue = (void *)dyn_enqueue, .dispatch = (void *)dyn_dispatch,
+               .running = (void *)dyn_running, .stopping = (void *)dyn_stopping,
+               .runnable = (void *)dyn_runnable,
+               .quiescent = (void *)dyn_quiescent,
+               .init_task = (void *)dyn_init_task, .init = (void *)dyn_init,
+               .exit = (void *)dyn_exit, .name = "dyn1");

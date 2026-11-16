@@ -18,21 +18,24 @@
 #define STAT_NR 4
 
 static const char help_fmt[] =
-	"Bare-bones SLO / side-load scheduler.\n"
-	"\n"
-	"Memcached (comm memcached or mc-*) and GAPBS (comm pr, pr_spmv, bc, bfs, cc,\n"
-	"cc_sv, sssp, tc) are kept on separate cores. The first N online CPUs are\n"
-	"given to memcached. N starts at every core (or -c) and stays there until\n"
-	"p99 falls below 60%% of the SLO. Offline SMT siblings are skipped, and at\n"
-	"least two online CPUs stay reserved.\n"
-	"\n"
-	"Usage: %s [-nv] [-c N] [-f FILE]\n"
-	"\n"
-	"  -c N          Start with the first N online CPUs. Default: all of them\n"
-	"  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core count\n"
-	"  -n            Verify BPF programs without attaching the scheduler\n"
-	"  -v            Print libbpf debug messages\n"
-	"  -h            Display this help and exit\n";
+    "Bare-bones SLO / side-load scheduler.\n"
+    "\n"
+    "Memcached (comm memcached or mc-*) and GAPBS (comm pr, pr_spmv, bc, bfs, "
+    "cc,\n"
+    "cc_sv, sssp, tc) are kept on separate cores. The first N online CPUs are\n"
+    "given to memcached. N starts at every core (or -c) and stays there until\n"
+    "p99 falls below 60%% of the SLO. Offline SMT siblings are skipped, and "
+    "at\n"
+    "least two online CPUs stay reserved.\n"
+    "\n"
+    "Usage: %s [-nv] [-c N] [-f FILE]\n"
+    "\n"
+    "  -c N          Start with the first N online CPUs. Default: all of them\n"
+    "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
+    "count\n"
+    "  -n            Verify BPF programs without attaching the scheduler\n"
+    "  -v            Print libbpf debug messages\n"
+    "  -h            Display this help and exit\n";
 
 static bool verbose;
 static bool verify_only;
@@ -44,200 +47,191 @@ static __u32 slo_limit;
 static __u32 slo_cap;
 static volatile int exit_requested;
 
-static __u32 count_online(void)
-{
-	FILE *file = fopen("/sys/devices/system/cpu/online", "r");
-	__u32 count = 0, start, end;
-	int separator;
+static __u32 count_online(void) {
+  FILE *file = fopen("/sys/devices/system/cpu/online", "r");
+  __u32 count = 0, start, end;
+  int separator;
 
-	if (!file)
-		return MAX_CPUS;
-	while (fscanf(file, "%u", &start) == 1) {
-		separator = fgetc(file);
-		if (separator == '-') {
-			if (fscanf(file, "%u", &end) != 1 || end < start)
-				break;
-			count += end - start + 1;
-			separator = fgetc(file);
-		} else {
-			count++;
-		}
-		if (separator != ',')
-			break;
-	}
-	fclose(file);
-	return count ? count : 1;
+  if (!file)
+    return MAX_CPUS;
+  while (fscanf(file, "%u", &start) == 1) {
+    separator = fgetc(file);
+    if (separator == '-') {
+      if (fscanf(file, "%u", &end) != 1 || end < start)
+        break;
+      count += end - start + 1;
+      separator = fgetc(file);
+    } else {
+      count++;
+    }
+    if (separator != ',')
+      break;
+  }
+  fclose(file);
+  return count ? count : 1;
 }
 
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format,
-			   va_list args)
-{
-	if (level == LIBBPF_DEBUG && !verbose)
-		return 0;
-	return vfprintf(stderr, format, args);
+                           va_list args) {
+  if (level == LIBBPF_DEBUG && !verbose)
+    return 0;
+  return vfprintf(stderr, format, args);
 }
 
-static void signal_handler(int signo)
-{
-	(void)signo;
-	exit_requested = 1;
+static void signal_handler(int signo) {
+  (void)signo;
+  exit_requested = 1;
 }
 
-static void read_stats(struct scx_dyn1 *skel, __u64 *totals)
-{
-	int nr_cpus = libbpf_num_possible_cpus();
-	__u64 per_cpu[STAT_NR][nr_cpus];
-	__u32 index;
+static void read_stats(struct scx_dyn1 *skel, __u64 *totals) {
+  int nr_cpus = libbpf_num_possible_cpus();
+  __u64 per_cpu[STAT_NR][nr_cpus];
+  __u32 index;
 
-	assert(nr_cpus > 0);
-	memset(totals, 0, sizeof(totals[0]) * STAT_NR);
-	for (index = 0; index < STAT_NR; ++index) {
-		int cpu;
+  assert(nr_cpus > 0);
+  memset(totals, 0, sizeof(totals[0]) * STAT_NR);
+  for (index = 0; index < STAT_NR; ++index) {
+    int cpu;
 
-		if (bpf_map_lookup_elem(bpf_map__fd(skel->maps.stats), &index,
-					per_cpu[index]) < 0)
-			continue;
-		for (cpu = 0; cpu < nr_cpus; ++cpu)
-			totals[index] += per_cpu[index][cpu];
-	}
+    if (bpf_map_lookup_elem(bpf_map__fd(skel->maps.stats), &index,
+                            per_cpu[index]) < 0)
+      continue;
+    for (cpu = 0; cpu < nr_cpus; ++cpu)
+      totals[index] += per_cpu[index][cpu];
+  }
 }
 
-static struct scx_dyn1 *open_scheduler(void)
-{
-	struct scx_dyn1 *skel = scx_dyn1__open();
+static struct scx_dyn1 *open_scheduler(void) {
+  struct scx_dyn1 *skel = scx_dyn1__open();
 
-	SCX_BUG_ON(!skel, "Could not open scx_dyn1");
-	skel->struct_ops.dyn_ops->hotplug_seq = scx_hotplug_seq();
-	SCX_ENUM_INIT(skel);
-	return skel;
+  SCX_BUG_ON(!skel, "Could not open scx_dyn1");
+  skel->struct_ops.dyn_ops->hotplug_seq = scx_hotplug_seq();
+  SCX_ENUM_INIT(skel);
+  return skel;
 }
 
-static void write_limit(struct scx_dyn1 *skel)
-{
-	__u32 key = 0;
+static void write_limit(struct scx_dyn1 *skel) {
+  __u32 key = 0;
 
-	bpf_map_update_elem(bpf_map__fd(skel->maps.slo_limit), &key, &slo_limit,
-			    BPF_ANY);
+  bpf_map_update_elem(bpf_map__fd(skel->maps.slo_limit), &key, &slo_limit,
+                      BPF_ANY);
 }
 
 /* One step per new sample. Stay full while p99 is near the SLO. */
-static void read_feedback(struct scx_dyn1 *skel)
-{
-	FILE *file;
-	__u32 seq, p99_us, slo_us;
+static void read_feedback(struct scx_dyn1 *skel) {
+  FILE *file;
+  __u32 seq, p99_us, slo_us;
 
-	if (!feedback_path)
-		return;
-	file = fopen(feedback_path, "r");
-	if (!file)
-		return;
-	if (fscanf(file, "%u %u %u", &seq, &p99_us, &slo_us) != 3) {
-		fclose(file);
-		return;
-	}
-	fclose(file);
-	if (seq == 0 || seq == feedback_seq || slo_us == 0)
-		return;
-	feedback_seq = seq;
-	feedback_p99_us = p99_us;
-	feedback_slo_us = slo_us;
-	if (p99_us >= slo_us - slo_us / 5) {
-		if (slo_limit < slo_cap)
-			slo_limit++;
-	} else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > 2) {
-		slo_limit--;
-	}
-	write_limit(skel);
+  if (!feedback_path)
+    return;
+  file = fopen(feedback_path, "r");
+  if (!file)
+    return;
+  if (fscanf(file, "%u %u %u", &seq, &p99_us, &slo_us) != 3) {
+    fclose(file);
+    return;
+  }
+  fclose(file);
+  if (seq == 0 || seq == feedback_seq || slo_us == 0)
+    return;
+  feedback_seq = seq;
+  feedback_p99_us = p99_us;
+  feedback_slo_us = slo_us;
+  if (p99_us >= slo_us - slo_us / 5) {
+    if (slo_limit < slo_cap)
+      slo_limit++;
+  } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > 2) {
+    slo_limit--;
+  }
+  write_limit(skel);
 }
 
-static void report(struct scx_dyn1 *skel)
-{
-	__u32 runnable[CLASS_NR] = {0};
-	__u32 class, cpu;
-	__u64 totals[STAT_NR];
-	char slo[MAX_CPUS * 4] = {0};
-	int len = 0;
+static void report(struct scx_dyn1 *skel) {
+  __u32 runnable[CLASS_NR] = {0};
+  __u32 class, cpu;
+  __u64 totals[STAT_NR];
+  char slo[MAX_CPUS * 4] = {0};
+  int len = 0;
 
-	for (class = 0; class < CLASS_NR; ++class)
-		bpf_map_lookup_elem(bpf_map__fd(skel->maps.runnable), &class,
-				    &runnable[class]);
-	read_stats(skel, totals);
-	for (cpu = 0; cpu < MAX_CPUS; ++cpu) {
-		__u32 owner = 0;
+  for (class = 0; class < CLASS_NR; ++class)
+    bpf_map_lookup_elem(bpf_map__fd(skel->maps.runnable), &class,
+                        &runnable[class]);
+  read_stats(skel, totals);
+  for (cpu = 0; cpu < MAX_CPUS; ++cpu) {
+    __u32 owner = 0;
 
-		if (bpf_map_lookup_elem(bpf_map__fd(skel->maps.cpu_class), &cpu,
-					&owner) < 0)
-			break;
-		if (owner == 1 && len < (int)sizeof(slo) - 4)
-			len += snprintf(slo + len, sizeof(slo) - len, "%s%u",
-					len ? "," : "", cpu);
-	}
-	printf("slo_runnable=%u side_runnable=%u other_runnable=%u "
-	       "slo_cpus=%s slo_limit=%u p99_us=%u slo_us=%u "
-	       "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu\n",
-	       runnable[1], runnable[2], runnable[0], len ? slo : "-", slo_limit,
-	       feedback_p99_us, feedback_slo_us, totals[1], totals[2], totals[0],
-	       totals[3]);
-	fflush(stdout);
+    if (bpf_map_lookup_elem(bpf_map__fd(skel->maps.cpu_class), &cpu, &owner) <
+        0)
+      break;
+    if (owner == 1 && len < (int)sizeof(slo) - 4)
+      len +=
+          snprintf(slo + len, sizeof(slo) - len, "%s%u", len ? "," : "", cpu);
+  }
+  printf("slo_runnable=%u side_runnable=%u other_runnable=%u "
+         "slo_cpus=%s slo_limit=%u p99_us=%u slo_us=%u "
+         "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu\n",
+         runnable[1], runnable[2], runnable[0], len ? slo : "-", slo_limit,
+         feedback_p99_us, feedback_slo_us, totals[1], totals[2], totals[0],
+         totals[3]);
+  fflush(stdout);
 }
 
-int main(int argc, char **argv)
-{
-	struct scx_dyn1 *skel;
-	struct bpf_link *link = NULL;
-	__u64 exit_code;
-	int option;
+int main(int argc, char **argv) {
+  struct scx_dyn1 *skel;
+  struct bpf_link *link = NULL;
+  __u64 exit_code;
+  int option;
 
-	libbpf_set_print(libbpf_print_fn);
-	signal(SIGINT, signal_handler);
-	signal(SIGTERM, signal_handler);
+  libbpf_set_print(libbpf_print_fn);
+  signal(SIGINT, signal_handler);
+  signal(SIGTERM, signal_handler);
 
-	optind = 1;
-	slo_cap = count_online();
-	skel = open_scheduler();
-	while ((option = getopt(argc, argv, "nvhf:c:")) != -1) {
-		__u32 managed;
+  optind = 1;
+  slo_cap = count_online();
+  skel = open_scheduler();
+  while ((option = getopt(argc, argv, "nvhf:c:")) != -1) {
+    __u32 managed;
 
-		switch (option) {
-		case 'c':
-			managed = atoi(optarg);
-			if (managed > 0 && (slo_cap == 0 || managed < slo_cap))
-				slo_cap = managed;
-			break;
-		case 'f':
-			feedback_path = optarg;
-			break;
-		case 'n':
-			verify_only = true;
-			break;
-		case 'v':
-			verbose = true;
-			break;
-		default:
-			fprintf(stderr, help_fmt, basename(argv[0]));
-			return option != 'h';
-		}
-	}
+    switch (option) {
+    case 'c':
+      managed = atoi(optarg);
+      if (managed > 0 && (slo_cap == 0 || managed < slo_cap))
+        slo_cap = managed;
+      break;
+    case 'f':
+      feedback_path = optarg;
+      break;
+    case 'n':
+      verify_only = true;
+      break;
+    case 'v':
+      verbose = true;
+      break;
+    default:
+      fprintf(stderr, help_fmt, basename(argv[0]));
+      return option != 'h';
+    }
+  }
 
-	SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
-	slo_limit = slo_cap;
-	write_limit(skel);
-	if (verify_only) {
-		printf("BPF scheduler programs verified without attachment\n");
-		scx_dyn1__destroy(skel);
-		return 0;
-	}
-	link = SCX_OPS_ATTACH(skel, dyn_ops, scx_dyn1);
+  SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
+  slo_limit = slo_cap;
+  write_limit(skel);
+  if (verify_only) {
+    printf("BPF scheduler programs verified without attachment\n");
+    scx_dyn1__destroy(skel);
+    return 0;
+  }
+  link = SCX_OPS_ATTACH(skel, dyn_ops, scx_dyn1);
 
-	while (!exit_requested && !UEI_EXITED(skel, uei)) {
-		read_feedback(skel);
-		report(skel);
-		sleep(1);
-	}
+  while (!exit_requested && !UEI_EXITED(skel, uei)) {
+    read_feedback(skel);
+    report(skel);
+    sleep(1);
+  }
 
-	bpf_link__destroy(link);
-	report(skel);
-	exit_code = UEI_REPORT(skel, uei);
-	scx_dyn1__destroy(skel);
-	return exit_code ? 1 : 0;
+  bpf_link__destroy(link);
+  report(skel);
+  exit_code = UEI_REPORT(skel, uei);
+  scx_dyn1__destroy(skel);
+  return exit_code ? 1 : 0;
 }
