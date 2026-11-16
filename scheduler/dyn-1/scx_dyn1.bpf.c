@@ -167,9 +167,12 @@ static __noinline void assign_cores(void) {
   bpf_for(cpu, 0, MAX_CPUS) {
     if (cpu >= nr)
       break;
+    // check if the cpu is online (in mask)
     if (bpf_cpumask_test_cpu(cpu, online))
       online_nr++;
   }
+
+  // limit == 0 means every online CPU is memcached's
   limit = bpf_map_lookup_elem(&slo_limit, &zero);
   want = (!limit || *limit == 0) ? online_nr : *limit;
   if (want < SLO_FLOOR)
