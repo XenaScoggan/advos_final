@@ -136,6 +136,7 @@ class Experiment:
             out,
             self.config.cloudlab_username,
             self.config.memtier_args,
+            self.config.scenario,
             feedback,
             self.config.slo_us,
         )
