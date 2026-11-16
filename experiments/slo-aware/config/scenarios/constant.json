@@ -1,0 +1,10 @@
+{
+    "name": "constant",
+    "memtier_rate": [
+        {
+            "start_rate": 1,
+            "end_rate": 1,
+            "duration_ms": 30000
+        }
+    ]
+}

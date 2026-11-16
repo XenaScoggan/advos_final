@@ -3,6 +3,7 @@ experiment:
   cores: 4
   sched: linux
   slo-us: 1000
+  scenario: constant
 
 # keys are memcached options without the leading dashes
 # anything from `memcached --help` can go here
