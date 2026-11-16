@@ -130,16 +130,18 @@ static __always_inline void gauge_add(u32 class, int delta) {
     __sync_fetch_and_add(value, delta);
 }
 
-/* One CPU per call. The loop stays in the caller so the verifier does not
- * replay every branch for all 64 ids. */
+// labels one CPU as either memcached's (CLASS_SLO) or sideload's (CLASS_SIDE)
 static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
                                   u32 want, u32 *given) {
+  // given = how many online CPUs have already been given to memcached during
+  // this pass
   u32 key = cpu, next, *slot;
   bool on = bpf_cpumask_test_cpu(cpu, online);
 
   slot = bpf_map_lookup_elem(&cpu_class, &key);
   if (!slot)
     return;
+
   if (on && *given < want) {
     next = CLASS_SLO;
     (*given)++;
@@ -148,7 +150,15 @@ static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
   }
   if (*slot == next)
     return;
+
+  // updates cpu_class map
   *slot = next;
+
+  // force that CPU to reschedule now
+  // W/o it, a task from class that just lost the core would keep running
+  // until its 1 ms slice ran out or it blocked.
+  // An idle CPU would stay idle until something woke it.
+  // With kick, current task is preempted and put back on its own class's queue.
   if (on)
     scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
 }
@@ -174,6 +184,8 @@ static __noinline void assign_cores(void) {
 
   // limit == 0 means every online CPU is memcached's
   limit = bpf_map_lookup_elem(&slo_limit, &zero);
+
+  // how many online CPUs memcached should keep
   want = (!limit || *limit == 0) ? online_nr : *limit;
   if (want < SLO_FLOOR)
     want = SLO_FLOOR;
