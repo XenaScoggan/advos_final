@@ -15,11 +15,11 @@ The runner starts both workloads with `taskset` and does not put them in separat
 
 | class | comm |
 | --- | --- |
-| SLO | `memcached` |
+| SLO | `memcached`, and any `mc-*` thread (`mc-worker`, `mc-lrumaint`, ...) |
 | side | `pr`, `pr_spmv`, `bc`, `bfs`, `cc`, `cc_sv`, `sssp`, `tc` |
 | other | everything else (ssh, perf, mpstat, the loader) |
 
-Match is exact. Threads keep the process name. `sudo` / `taskset` / `stdbuf` are other until they exec the real binary; the count moves on the next `running` or `stopping`.
+GAPBS names match exactly. Memcached also matches the `mc-` prefix, because its workers rename themselves after start. `sudo` / `taskset` / `stdbuf` are other until they exec the real binary; a rename is picked up on the next `running` or `stopping`.
 
 ## Core split
 

@@ -19,7 +19,7 @@
 static const char help_fmt[] =
 	"Bare-bones SLO / side-load scheduler.\n"
 	"\n"
-	"Memcached (comm memcached) and GAPBS (comm pr, pr_spmv, bc, bfs, cc,\n"
+	"Memcached (comm memcached or mc-*) and GAPBS (comm pr, pr_spmv, bc, bfs, cc,\n"
 	"cc_sv, sssp, tc) are kept on separate cores. The lowest N CPUs are\n"
 	"given to memcached, where N is the number of runnable memcached tasks.\n"
 	"\n"

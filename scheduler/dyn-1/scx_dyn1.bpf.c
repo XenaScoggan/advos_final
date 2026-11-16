@@ -6,8 +6,8 @@
  * runnable right now. Everyone else keeps the remaining CPUs.
  *
  * Tasks are identified by comm, re-read on every runnable/running/stopping
- * transition so an exec from sudo/taskset/stdbuf into memcached or pr is
- * noticed. There is no cgroup or pid list.
+ * transition so an exec from sudo/taskset/stdbuf, or a pthread rename from
+ * memcached to mc-worker, is noticed. There is no cgroup or pid list.
  */
 #include <scx/common.bpf.h>
 
@@ -90,10 +90,17 @@ static __always_inline bool comm_is(struct task_struct *p, const char *name)
 	return bpf_strncmp(p->comm, sizeof(p->comm), name) == 0;
 }
 
-/* Exact comm of the process the experiment execs. Threads keep that name. */
+/* The main thread keeps comm "memcached". Workers and helpers rename
+ * themselves to mc-worker, mc-lrumaint, and the other mc-* names. */
+static __always_inline bool is_memcached(struct task_struct *p)
+{
+	return comm_is(p, "memcached") ||
+	       (p->comm[0] == 'm' && p->comm[1] == 'c' && p->comm[2] == '-');
+}
+
 static __always_inline u32 classify(struct task_struct *p)
 {
-	if (comm_is(p, "memcached"))
+	if (is_memcached(p))
 		return CLASS_SLO;
 	if (comm_is(p, "pr") || comm_is(p, "pr_spmv") || comm_is(p, "bc") ||
 	    comm_is(p, "bfs") || comm_is(p, "cc") || comm_is(p, "cc_sv") ||
