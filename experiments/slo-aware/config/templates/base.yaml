@@ -3,6 +3,7 @@ experiment:
   cores: 4
   sched: linux
   slo-us: 1000
+  # config/scenarios/<name>.json
   scenario: constant
 
 # keys are memcached options without the leading dashes
@@ -21,7 +22,6 @@ memtier_benchmark:
   protocol: memcache_text
   threads: 2
   clients: 5
-  test-time: 30
   ratio: "1:10"
   realtime-latencies: true
   print-percentiles: "50,95,99"

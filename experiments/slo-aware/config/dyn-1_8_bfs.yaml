@@ -5,3 +5,4 @@ extends:
 experiment:
   name: Dyn-1 scheduler with 8 cores (BFS sideload)
   sched: dyn-1
+  scenario: increasing

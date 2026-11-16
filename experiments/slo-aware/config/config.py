@@ -4,18 +4,24 @@ from pathlib import Path
 
 import yaml
 
+from config.scenario import load as load_scenario
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
 def load(path):
     path = Path(path)
     data = _read(path)
+    experiment = data["experiment"]
+    scenario = load_scenario(experiment.get("scenario"))
+    data["scenario"] = scenario
     config = Config(
         data["memtier_benchmark"],
-        data["experiment"],
+        experiment,
         data["memcached"],
         data["perf"],
         data.get("gapbs") or {},
+        scenario,
     )
     config.name = path.stem
     config.document = data
@@ -24,7 +30,13 @@ def load(path):
 
 class Config:
     def __init__(
-        self, memtier: dict, experiment: dict, memcached: dict, perf: dict, gapbs: dict
+        self,
+        memtier: dict,
+        experiment: dict,
+        memcached: dict,
+        perf: dict,
+        gapbs: dict,
+        scenario: dict,
     ):
         self.cores = experiment["cores"]
         self.sched = experiment["sched"]
@@ -34,6 +46,7 @@ class Config:
         if "slo-us" not in experiment:
             raise SystemExit("experiment.slo-us is required")
         self.slo_us = int(experiment["slo-us"])
+        self.scenario = scenario
         self.memtier_args = option_args(memtier, "memtier_benchmark")
         if not self.memtier_args:
             raise SystemExit("memtier_benchmark config has no options")
