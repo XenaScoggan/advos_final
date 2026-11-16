@@ -18,7 +18,7 @@ memtier_benchmark:
   port: 11211
   protocol: memcache_text
   threads: 2
-  clients: 10
+  clients: 5
   test-time: 30
   ratio: "1:10"
   realtime-latencies: true
