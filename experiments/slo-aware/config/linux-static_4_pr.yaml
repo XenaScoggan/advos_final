@@ -6,3 +6,6 @@ experiment:
   cores: 4
   memcached-cores: 2
   gapbs-cores: 2
+
+memcached:
+  threads: 2

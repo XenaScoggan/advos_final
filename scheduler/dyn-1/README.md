@@ -25,6 +25,6 @@ GAPBS names match exactly. Memcached also matches the `mc-` prefix, because its 
 
 Each class has its own FIFO queue and a 1 ms slice. A core serves its own queue first.
 
-`runnable` / `quiescent` track how many tasks of each class are awake. The lowest N online CPUs are memcached's, where N is the memcached runnable count. One CPU at the top is never given to memcached, so the machine stays reachable. The experiment already lays cores out this way: test cores are the lowest ids, monitor cores are the highest.
+`runnable` / `quiescent` track how many tasks of each class are awake. The first N online CPUs are memcached's, where N is the memcached runnable count. Offline SMT siblings are skipped, so the cores are `0,2,4,...` rather than `0,1,2,...`. N is at least 2, so a gap between requests does not give every test core to PageRank. The highest online CPU is never given to memcached. The experiment lays cores out the same way: test cores are the lowest online ids, monitor cores are the highest.
 
 When N changes, the cores that flipped are preempted. A core does not pull from the other workload's queue. Unrelated tasks run there only when that core's own queue is empty.

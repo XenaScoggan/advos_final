@@ -2,8 +2,9 @@
 /*
  * Two-class scheduler. Memcached and the GAPBS side load never share a core
  * while the other class has a task that can run there. Cores move as a whole:
- * the lowest N CPUs are memcached's, and N is how many memcached tasks are
- * runnable right now. Everyone else keeps the remaining CPUs.
+ * the first N online CPUs are memcached's, and N is how many memcached tasks
+ * are runnable right now. Offline SMT siblings are skipped. At least two
+ * online CPUs stay with memcached. Everyone else keeps the remaining CPUs.
  *
  * Tasks are identified by comm, re-read on every runnable/running/stopping
  * transition so an exec from sudo/taskset/stdbuf, or a pthread rename from
@@ -15,6 +16,8 @@ char _license[] SEC("license") = "GPL";
 
 #define MAX_CPUS 64
 #define DYN_SLICE_NS 1000000ULL
+/* Two real cores, so a quiet gap does not hand every test core to PageRank. */
+#define SLO_FLOOR 2
 
 enum {
 	CLASS_OTHER = 0,
@@ -133,33 +136,61 @@ static __always_inline u32 gauge_read(u32 class)
 	return value ? *value : 0;
 }
 
-/* Lowest `slo_runnable` CPUs become memcached's. The highest CPU stays with
- * the side load so monitor tasks and ssh still have somewhere to run. */
+/* One CPU per call. The loop stays in the caller so the verifier does not
+ * replay every branch for all 64 ids. */
+static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
+				  u32 want, u32 *given)
+{
+	u32 key = cpu, next, *slot;
+	bool on = bpf_cpumask_test_cpu(cpu, online);
+
+	slot = bpf_map_lookup_elem(&cpu_class, &key);
+	if (!slot)
+		return;
+	if (on && *given < want) {
+		next = CLASS_SLO;
+		(*given)++;
+	} else {
+		next = CLASS_SIDE;
+	}
+	if (*slot == next)
+		return;
+	*slot = next;
+	if (on)
+		scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
+}
+
+/* The first `slo_runnable` online CPUs become memcached's. SMT is off, so the
+ * odd ids are offline and must not consume a slot. The highest online CPU
+ * stays with the side load so monitor tasks and ssh still have somewhere to run. */
 static __noinline void assign_cores(void)
 {
+	const struct cpumask *online;
 	u32 nr = scx_bpf_nr_cpu_ids();
-	u32 want = gauge_read(CLASS_SLO);
-	u32 cpu;
+	u32 online_nr = 0, want, given = 0, cpu;
 
 	if (nr > MAX_CPUS)
 		nr = MAX_CPUS;
-	if (want >= nr && nr > 0)
-		want = nr - 1;
-
+	online = scx_bpf_get_online_cpumask();
 	bpf_for(cpu, 0, MAX_CPUS) {
-		u32 key = cpu, next, *slot;
-
 		if (cpu >= nr)
 			break;
-		slot = bpf_map_lookup_elem(&cpu_class, &key);
-		if (!slot)
-			continue;
-		next = cpu < want ? CLASS_SLO : CLASS_SIDE;
-		if (*slot == next)
-			continue;
-		*slot = next;
-		scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
+		if (bpf_cpumask_test_cpu(cpu, online))
+			online_nr++;
 	}
+	want = gauge_read(CLASS_SLO);
+	if (want < SLO_FLOOR)
+		want = SLO_FLOOR;
+	if (want > online_nr)
+		want = online_nr;
+	if (online_nr > SLO_FLOOR && want == online_nr)
+		want = online_nr - 1;
+	bpf_for(cpu, 0, MAX_CPUS) {
+		if (cpu >= nr)
+			break;
+		assign_cpu(cpu, online, want, &given);
+	}
+	scx_bpf_put_cpumask(online);
 }
 
 /* An exec keeps the same task_struct. Move the runnable count when comm changes. */
