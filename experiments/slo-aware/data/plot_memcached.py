@@ -17,20 +17,27 @@ _INST = re.compile(
 
 def parse_latency(path):
     """Return seconds and p50/p95/p99 in microseconds from a memtier log."""
-    seconds = []
-    series = {"p50": [], "p95": [], "p99": []}
+    # Concurrent memtiers share a second. Keep the worst sample from that second.
+    best = {}
     for line in Path(path).read_text(errors="replace").splitlines():
         match = _INST.search(line)
         if match is None:
             continue
-        seconds.append(int(match.group(1)))
-        for name, group in (("p50", 2), ("p95", 3), ("p99", 4)):
-            series[name].append(float(match.group(group)) * 1000)
-    if not seconds:
+        second = int(match.group(1))
+        sample = {
+            name: float(match.group(group)) * 1000
+            for name, group in (("p50", 2), ("p95", 3), ("p99", 4))
+        }
+        slot = best.setdefault(second, sample)
+        for name, value in sample.items():
+            slot[name] = max(slot[name], value)
+    if not best:
         raise SystemExit(
             f"no per-second p50/p95/p99 in {path}; "
             "memtier needs --realtime-latencies and --print-percentiles=50,95,99"
         )
+    seconds = sorted(best)
+    series = {name: [best[second][name] for second in seconds] for name in ("p50", "p95", "p99")}
     return seconds, series
 
 

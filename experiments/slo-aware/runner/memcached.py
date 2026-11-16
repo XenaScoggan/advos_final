@@ -1,17 +1,6 @@
-import os
-import re
-import shlex
 import subprocess
 import time
 from pathlib import Path
-
-# memtier --realtime-latencies, one completed second. p99 is in milliseconds.
-_INST_P99 = re.compile(
-    r"latency \[inst\s*\] n=\S+\s+p50\s+[\d.]+\s+p95\s+[\d.]+\s+p99\s+([\d.]+)"
-)
-
-MEMTIER_SCRIPT = "~/code/advos_final/experiments/slo-aware/runner/run_memtier.sh"
-SSH_KEY = Path.home() / ".ssh" / "vm_to_host"
 
 
 def _port(args):
@@ -77,47 +66,3 @@ class Memcached:
         if self._log is not None:
             self._log.close()
             self._log = None
-
-
-def _publish_p99(path: Path, seq: int, p99_us: int, slo_us: int):
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(f"{seq} {p99_us} {slo_us}\n")
-    os.replace(temporary, path)
-
-
-class Memtier:
-    def run(
-        self,
-        out: Path,
-        username: str,
-        args: list[str],
-        feedback: Path | None = None,
-        slo_us: int = 0,
-    ):
-        remote = " ".join([MEMTIER_SCRIPT, *(shlex.quote(arg) for arg in args)])
-        log = open(out / "memtier.txt", "w")
-        seq = 0
-        ssh = subprocess.Popen(
-            ["ssh", "-n", "-i", str(SSH_KEY), f"{username}@10.0.2.2", remote],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-        )
-        try:
-            for line in ssh.stdout:
-                log.write(line)
-                log.flush()
-                if feedback is None or slo_us <= 0:
-                    continue
-                match = _INST_P99.search(line)
-                if match is None:
-                    continue
-                seq += 1
-                _publish_p99(feedback, seq, round(float(match.group(1)) * 1000), slo_us)
-        finally:
-            log.close()
-            returncode = ssh.wait()
-        if returncode != 0:
-            raise SystemExit(f"memtier exited {returncode}, see {out / 'memtier.txt'}")
