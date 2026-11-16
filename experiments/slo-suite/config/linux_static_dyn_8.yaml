@@ -12,8 +12,6 @@ sideloads:
   - pr
   # Random loads, shared-cache pollution, poor scaling
   - bfs
-  # same family; more barriers
-  - cc_sv
   # compute-heavy
   - tc
 
