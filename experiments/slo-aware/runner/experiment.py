@@ -6,11 +6,13 @@ from pathlib import Path
 from config.config import Config
 from data.plot_gapbs import plot as plot_gapbs
 from data.plot_memcached import plot as plot_memcached
+from data.plot_memtier import plot as plot_memtier
 from data.plot_mpstat import plot as plot_mpstat
 from data.plot_perf_stat import plot as plot_perf
 from data.summarize import summarize
 from runner.gapbs import Gapbs
-from runner.memcached import Memcached, Memtier
+from runner.memcached import Memcached
+from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
 from runner.sched_load import SchedLoad
@@ -157,5 +159,6 @@ class Experiment:
             self.config.slo_us,
             self.config.label,
         )
+        plot_memtier(out / "memtier.txt", out / "memtier-throughput.png", self.config.label)
         (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")
