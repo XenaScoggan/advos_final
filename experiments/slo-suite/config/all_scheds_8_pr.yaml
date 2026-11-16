@@ -1,0 +1,18 @@
+experiments:
+  cores: 8
+  slo-us: 1000
+
+schedulers:
+  - linux
+  - linux-static
+  - lab3-idhibhat
+  - dyn-1
+
+sideloads:
+  - pr
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4

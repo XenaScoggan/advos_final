@@ -11,7 +11,14 @@ class SchedLoad:
         self.proc = None
         self._log = None
 
-    def start(self, out: Path, sched: str, mon_cpus: str):
+    def start(
+        self,
+        out: Path,
+        sched: str,
+        mon_cpus: str,
+        feedback: Path | None = None,
+        cores: int | None = None,
+    ):
         if sched == "linux" or sched == "linux-static":
             return
         if "/" in sched or sched in ("", ".", ".."):
@@ -27,9 +34,14 @@ class SchedLoad:
         if state != "disabled":
             raise SystemExit(f"sched_ext state is '{state}'; stop the current scheduler first")
 
+        command = ["sudo", "taskset", "-c", mon_cpus, str(binary)]
+        if sched == "dyn-1" and feedback is not None:
+            command += ["-f", str(feedback)]
+        if sched == "dyn-1" and cores:
+            command += ["-c", str(cores)]
         self._log = open(out / f"scx_{sched}.txt", "w")
         self.proc = subprocess.Popen(
-            ["sudo", "taskset", "-c", mon_cpus, str(binary)],
+            command,
             stdout=self._log,
             stderr=subprocess.STDOUT,
         )

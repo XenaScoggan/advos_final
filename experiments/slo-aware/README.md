@@ -50,4 +50,16 @@ Memcached server and GAPBS compete for CPU resources
 
 
 ### TODO:
+- memtier load is CONSTANT, make it dynamic to prove static pin sucks
+- taskset does NOT guarantee that the task gets those CPUs exclusively.
 - other tools? e.g. bpftrace (optional since high overhead)
+- dyn-1 too much ctx switch + migration
+
+```bash
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_pr.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/lab3-idhibhat_8_pr.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_pr.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_bfs.yaml
+
+```

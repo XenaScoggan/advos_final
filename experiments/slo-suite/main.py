@@ -76,7 +76,24 @@ def _spec(path):
         "slo-us": slo_us,
         "schedulers": schedulers,
         "sideloads": sideloads,
+        "overrides": _overrides(data),
     }
+
+
+# written into every generated run so they win over templates/base.yaml
+OPTION_KEYS = ("memcached", "memtier_benchmark")
+
+
+def _overrides(data):
+    overrides = {}
+    for key in OPTION_KEYS:
+        value = data.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, dict):
+            raise SystemExit(f"{key} must be a mapping of options")
+        overrides[key] = value
+    return overrides
 
 
 def _names(value, key):
@@ -101,11 +118,13 @@ def _generate(spec, dest):
     paths = []
     for sched in spec["schedulers"]:
         for sideload in spec["sideloads"]:
-            paths.append(_write(dest, sched, sideload, cores, slo_us))
+            paths.append(
+                _write(dest, sched, sideload, cores, slo_us, spec["overrides"])
+            )
     return paths
 
 
-def _write(dest, sched, sideload, cores, slo_us):
+def _write(dest, sched, sideload, cores, slo_us, overrides):
     label = SIDELOADS.get(sideload, sideload)
     if sched in ("linux", "linux-static"):
         title = "EEVDF scheduler"
@@ -137,6 +156,7 @@ def _write(dest, sched, sideload, cores, slo_us):
         ],
         "experiment": experiment,
     }
+    document.update(overrides)
     path = dest / f"{sched}_{cores}_{sideload}.yaml"
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     return path
