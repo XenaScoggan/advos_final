@@ -36,9 +36,12 @@ class Perf:
     def __init__(self):
         self._procs = []
 
-    def start(self, out: Path, mon_cpus: str, args: list[str], pid: int, name: str):
+    def start(
+        self, out: Path, mon_cpus: str, args: list[str], pid: int | list[int], name: str
+    ):
         env = os.environ.copy()
         env["LC_NUMERIC"] = "C"
+        pids = pid if isinstance(pid, list) else [pid]
         proc = subprocess.Popen(
             [
                 "sudo",
@@ -48,7 +51,7 @@ class Perf:
                 "perf",
                 "stat",
                 "-p",
-                str(pid),
+                ",".join(str(item) for item in pids),
                 "-o",
                 str(out / f"perf-stat-{name}.txt"),
                 *args,

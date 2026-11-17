@@ -18,6 +18,7 @@ class SchedLoad:
         mon_cpus: str,
         feedback: Path | None = None,
         cores: int | None = None,
+        side: Path | None = None,
     ):
         if sched == "linux" or sched == "linux-static":
             return
@@ -39,6 +40,8 @@ class SchedLoad:
             command += ["-f", str(feedback)]
         if sched == "dyn-1" and cores:
             command += ["-c", str(cores)]
+        if sched == "dyn-1" and side is not None:
+            command += ["-s", str(side)]
         self._log = open(out / f"scx_{sched}.txt", "w")
         self.proc = subprocess.Popen(
             command,

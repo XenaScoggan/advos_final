@@ -28,12 +28,14 @@ static const char help_fmt[] =
     "cores before the first p99 sample. Offline SMT siblings are skipped, and\n"
     "at least half of -c stays with memcached.\n"
     "\n"
-    "Usage: %s [-nv] [-c N] [-f FILE]\n"
+    "Usage: %s [-nv] [-c N] [-f FILE] [-s FILE]\n"
     "\n"
     "  -c N          Test set size. Memcached starts at N/2, never drops below\n"
     "                it, and may grow to N\n"
     "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
     "count\n"
+    "  -s FILE       Write the cores left for the side load when that count\n"
+    "                changes\n"
     "  -n            Verify BPF programs without attaching the scheduler\n"
     "  -v            Print libbpf debug messages\n"
     "  -h            Display this help and exit\n";
@@ -41,6 +43,7 @@ static const char help_fmt[] =
 static bool verbose;
 static bool verify_only;
 static const char *feedback_path;
+static const char *side_path;
 static __u32 feedback_seq;
 static __u32 feedback_p99_us;
 static __u32 feedback_slo_us;
@@ -132,12 +135,34 @@ static void write_floor(struct scx_dyn1 *skel) {
                       BPF_ANY);
 }
 
+/* Cores not given to memcached. The runner stops the spare GAPBS processes. */
+static void publish_side(void) {
+  char temporary[4096];
+  FILE *file;
+  __u32 side;
+  int wrote;
+
+  if (!side_path)
+    return;
+  side = slo_limit >= slo_cap ? 0 : slo_cap - slo_limit;
+  wrote = snprintf(temporary, sizeof(temporary), "%s.tmp", side_path);
+  if (wrote < 0 || wrote >= (int)sizeof(temporary))
+    return;
+  file = fopen(temporary, "w");
+  if (!file)
+    return;
+  fprintf(file, "%u\n", side);
+  if (fclose(file) != 0)
+    return;
+  rename(temporary, side_path);
+}
+
 /* Called every 100 ms. A new memtier line refreshes p99 and can add several
  * cores for a fast rise. Until the next line, the same p99 keeps stepping one
  * core per call. */
 static void read_feedback(struct scx_dyn1 *skel) {
   FILE *file;
-  __u32 seq, p99_us, slo_us, ago, step, add;
+  __u32 seq, p99_us, slo_us, ago, step, add, previous;
 
   if (!feedback_path)
     return;
@@ -153,6 +178,7 @@ static void read_feedback(struct scx_dyn1 *skel) {
     return;
 
   add = 0;
+  previous = slo_limit;
   if (seq != feedback_seq) {
     feedback_seq = seq;
     feedback_p99_us = p99_us;
@@ -189,6 +215,8 @@ static void read_feedback(struct scx_dyn1 *skel) {
              slo_limit > slo_floor) {
     slo_limit--;
   }
+  if (previous != slo_limit)
+    publish_side();
   write_limit(skel);
 }
 
@@ -235,7 +263,7 @@ int main(int argc, char **argv) {
   optind = 1;
   slo_cap = count_online();
   skel = open_scheduler();
-  while ((option = getopt(argc, argv, "nvhf:c:")) != -1) {
+  while ((option = getopt(argc, argv, "nvhf:c:s:")) != -1) {
     __u32 managed;
 
     switch (option) {
@@ -246,6 +274,9 @@ int main(int argc, char **argv) {
       break;
     case 'f':
       feedback_path = optarg;
+      break;
+    case 's':
+      side_path = optarg;
       break;
     case 'n':
       verify_only = true;
@@ -268,6 +299,7 @@ int main(int argc, char **argv) {
   slo_limit = slo_floor;
   write_floor(skel);
   write_limit(skel);
+  publish_side();
   if (verify_only) {
     printf("BPF scheduler programs verified without attachment\n");
     scx_dyn1__destroy(skel);
