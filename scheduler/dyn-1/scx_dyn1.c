@@ -43,6 +43,10 @@ static const char *feedback_path;
 static __u32 feedback_seq;
 static __u32 feedback_p99_us;
 static __u32 feedback_slo_us;
+/* One-second p99 samples, oldest first. A rise across this window adds a core.
+ */
+static __u32 p99_window[3];
+static __u32 p99_window_len;
 static __u32 slo_limit;
 static __u32 slo_cap;
 static volatile int exit_requested;
@@ -141,11 +145,21 @@ static void read_feedback(struct scx_dyn1 *skel) {
   feedback_p99_us = p99_us;
   feedback_slo_us = slo_us;
 
-  if (p99_us >= slo_us - slo_us / 5) {
-    // p99 >= 80% of SLO
+  /* p99 at least 10% of the SLO higher than it was 3 seconds ago. */
+  __u32 ago = p99_window_len == 3 ? p99_window[0] : 0;
+  bool rising = ago != 0 && p99_us > ago && p99_us - ago >= slo_us / 10;
+  if (p99_window_len < 3) {
+    p99_window[p99_window_len++] = p99_us;
+  } else {
+    p99_window[0] = p99_window[1];
+    p99_window[1] = p99_window[2];
+    p99_window[2] = p99_us;
+  }
+
+  if (p99_us >= slo_us - slo_us / 5 || rising) {
+    // p99 >= 80% of SLO, or the 3-second rise above
     if (slo_limit < slo_cap)
       slo_limit++;
-
   } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > 2) {
     // p99 < 60% of SLO and slo_limit > 2
     slo_limit--;
