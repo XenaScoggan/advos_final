@@ -250,6 +250,9 @@ static __noinline s32 pick_class_cpu(struct task_struct *p, s32 prev_cpu,
   return scx_bpf_task_cpu(p);
 }
 
+// Runs only on the wake path, after dyn_runnable, to pick a CPU.
+// If that CPU is idle, the task is inserted straight onto that CPU's local
+// queue and dyn_enqueue is skipped.
 s32 BPF_STRUCT_OPS(dyn_select_cpu, struct task_struct *p, s32 prev_cpu,
                    u64 wake_flags) {
   struct task_ctx *task = task_ctx(p);
@@ -269,6 +272,9 @@ s32 BPF_STRUCT_OPS(dyn_select_cpu, struct task_struct *p, s32 prev_cpu,
   return cpu;
 }
 
+// Runs when the task still needs a queue: the wake target was busy, or a task
+// that was already running gave up the CPU but is still runnable (slice
+// expired, preempted, or yielded). It goes onto its class queue.
 void BPF_STRUCT_OPS(dyn_enqueue, struct task_struct *p, u64 enq_flags) {
   struct task_ctx *task = task_ctx(p);
   u32 class = task ? task->class : classify(p);
@@ -277,6 +283,9 @@ void BPF_STRUCT_OPS(dyn_enqueue, struct task_struct *p, u64 enq_flags) {
   scx_bpf_dsq_insert(p, dsq_of(class), DYN_SLICE_NS, enq_flags);
 }
 
+// Runs when a CPU has finished its current task and its local queue is empty,
+// so it needs the next one. It pulls from that core's own class queue, then
+// from the other-class queue.
 void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev) {
   u32 key = cpu, *slot, class;
   u64 own;
@@ -300,6 +309,7 @@ void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev) {
     scx_bpf_dsq_move_to_local(DSQ_OTHER, 0);
 }
 
+// runs just as the task begins executing on the CPU.
 void BPF_STRUCT_OPS(dyn_running, struct task_struct *p) {
   struct task_ctx *task = task_ctx(p);
 
@@ -307,6 +317,9 @@ void BPF_STRUCT_OPS(dyn_running, struct task_struct *p) {
     recount(p, task);
 }
 
+// runs when it leaves the CPU.
+// `runnable` == true if it will be queued again (preempted or out of slice)
+// `runnable` == false if it is about to sleep.
 void BPF_STRUCT_OPS(dyn_stopping, struct task_struct *p, bool runnable) {
   struct task_ctx *task = task_ctx(p);
 
