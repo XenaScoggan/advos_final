@@ -268,7 +268,11 @@ static __noinline s32 pick_class_cpu(struct task_struct *p, s32 prev_cpu,
   if (prev_cpu >= 0 && bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr))
     return prev_cpu;
 
-  // 4. return the task's current CPU
+  // prev_cpu can be different from scx_bpf_task_cpu(p) when the task is asleep
+  // and the kernel wants the next wake to land somewhere else. An affinity
+  // change, a CPU going offline, etc.
+
+  // 4. return the task's current CPU where the task fell asleep
   return scx_bpf_task_cpu(p);
 }
 
@@ -283,17 +287,23 @@ s32 BPF_STRUCT_OPS(dyn_select_cpu, struct task_struct *p, s32 prev_cpu,
   s32 cpu;
 
   if (class == CLASS_OTHER) {
+    // built-in picker
     cpu = scx_bpf_select_cpu_dfl(p, prev_cpu, wake_flags, &is_idle);
   } else {
+    // Memcached and GAPBS here
     cpu = pick_class_cpu(p, prev_cpu, class, &is_idle);
   }
 
   if (is_idle) { // chosen cpu is idle, insert task into local queue
     stat_inc(STAT_LOCAL);
     scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, DYN_SLICE_NS, 0);
+    // skips dyn_enqueue
   }
   return cpu;
 }
+
+// dyn_enqueue puts task on shared queue for its class,
+// dyn_dispatch pulls it onto a core of that class later.
 
 // Runs when the task still needs a queue: the wake target was busy, or a task
 // that was already running gave up the CPU but is still runnable (slice
