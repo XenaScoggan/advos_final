@@ -23,7 +23,8 @@ static const char help_fmt[] =
     "Memcached (comm memcached or mc-*) and GAPBS (comm pr, pr_spmv, bc, bfs, "
     "cc,\n"
     "cc_sv, sssp, tc) are kept on separate cores. The first N online CPUs are\n"
-    "given to memcached. N starts at half of the test set so the side load has\n"
+    "given to memcached. N starts at half of the test set so the side load "
+    "has\n"
     "cores before the first p99 sample. Offline SMT siblings are skipped, and\n"
     "at least one online CPU stays with memcached.\n"
     "\n"
@@ -100,6 +101,7 @@ static void read_stats(struct scx_dyn1 *skel, __u64 *totals) {
   }
 }
 
+// opens the BPF skeleton without loading it yet
 static struct scx_dyn1 *open_scheduler(void) {
   struct scx_dyn1 *skel = scx_dyn1__open();
 
@@ -109,6 +111,7 @@ static struct scx_dyn1 *open_scheduler(void) {
   return skel;
 }
 
+// writes slo_limit into key 0 of the slo_limit
 static void write_limit(struct scx_dyn1 *skel) {
   __u32 key = 0;
 
@@ -133,13 +136,18 @@ static void read_feedback(struct scx_dyn1 *skel) {
   fclose(file);
   if (seq == 0 || seq == feedback_seq || slo_us == 0)
     return;
+
   feedback_seq = seq;
   feedback_p99_us = p99_us;
   feedback_slo_us = slo_us;
+
   if (p99_us >= slo_us - slo_us / 5) {
+    // p99 >= 80% of SLO
     if (slo_limit < slo_cap)
       slo_limit++;
+
   } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > 2) {
+    // p99 < 60% of SLO and slo_limit > 2
     slo_limit--;
   }
   write_limit(skel);
