@@ -126,7 +126,7 @@ static __always_inline u64 dsq_of(u32 class) {
 static __always_inline void gauge_add(u32 class, int delta) {
   u32 *value = bpf_map_lookup_elem(&runnable, &class);
 
-  if (value)
+  if (value) // if not NULL (not failed to lookup)
     __sync_fetch_and_add(value, delta);
 }
 
@@ -136,10 +136,11 @@ static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
   // given = how many online CPUs have already been given to memcached during
   // this pass
   u32 key = cpu, next, *slot;
+  // false if it's the offlined thread (SMT disabled)
   bool on = bpf_cpumask_test_cpu(cpu, online);
 
   slot = bpf_map_lookup_elem(&cpu_class, &key);
-  if (!slot)
+  if (!slot) // failed to lookup
     return;
 
   if (on && *given < want) {
@@ -191,11 +192,14 @@ static __noinline void assign_cores(void) {
     want = SLO_FLOOR;
   if (want > online_nr)
     want = online_nr;
+
   bpf_for(cpu, 0, MAX_CPUS) {
     if (cpu >= nr)
       break;
     assign_cpu(cpu, online, want, &given);
   }
+
+  // releases the online-CPU mask ptr
   scx_bpf_put_cpumask(online);
 }
 
@@ -338,6 +342,7 @@ void BPF_STRUCT_OPS(dyn_runnable, struct task_struct *p, u64 enq_flags) {
   (void)enq_flags;
   if (!task)
     return;
+
   task->class = classify(p);
   if (!task->counted) {
     gauge_add(task->class, 1);
