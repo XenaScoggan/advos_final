@@ -6,20 +6,29 @@ import sys
 from pathlib import Path
 
 _CPUS = re.compile(r"slo_cpus=(\S+)")
+_DT = re.compile(r"dt_ms=(\d+)")
 
 
 def parse_cpus(path):
-    """Return seconds and the memcached CPU count. Reports are one second apart."""
+    """Return seconds and the memcached CPU count.
+
+    A line with dt_ms is that many milliseconds after the previous report.
+    Older logs have no dt_ms and are one second apart.
+    """
     counts = []
+    step = 1.0
     for line in Path(path).read_text(errors="replace").splitlines():
         match = _CPUS.search(line)
         if match is None:
             continue
+        dt = _DT.search(line)
+        if dt is not None:
+            step = int(dt.group(1)) / 1000
         cpus = match.group(1)
         counts.append(0 if cpus == "-" else len(cpus.split(",")))
     if not counts:
         raise SystemExit(f"no slo_cpus lines in {path}")
-    return list(range(len(counts))), counts
+    return [index * step for index in range(len(counts))], counts
 
 
 def constant_series(count, end):
@@ -28,7 +37,7 @@ def constant_series(count, end):
 
 
 def align_to_end(seconds, counts, end):
-    """Move dyn-1's one-second reports so the last one sits on memtier's last second."""
+    """Move dyn-1's reports so the last one sits on memtier's last second."""
     shift = end - seconds[-1]
     shifted = [second + shift for second in seconds]
     kept_seconds = []

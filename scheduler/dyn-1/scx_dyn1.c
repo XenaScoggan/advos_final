@@ -132,7 +132,9 @@ static void write_floor(struct scx_dyn1 *skel) {
                       BPF_ANY);
 }
 
-/* One sample at a time. A rise adds one core per 10% of the SLO. */
+/* Called every 100 ms. A new memtier line refreshes p99 and can add several
+ * cores for a fast rise. Until the next line, the same p99 keeps stepping one
+ * core per call. */
 static void read_feedback(struct scx_dyn1 *skel) {
   FILE *file;
   __u32 seq, p99_us, slo_us, ago, step, add;
@@ -147,31 +149,33 @@ static void read_feedback(struct scx_dyn1 *skel) {
     return;
   }
   fclose(file);
-  if (seq == 0 || seq == feedback_seq || slo_us == 0)
+  if (seq == 0 || slo_us == 0)
     return;
 
-  feedback_seq = seq;
-  feedback_p99_us = p99_us;
-  feedback_slo_us = slo_us;
-
-  /* Each 10% of the SLO in the 3-second rise is one more Memcached core. */
-  ago = p99_window_len == 3 ? p99_window[0] : 0;
   add = 0;
-  if (ago != 0 && p99_us > ago) {
-    step = slo_us / 10;
-    if (step == 0)
-      step = 1;
-    add = (p99_us - ago) / step;
-  }
-  if (p99_window_len < 3) {
-    p99_window[p99_window_len++] = p99_us;
-  } else {
-    p99_window[0] = p99_window[1];
-    p99_window[1] = p99_window[2];
-    p99_window[2] = p99_us;
+  if (seq != feedback_seq) {
+    feedback_seq = seq;
+    feedback_p99_us = p99_us;
+    feedback_slo_us = slo_us;
+
+    /* Each 10% of the SLO in the 3-second rise is one more Memcached core. */
+    ago = p99_window_len == 3 ? p99_window[0] : 0;
+    if (ago != 0 && p99_us > ago) {
+      step = slo_us / 10;
+      if (step == 0)
+        step = 1;
+      add = (p99_us - ago) / step;
+    }
+    if (p99_window_len < 3) {
+      p99_window[p99_window_len++] = p99_us;
+    } else {
+      p99_window[0] = p99_window[1];
+      p99_window[1] = p99_window[2];
+      p99_window[2] = p99_us;
+    }
   }
 
-  if (add == 0 && p99_us >= slo_us - slo_us / 5)
+  if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
     add = 1;
   if (add > 0) {
     if (slo_limit < slo_cap) {
@@ -181,7 +185,8 @@ static void read_feedback(struct scx_dyn1 *skel) {
         add = room;
       slo_limit += add;
     }
-  } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > slo_floor) {
+  } else if (feedback_p99_us < feedback_slo_us - (feedback_slo_us * 2) / 5 &&
+             slo_limit > slo_floor) {
     slo_limit--;
   }
   write_limit(skel);
@@ -210,7 +215,7 @@ static void report(struct scx_dyn1 *skel) {
   }
   printf("slo_runnable=%u side_runnable=%u other_runnable=%u "
          "slo_cpus=%s slo_limit=%u p99_us=%u slo_us=%u "
-         "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu\n",
+         "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu dt_ms=100\n",
          runnable[1], runnable[2], runnable[0], len ? slo : "-", slo_limit,
          feedback_p99_us, feedback_slo_us, totals[1], totals[2], totals[0],
          totals[3]);
@@ -273,7 +278,7 @@ int main(int argc, char **argv) {
   while (!exit_requested && !UEI_EXITED(skel, uei)) {
     read_feedback(skel);
     report(skel);
-    sleep(1);
+    usleep(100 * 1000);
   }
 
   bpf_link__destroy(link);
