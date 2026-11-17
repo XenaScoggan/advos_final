@@ -123,6 +123,16 @@ static __always_inline u64 dsq_of(u32 class) {
   return DSQ_OTHER;
 }
 
+static __always_inline bool cpu_is_class(s32 cpu, u32 class) {
+  u32 key, *slot;
+
+  if (cpu < 0 || cpu >= MAX_CPUS)
+    return false;
+  key = (u32)cpu;
+  slot = bpf_map_lookup_elem(&cpu_class, &key);
+  return slot && *slot == class;
+}
+
 static __always_inline void gauge_add(u32 class, int delta) {
   u32 *value = bpf_map_lookup_elem(&runnable, &class);
 
@@ -302,15 +312,26 @@ s32 BPF_STRUCT_OPS(dyn_select_cpu, struct task_struct *p, s32 prev_cpu,
   return cpu;
 }
 
-// dyn_enqueue puts task on shared queue for its class,
+// dyn_enqueue puts task on local/shared queue for its class,
 // dyn_dispatch pulls it onto a core of that class later.
 
 // Runs when the task still needs a queue: the wake target was busy, or a task
 // that was already running gave up the CPU but is still runnable (slice
-// expired, preempted, or yielded). It goes onto its class queue.
+// expired, preempted, or yielded).
 void BPF_STRUCT_OPS(dyn_enqueue, struct task_struct *p, u64 enq_flags) {
   struct task_ctx *task = task_ctx(p);
   u32 class = task ? task->class : classify(p);
+  s32 cpu = scx_bpf_task_cpu(p);
+
+  /* The thread that just ran on a GAPBS core keeps that core. A wakeup, or a
+   * core that was just handed to memcached, goes to the shared queue so
+   * another GAPBS core can take it. */
+  if (class == CLASS_SIDE && !(enq_flags & SCX_ENQ_WAKEUP) &&
+      cpu_is_class(cpu, CLASS_SIDE)) {
+    stat_inc(STAT_LOCAL);
+    scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, DYN_SLICE_NS, enq_flags);
+    return;
+  }
 
   stat_inc(class);
   scx_bpf_dsq_insert(p, dsq_of(class), DYN_SLICE_NS, enq_flags);
