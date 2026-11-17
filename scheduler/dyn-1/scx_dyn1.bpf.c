@@ -16,6 +16,10 @@ char _license[] SEC("license") = "GPL";
 
 #define MAX_CPUS 64
 #define DYN_SLICE_NS 1000000ULL
+/* GAPBS keeps a side core for this long, then that core runs the kworkers
+ * and ksoftirqd tasks that queued in the meantime. */
+#define KTHREAD_BATCH_NS 200000000ULL
+#define DSQ_KTHREAD_BASE 64
 /* Two real cores, so a quiet gap does not hand every test core to PageRank. */
 #define SLO_FLOOR 2
 
@@ -65,6 +69,14 @@ struct {
   __type(value, u32);
   __uint(max_entries, MAX_CPUS);
 } cpu_class SEC(".maps");
+
+/* Last time a side core stopped to run its pinned kernel threads. */
+struct {
+  __uint(type, BPF_MAP_TYPE_ARRAY);
+  __type(key, u32);
+  __type(value, u64);
+  __uint(max_entries, MAX_CPUS);
+} kthread_last SEC(".maps");
 
 struct {
   __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
@@ -131,6 +143,27 @@ static __always_inline bool cpu_is_class(s32 cpu, u32 class) {
   key = (u32)cpu;
   slot = bpf_map_lookup_elem(&cpu_class, &key);
   return slot && *slot == class;
+}
+
+static __always_inline u64 kthread_dsq(u32 cpu) {
+  return DSQ_KTHREAD_BASE + cpu;
+}
+
+/* True when this side core has pinned kernel work older than one batch. */
+static __always_inline bool side_kthreads_due(s32 cpu) {
+  u32 key = (u32)cpu;
+  u64 *last, now;
+
+  if (scx_bpf_dsq_nr_queued(kthread_dsq(key)) <= 0)
+    return false;
+  last = bpf_map_lookup_elem(&kthread_last, &key);
+  if (!last)
+    return false;
+  now = bpf_ktime_get_ns();
+  if (*last && now - *last < KTHREAD_BATCH_NS)
+    return false;
+  *last = now;
+  return true;
 }
 
 static __always_inline void gauge_add(u32 class, int delta) {
@@ -323,11 +356,24 @@ void BPF_STRUCT_OPS(dyn_enqueue, struct task_struct *p, u64 enq_flags) {
   u32 class = task ? task->class : classify(p);
   s32 cpu = scx_bpf_task_cpu(p);
 
-  /* The thread that just ran on a GAPBS core keeps that core. A wakeup, or a
-   * core that was just handed to memcached, goes to the shared queue so
-   * another GAPBS core can take it. */
+  /* A pinned task on a GAPBS core waits in that core's batch and runs with
+   * the others every KTHREAD_BATCH_NS. On a memcached core it stays on the
+   * local queue so it runs on the next slice. */
+  if (p->nr_cpus_allowed == 1 && cpu >= 0 && cpu < MAX_CPUS) {
+    if (cpu_is_class(cpu, CLASS_SIDE)) {
+      stat_inc(STAT_OTHER);
+      scx_bpf_dsq_insert(p, kthread_dsq((u32)cpu), DYN_SLICE_NS, enq_flags);
+      return;
+    }
+    stat_inc(STAT_LOCAL);
+    scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL_ON | (u32)cpu, DYN_SLICE_NS, enq_flags);
+    return;
+  }
+  /* The thread that just ran on a GAPBS core keeps that core, unless its
+   * batched kernel threads are due. Then it goes to the shared queue so
+   * dispatch can run that batch first. */
   if (class == CLASS_SIDE && !(enq_flags & SCX_ENQ_WAKEUP) &&
-      cpu_is_class(cpu, CLASS_SIDE)) {
+      cpu_is_class(cpu, CLASS_SIDE) && !side_kthreads_due(cpu)) {
     stat_inc(STAT_LOCAL);
     scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, DYN_SLICE_NS, enq_flags);
     return;
@@ -359,6 +405,16 @@ void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev) {
 
   // memcached core never runs PageRank; PageRank core never runs memcached.
   // The other class keeps the cores that are not in this set.
+
+  // A side core first runs the pinned kernel threads that came due.
+  if (class == CLASS_SIDE) {
+    u32 n;
+
+    bpf_for(n, 0, 8) {
+      if (!scx_bpf_dsq_move_to_local(kthread_dsq((u32)cpu), 0))
+        break;
+    }
+  }
 
   // returns true when it moved a task onto this CPU
   // false when queue empty
@@ -444,6 +500,7 @@ s32 BPF_STRUCT_OPS(dyn_init_task, struct task_struct *p,
 // runs when sched is attached
 s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init) {
   s32 ret;
+  u32 cpu;
 
   if (scx_bpf_nr_cpu_ids() > MAX_CPUS)
     return -E2BIG;
@@ -456,6 +513,11 @@ s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init) {
   ret = scx_bpf_create_dsq(DSQ_OTHER, -1);
   if (ret)
     return ret;
+  bpf_for(cpu, 0, MAX_CPUS) {
+    ret = scx_bpf_create_dsq(DSQ_KTHREAD_BASE + cpu, -1);
+    if (ret)
+      return ret;
+  }
   assign_cores();
   return 0;
 }
