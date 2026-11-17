@@ -53,6 +53,8 @@ Memcached server and GAPBS compete for CPU resources
 - make it overcommitted: CPU b/w of both jobs > available CPUs
 - taskset does NOT guarantee that the task gets those CPUs exclusively.
 - other tools? e.g. bpftrace (optional since high overhead)
+- make runner align end of scheduler after everything
+
 - dyn-1 too much ctx switch + migration
 
 ```bash

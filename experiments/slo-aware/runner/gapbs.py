@@ -52,20 +52,27 @@ class Gapbs:
         self._log = None
         self._workload = None
 
-    def start(self, out: Path, test_cpus: str, workload: str, options: list[str]):
+    def start(
+        self, out: Path, test_cpus: str, workload: str, options: list[str], threads: int
+    ):
         binary = GAPBS / workload
         if not binary.is_file():
             raise SystemExit(f"missing {binary}")
+        if isinstance(threads, bool) or not isinstance(threads, int) or threads < 1:
+            raise SystemExit("gapbs thread count must be a positive integer")
         self._workload = workload
         self._log = open(out / "gapbs.txt", "w")
-        # Line-buffer stdout. A pipe holds printf until 4 KB, and a 2-core run
-        # finishes fewer than that many trials before it is killed.
         self.proc = subprocess.Popen(
             [
                 "sudo",
                 "taskset",
                 "-c",
                 test_cpus,
+                "env",
+                # OMP_NUM_THREADS overrides the taskset sizes
+                f"OMP_NUM_THREADS={threads}",
+                # Line-buffer stdout. A pipe holds printf until 4 KB, and a 2-core run
+                # finishes fewer than that many trials before it is killed.
                 "stdbuf",
                 "-oL",
                 str(binary),

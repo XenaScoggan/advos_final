@@ -121,9 +121,22 @@ class Experiment:
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
         if self.config.gapbs_enabled:
-            print(f"🔄 sideload {self.config.gapbs_workload} on {gapbs_cpus}")
+            if self.sched == "linux-static":
+                # use what is specified in the config
+                gapbs_threads = len(gapbs_cpus.split(","))
+            else:
+                # threads = 3/4 of all cores
+                gapbs_threads = max(self.cores * 3 // 4, 1)
+            print(
+                f"🔄 sideload {self.config.gapbs_workload} on {gapbs_cpus} "
+                f"({gapbs_threads} threads)"
+            )
             self.gapbs.start(
-                out, gapbs_cpus, self.config.gapbs_workload, self.config.gapbs_options
+                out,
+                gapbs_cpus,
+                self.config.gapbs_workload,
+                self.config.gapbs_options,
+                gapbs_threads,
             )
 
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
