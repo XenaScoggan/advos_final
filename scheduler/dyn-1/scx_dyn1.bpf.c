@@ -4,8 +4,8 @@
  * while the other class has a task that can run there. Cores move as a whole:
  * the first N online CPUs are memcached's. N starts as every core and drops
  * by one only when the client p99 is comfortably under the SLO. Offline SMT
- * siblings are skipped. At least half the provided test set stays with
- * memcached.
+ * siblings are skipped. At least a quarter of the provided test set stays
+ * with memcached.
  *
  * Tasks are identified by comm, re-read on every runnable/running/stopping
  * transition so an exec from sudo/taskset/stdbuf, or a pthread rename from

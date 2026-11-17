@@ -23,15 +23,17 @@ static const char help_fmt[] =
     "Memcached (comm memcached or mc-*) and GAPBS (comm pr, pr_spmv, bc, bfs, "
     "cc,\n"
     "cc_sv, sssp, tc) are kept on separate cores. The first N online CPUs are\n"
-    "given to memcached. N starts at half of the test set so the side load "
-    "has\n"
-    "cores before the first p99 sample. Offline SMT siblings are skipped, and\n"
-    "at least half of -c stays with memcached.\n"
+    "given to memcached. N starts at a quarter of the test set so the side "
+    "load\n"
+    "has cores before the first p99 sample. Offline SMT siblings are skipped.\n"
+    "Memcached keeps at least a quarter of -c, and at least half once p99 is\n"
+    "at or above half the SLO.\n"
     "\n"
     "Usage: %s [-nv] [-c N] [-f FILE] [-s FILE]\n"
     "\n"
-    "  -c N          Test set size. Memcached starts at N/2, never drops below\n"
-    "                it, and may grow to N\n"
+    "  -c N          Test set size. Memcached starts at N/4, never drops below\n"
+    "                it, returns to at least N/2 when p99 is at least half the\n"
+    "                SLO, and may grow to N\n"
     "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
     "count\n"
     "  -s FILE       Write the cores left for the side load when that count\n"
@@ -54,6 +56,8 @@ static __u32 p99_window_len;
 static __u32 slo_limit;
 static __u32 slo_cap;
 static __u32 slo_floor;
+/* p99 at or above half the SLO jumps the limit up to here. */
+static __u32 slo_half;
 static volatile int exit_requested;
 
 static __u32 count_online(void) {
@@ -203,6 +207,9 @@ static void read_feedback(struct scx_dyn1 *skel) {
 
   if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
     add = 1;
+  /* One step, not one core per tick. Below this, shedding may continue. */
+  if (feedback_p99_us >= feedback_slo_us / 2 && slo_limit < slo_half)
+    slo_limit = slo_half;
   if (add > 0) {
     if (slo_limit < slo_cap) {
       __u32 room = slo_cap - slo_limit;
@@ -213,7 +220,11 @@ static void read_feedback(struct scx_dyn1 *skel) {
     }
   } else if (feedback_p99_us < feedback_slo_us - (feedback_slo_us * 2) / 5 &&
              slo_limit > slo_floor) {
-    slo_limit--;
+    /* At or above half the SLO, do not shed through the half-core line. */
+    __u32 low = feedback_p99_us >= feedback_slo_us / 2 ? slo_half : slo_floor;
+
+    if (slo_limit > low)
+      slo_limit--;
   }
   if (previous != slo_limit)
     publish_side();
@@ -291,11 +302,15 @@ int main(int argc, char **argv) {
   }
 
   SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
-  /* Half the test set, and the same value is the floor. A limit of zero means
-   * every online CPU, so a one-core set stays at one. */
-  slo_floor = slo_cap / 2;
+  /* Quarter is the floor. Half is the immediate step when p99 reaches half
+   * the SLO. A limit of zero means every online CPU, so a tiny set stays at
+   * one. */
+  slo_floor = slo_cap / 4;
   if (slo_floor < 1)
     slo_floor = 1;
+  slo_half = slo_cap / 2;
+  if (slo_half < slo_floor)
+    slo_half = slo_floor;
   slo_limit = slo_floor;
   write_floor(skel);
   write_limit(skel);

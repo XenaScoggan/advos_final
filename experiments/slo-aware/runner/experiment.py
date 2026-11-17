@@ -128,7 +128,7 @@ class Experiment:
                 gapbs_label = f"{gapbs_threads} threads"
             elif self.sched == "dyn-1":
                 # One single-thread process per core the side load can receive.
-                floor = max(self.cores // 2, 1)
+                floor = max(self.cores // 4, 1)
                 gapbs_threads = max(self.cores - floor, 1)
                 side_file = side
                 gapbs_label = f"{gapbs_threads} processes"
