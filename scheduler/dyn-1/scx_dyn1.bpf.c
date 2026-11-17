@@ -315,6 +315,10 @@ void BPF_STRUCT_OPS(dyn_stopping, struct task_struct *p, bool runnable) {
     recount(p, task);
 }
 
+// Runs when a task becomes runnable, on a wake or a fresh fork,
+// before it is placed on a queue.
+// NOT called when running task is preempted (task never stops being runnable).
+// Runnable count goes up and cores may be reassigned.
 void BPF_STRUCT_OPS(dyn_runnable, struct task_struct *p, u64 enq_flags) {
   struct task_ctx *task = task_ctx(p);
 
@@ -329,6 +333,8 @@ void BPF_STRUCT_OPS(dyn_runnable, struct task_struct *p, u64 enq_flags) {
   }
 }
 
+// Runs when a task stops being runnable: it blocks or exits.
+// Runnable count goes down and cores may be reassigned.
 void BPF_STRUCT_OPS(dyn_quiescent, struct task_struct *p, u64 deq_flags) {
   struct task_ctx *task = task_ctx(p);
 
@@ -343,6 +349,9 @@ void BPF_STRUCT_OPS(dyn_quiescent, struct task_struct *p, u64 deq_flags) {
   }
 }
 
+// runs when a task first comes under this scheduler:
+// 1. every task that already exists at attach time
+// 2. each new task as it is forked
 s32 BPF_STRUCT_OPS(dyn_init_task, struct task_struct *p,
                    struct scx_init_task_args *args) {
   struct task_ctx *task;
@@ -357,6 +366,7 @@ s32 BPF_STRUCT_OPS(dyn_init_task, struct task_struct *p,
   return 0;
 }
 
+// runs when sched is attached
 s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init) {
   s32 ret;
 
@@ -375,6 +385,7 @@ s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init) {
   return 0;
 }
 
+// runs when sched is detached
 void BPF_STRUCT_OPS(dyn_exit, struct scx_exit_info *ei) { UEI_RECORD(uei, ei); }
 
 SCX_OPS_DEFINE(dyn_ops, .select_cpu = (void *)dyn_select_cpu,
