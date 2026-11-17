@@ -58,8 +58,9 @@ Memcached server and GAPBS compete for CPU resources
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_pr.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/lab3-idhibhat_8_pr.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_pr.yaml
+
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_bfs.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_bfs.yaml
 
 ```
