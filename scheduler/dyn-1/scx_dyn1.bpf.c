@@ -4,7 +4,8 @@
  * while the other class has a task that can run there. Cores move as a whole:
  * the first N online CPUs are memcached's. N starts as every core and drops
  * by one only when the client p99 is comfortably under the SLO. Offline SMT
- * siblings are skipped. At least two online CPUs stay with memcached.
+ * siblings are skipped. At least half the provided test set stays with
+ * memcached.
  *
  * Tasks are identified by comm, re-read on every runnable/running/stopping
  * transition so an exec from sudo/taskset/stdbuf, or a pthread rename from
@@ -20,8 +21,6 @@ char _license[] SEC("license") = "GPL";
  * and ksoftirqd tasks that queued in the meantime. */
 #define KTHREAD_BATCH_NS 200000000ULL
 #define DSQ_KTHREAD_BASE 64
-/* Two real cores, so a quiet gap does not hand every test core to PageRank. */
-#define SLO_FLOOR 2
 
 enum {
   CLASS_OTHER = 0,
@@ -92,6 +91,14 @@ struct {
   __type(value, u32);
   __uint(max_entries, 1);
 } slo_limit SEC(".maps");
+
+/* Half of the -c test set. Userspace writes it once, before attach. */
+struct {
+  __uint(type, BPF_MAP_TYPE_ARRAY);
+  __type(key, u32);
+  __type(value, u32);
+  __uint(max_entries, 1);
+} slo_floor SEC(".maps");
 
 UEI_DEFINE(uei);
 
@@ -213,7 +220,7 @@ static __noinline void assign_cores(void) {
   const struct cpumask *online;
   // [0, nr)
   u32 nr = scx_bpf_nr_cpu_ids();
-  u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit;
+  u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit, *floor;
 
   if (nr > MAX_CPUS)
     nr = MAX_CPUS;
@@ -231,8 +238,9 @@ static __noinline void assign_cores(void) {
 
   // how many online CPUs memcached should keep
   want = (!limit || *limit == 0) ? online_nr : *limit;
-  if (want < SLO_FLOOR)
-    want = SLO_FLOOR;
+  floor = bpf_map_lookup_elem(&slo_floor, &zero);
+  if (floor && want < *floor)
+    want = *floor;
   if (want > online_nr)
     want = online_nr;
 

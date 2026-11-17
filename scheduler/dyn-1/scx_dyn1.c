@@ -26,11 +26,12 @@ static const char help_fmt[] =
     "given to memcached. N starts at half of the test set so the side load "
     "has\n"
     "cores before the first p99 sample. Offline SMT siblings are skipped, and\n"
-    "at least one online CPU stays with memcached.\n"
+    "at least half of -c stays with memcached.\n"
     "\n"
     "Usage: %s [-nv] [-c N] [-f FILE]\n"
     "\n"
-    "  -c N          Test set size. Memcached starts at N/2 and may grow to N\n"
+    "  -c N          Test set size. Memcached starts at N/2, never drops below\n"
+    "                it, and may grow to N\n"
     "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
     "count\n"
     "  -n            Verify BPF programs without attaching the scheduler\n"
@@ -49,6 +50,7 @@ static __u32 p99_window[3];
 static __u32 p99_window_len;
 static __u32 slo_limit;
 static __u32 slo_cap;
+static __u32 slo_floor;
 static volatile int exit_requested;
 
 static __u32 count_online(void) {
@@ -123,10 +125,17 @@ static void write_limit(struct scx_dyn1 *skel) {
                       BPF_ANY);
 }
 
-/* One step per new sample. Stay full while p99 is near the SLO. */
+static void write_floor(struct scx_dyn1 *skel) {
+  __u32 key = 0;
+
+  bpf_map_update_elem(bpf_map__fd(skel->maps.slo_floor), &key, &slo_floor,
+                      BPF_ANY);
+}
+
+/* One sample at a time. A rise adds one core per 10% of the SLO. */
 static void read_feedback(struct scx_dyn1 *skel) {
   FILE *file;
-  __u32 seq, p99_us, slo_us;
+  __u32 seq, p99_us, slo_us, ago, step, add;
 
   if (!feedback_path)
     return;
@@ -145,9 +154,15 @@ static void read_feedback(struct scx_dyn1 *skel) {
   feedback_p99_us = p99_us;
   feedback_slo_us = slo_us;
 
-  /* p99 at least 10% of the SLO higher than it was 3 seconds ago. */
-  __u32 ago = p99_window_len == 3 ? p99_window[0] : 0;
-  bool rising = ago != 0 && p99_us > ago && p99_us - ago >= slo_us / 10;
+  /* Each 10% of the SLO in the 3-second rise is one more Memcached core. */
+  ago = p99_window_len == 3 ? p99_window[0] : 0;
+  add = 0;
+  if (ago != 0 && p99_us > ago) {
+    step = slo_us / 10;
+    if (step == 0)
+      step = 1;
+    add = (p99_us - ago) / step;
+  }
   if (p99_window_len < 3) {
     p99_window[p99_window_len++] = p99_us;
   } else {
@@ -156,12 +171,17 @@ static void read_feedback(struct scx_dyn1 *skel) {
     p99_window[2] = p99_us;
   }
 
-  if (p99_us >= slo_us - slo_us / 5 || rising) {
-    // p99 >= 80% of SLO, or the 3-second rise above
-    if (slo_limit < slo_cap)
-      slo_limit++;
-  } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > 2) {
-    // p99 < 60% of SLO and slo_limit > 2
+  if (add == 0 && p99_us >= slo_us - slo_us / 5)
+    add = 1;
+  if (add > 0) {
+    if (slo_limit < slo_cap) {
+      __u32 room = slo_cap - slo_limit;
+
+      if (add > room)
+        add = room;
+      slo_limit += add;
+    }
+  } else if (p99_us < slo_us - (slo_us * 2) / 5 && slo_limit > slo_floor) {
     slo_limit--;
   }
   write_limit(skel);
@@ -235,10 +255,13 @@ int main(int argc, char **argv) {
   }
 
   SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
-  /* Half the test set. A limit of zero means every online CPU. */
-  slo_limit = slo_cap / 2;
-  if (slo_limit < 2)
-    slo_limit = slo_cap < 2 ? slo_cap : 2;
+  /* Half the test set, and the same value is the floor. A limit of zero means
+   * every online CPU, so a one-core set stays at one. */
+  slo_floor = slo_cap / 2;
+  if (slo_floor < 1)
+    slo_floor = 1;
+  slo_limit = slo_floor;
+  write_floor(skel);
   write_limit(skel);
   if (verify_only) {
     printf("BPF scheduler programs verified without attachment\n");
