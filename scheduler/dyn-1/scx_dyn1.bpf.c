@@ -326,6 +326,7 @@ void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev) {
   (void)prev;
   if (cpu < 0 || cpu >= MAX_CPUS)
     return;
+
   slot = bpf_map_lookup_elem(&cpu_class, &key);
   class = slot ? *slot : CLASS_SIDE;
   if (class == CLASS_SLO)
@@ -334,10 +335,16 @@ void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev) {
     own = DSQ_SIDE;
   else
     own = DSQ_OTHER;
-  /* A memcached core never runs PageRank, and a PageRank core never runs
-   * memcached. The other class keeps the cores that are not in this set. */
+
+  // memcached core never runs PageRank; PageRank core never runs memcached.
+  // The other class keeps the cores that are not in this set.
+
+  // returns true when it moved a task onto this CPU
+  // false when queue empty
   if (scx_bpf_dsq_move_to_local(own, 0))
     return;
+
+  // A memcached or PageRank core then takes a task from DSQ_OTHER
   if (own != DSQ_OTHER)
     scx_bpf_dsq_move_to_local(DSQ_OTHER, 0);
 }
