@@ -215,6 +215,7 @@ static __always_inline void recount(struct task_struct *p,
   task->class = next;
 }
 
+// chooses a CPU that already belongs to this task's class
 static __noinline s32 pick_class_cpu(struct task_struct *p, s32 prev_cpu,
                                      u32 class, bool *is_idle) {
   const struct cpumask *idle;
@@ -223,34 +224,51 @@ static __noinline s32 pick_class_cpu(struct task_struct *p, s32 prev_cpu,
 
   if (nr > MAX_CPUS)
     nr = MAX_CPUS;
+
   idle = scx_bpf_get_idle_cpumask();
   bpf_for(cpu, 0, MAX_CPUS) {
     u32 key = cpu, *slot;
 
     if (cpu >= nr)
       break;
+
+    // p->cpus_ptr is task's allowed set, so a CPU outside that set is skipped
     if (!bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
       continue;
+
     slot = bpf_map_lookup_elem(&cpu_class, &key);
+    // skip a CPU not labeled with this task's class, or failed to lookup
     if (!slot || *slot != class)
       continue;
+
     if (match < 0 || (s32)cpu == prev_cpu)
       match = cpu;
+
+    // same choice, but only for idle CPUs
     if (bpf_cpumask_test_cpu(cpu, idle) &&
         (idle_match < 0 || (s32)cpu == prev_cpu))
       idle_match = cpu;
   }
   scx_bpf_put_cpumask(idle);
 
+  // 1. return idle CPU of the right class
+  // claims the idle CPU so two wakeups cannot both take it
   if (idle_match >= 0 && scx_bpf_test_and_clear_cpu_idle(idle_match)) {
     *is_idle = true;
     return idle_match;
   }
+
+  // the claim fails, or there was no idle CPU of this class
+  // 2. return busy CPU of the right class
   *is_idle = false;
   if (match >= 0)
     return match;
+
+  // 3. return previous CPU if it's still allowed
   if (prev_cpu >= 0 && bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr))
     return prev_cpu;
+
+  // 4. return the task's current CPU
   return scx_bpf_task_cpu(p);
 }
 
@@ -269,7 +287,8 @@ s32 BPF_STRUCT_OPS(dyn_select_cpu, struct task_struct *p, s32 prev_cpu,
   } else {
     cpu = pick_class_cpu(p, prev_cpu, class, &is_idle);
   }
-  if (is_idle) {
+
+  if (is_idle) { // chosen cpu is idle, insert task into local queue
     stat_inc(STAT_LOCAL);
     scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, DYN_SLICE_NS, 0);
   }
