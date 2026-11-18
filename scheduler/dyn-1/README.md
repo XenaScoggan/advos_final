@@ -1,5 +1,5 @@
 # dyn-1
-![dyn-1](../docs/imgs/dyn-1.png)
+![dyn-1](../../docs/imgs/dyn-1.png)
 
 Dynamic scheduler made with sched_ext. Memcached and the GAPBS sideload do not take turns on a core. Whole cores move between them.
 
