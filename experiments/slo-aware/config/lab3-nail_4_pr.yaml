@@ -1,0 +1,7 @@
+extends:
+  - templates/base.yaml
+  - templates/pr.yaml
+
+experiment:
+  name: Lab3-Nail scheduler with 4 cores (PageRank sideload)
+  sched: lab3-nail
