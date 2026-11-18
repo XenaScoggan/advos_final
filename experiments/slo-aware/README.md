@@ -57,6 +57,10 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 - make runner align end of scheduler after everything
 
 - membound workload: plot graph of mem utilization
+- oversubscription: 
+   - increase requests per second until break SLO
+- policy: grid search policy knobs?
+    - make knobs as variables in yaml
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
