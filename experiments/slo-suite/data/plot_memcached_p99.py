@@ -44,16 +44,18 @@ def plot(results):
     for run in runs:
         by_load.setdefault(run["sideload"], []).append(run)
 
+    columns = min(3, len(sideloads)) or 1
+    rows = (len(sideloads) + columns - 1) // columns
     figure, axes = plt.subplots(
-        1,
-        len(sideloads),
-        figsize=(4.4 * len(sideloads), 4.6),
+        rows,
+        columns,
+        figsize=(4.4 * columns, 4.6 * rows),
         sharex=True,
         sharey=True,
         squeeze=False,
     )
-    axes = axes[0]
-    for axis, name in zip(axes, sideloads):
+    flat = axes.ravel()
+    for axis, name in zip(flat, sideloads):
         for run in by_load.get(name, []):
             seconds, p99 = _p99(run["dir"] / "memtier.txt")
             if not seconds:
@@ -70,7 +72,10 @@ def plot(results):
         axis.set_title(name)
         axis.set_xlabel("time (s)")
         axis.grid(True, alpha=0.3)
-    axes[0].set_ylabel("p99 latency (µs)")
+    for axis in flat[len(sideloads) :]:
+        axis.set_visible(False)
+    for row in axes:
+        row[0].set_ylabel("p99 latency (µs)")
     handles = [
         Line2D([0], [0], color=color(sched, index), linewidth=2, label=sched)
         for index, sched in enumerate(schedulers)
