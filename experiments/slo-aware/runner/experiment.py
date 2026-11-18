@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 from config.config import Config
+from data.plot_cpu_util_heatmap import plot as plot_cpu_util
 from data.plot_cpus import plot as plot_cpus
 from data.plot_gapbs import plot as plot_gapbs
 from data.plot_memcached import plot as plot_memcached
@@ -218,6 +219,7 @@ class Experiment:
 
         print("✅ done memtier, plotting mpstat...")
         plot_mpstat(out / "mpstat.txt", out / "mpstat.png", test, self.config.label)
+        plot_cpu_util(out / "mpstat.txt", out / "cpu-util.png", self.config.label)
         plot_perf(perf_logs, out / "perf-stat.png", self.config.label)
         if self.config.gapbs_enabled:
             plot_gapbs(

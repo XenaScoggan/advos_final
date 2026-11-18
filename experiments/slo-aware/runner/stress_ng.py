@@ -138,6 +138,7 @@ class StressNg:
         for log in self._logs:
             log.close()
         self._logs = []
+        self._pids = []
         self._merge()
 
     def _await_worker(self, proc):
