@@ -51,15 +51,19 @@ Memcached server and GAPBS compete for CPU resources
 
 ### TODO:
 - make it overcommitted: CPU b/w of both jobs > available CPUs
+- make load so that it rises so much the static can't win
 - taskset does NOT guarantee that the task gets those CPUs exclusively.
 - other tools? e.g. bpftrace (optional since high overhead)
-- dyn-1 too much ctx switch + migration
+- make runner align end of scheduler after everything
+
+- dynamic runs of gapbs (many runs w/ varying threads to help dynamic scheduler)
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_pr.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/lab3-idhibhat_8_pr.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_pr.yaml
+
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_bfs.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_bfs.yaml
 
 ```

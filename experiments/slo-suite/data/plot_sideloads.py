@@ -27,13 +27,27 @@ def plot(results):
     for index, sched in enumerate(schedulers):
         offset = (index - (len(schedulers) - 1) / 2) * width
         heights = [by_sched.get(sched, {}).get(name) for name in sideloads]
-        axis.bar(
+        bars = axis.bar(
             [pos + offset for pos in positions],
             heights,
             width,
             label=sched,
             color=color(sched, index),
         )
+        axis.bar_label(
+            bars,
+            labels=["" if height is None else f"{height:g}" for height in heights],
+            padding=2,
+            fontsize=8,
+        )
+    finite = [
+        height
+        for sched in by_sched.values()
+        for height in sched.values()
+        if isinstance(height, (int, float))
+    ]
+    if finite:
+        axis.set_ylim(0, max(finite) * 1.18)
     axis.set_xticks(positions, sideloads, rotation=40, ha="right")
     axis.set_ylabel("trials per second")
     axis.set_title("GAPBS throughput")

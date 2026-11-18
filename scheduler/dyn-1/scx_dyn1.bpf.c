@@ -4,7 +4,8 @@
  * while the other class has a task that can run there. Cores move as a whole:
  * the first N online CPUs are memcached's. N starts as every core and drops
  * by one only when the client p99 is comfortably under the SLO. Offline SMT
- * siblings are skipped. At least two online CPUs stay with memcached.
+ * siblings are skipped. At least a quarter of the provided test set stays
+ * with memcached.
  *
  * Tasks are identified by comm, re-read on every runnable/running/stopping
  * transition so an exec from sudo/taskset/stdbuf, or a pthread rename from
@@ -16,8 +17,10 @@ char _license[] SEC("license") = "GPL";
 
 #define MAX_CPUS 64
 #define DYN_SLICE_NS 1000000ULL
-/* Two real cores, so a quiet gap does not hand every test core to PageRank. */
-#define SLO_FLOOR 1
+/* GAPBS keeps a side core for this long, then that core runs the kworkers
+ * and ksoftirqd tasks that queued in the meantime. */
+#define KTHREAD_BATCH_NS 200000000ULL
+#define DSQ_KTHREAD_BASE 64
 
 enum {
   CLASS_OTHER = 0,
@@ -66,6 +69,14 @@ struct {
   __uint(max_entries, MAX_CPUS);
 } cpu_class SEC(".maps");
 
+/* Last time a side core stopped to run its pinned kernel threads. */
+struct {
+  __uint(type, BPF_MAP_TYPE_ARRAY);
+  __type(key, u32);
+  __type(value, u64);
+  __uint(max_entries, MAX_CPUS);
+} kthread_last SEC(".maps");
+
 struct {
   __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
   __type(key, u32);
@@ -80,6 +91,14 @@ struct {
   __type(value, u32);
   __uint(max_entries, 1);
 } slo_limit SEC(".maps");
+
+/* Half of the -c test set. Userspace writes it once, before attach. */
+struct {
+  __uint(type, BPF_MAP_TYPE_ARRAY);
+  __type(key, u32);
+  __type(value, u32);
+  __uint(max_entries, 1);
+} slo_floor SEC(".maps");
 
 UEI_DEFINE(uei);
 
@@ -123,10 +142,41 @@ static __always_inline u64 dsq_of(u32 class) {
   return DSQ_OTHER;
 }
 
+static __always_inline bool cpu_is_class(s32 cpu, u32 class) {
+  u32 key, *slot;
+
+  if (cpu < 0 || cpu >= MAX_CPUS)
+    return false;
+  key = (u32)cpu;
+  slot = bpf_map_lookup_elem(&cpu_class, &key);
+  return slot && *slot == class;
+}
+
+static __always_inline u64 kthread_dsq(u32 cpu) {
+  return DSQ_KTHREAD_BASE + cpu;
+}
+
+/* True when this side core has pinned kernel work older than one batch. */
+static __always_inline bool side_kthreads_due(s32 cpu) {
+  u32 key = (u32)cpu;
+  u64 *last, now;
+
+  if (scx_bpf_dsq_nr_queued(kthread_dsq(key)) <= 0)
+    return false;
+  last = bpf_map_lookup_elem(&kthread_last, &key);
+  if (!last)
+    return false;
+  now = bpf_ktime_get_ns();
+  if (*last && now - *last < KTHREAD_BATCH_NS)
+    return false;
+  *last = now;
+  return true;
+}
+
 static __always_inline void gauge_add(u32 class, int delta) {
   u32 *value = bpf_map_lookup_elem(&runnable, &class);
 
-  if (value)
+  if (value) // if not NULL (not failed to lookup)
     __sync_fetch_and_add(value, delta);
 }
 
@@ -136,10 +186,11 @@ static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
   // given = how many online CPUs have already been given to memcached during
   // this pass
   u32 key = cpu, next, *slot;
+  // false if it's the offlined thread (SMT disabled)
   bool on = bpf_cpumask_test_cpu(cpu, online);
 
   slot = bpf_map_lookup_elem(&cpu_class, &key);
-  if (!slot)
+  if (!slot) // failed to lookup
     return;
 
   if (on && *given < want) {
@@ -169,7 +220,7 @@ static __noinline void assign_cores(void) {
   const struct cpumask *online;
   // [0, nr)
   u32 nr = scx_bpf_nr_cpu_ids();
-  u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit;
+  u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit, *floor;
 
   if (nr > MAX_CPUS)
     nr = MAX_CPUS;
@@ -187,15 +238,19 @@ static __noinline void assign_cores(void) {
 
   // how many online CPUs memcached should keep
   want = (!limit || *limit == 0) ? online_nr : *limit;
-  if (want < SLO_FLOOR)
-    want = SLO_FLOOR;
+  floor = bpf_map_lookup_elem(&slo_floor, &zero);
+  if (floor && want < *floor)
+    want = *floor;
   if (want > online_nr)
     want = online_nr;
+
   bpf_for(cpu, 0, MAX_CPUS) {
     if (cpu >= nr)
       break;
     assign_cpu(cpu, online, want, &given);
   }
+
+  // releases the online-CPU mask ptr
   scx_bpf_put_cpumask(online);
 }
 
@@ -211,6 +266,7 @@ static __always_inline void recount(struct task_struct *p,
   task->class = next;
 }
 
+// chooses a CPU that already belongs to this task's class
 static __noinline s32 pick_class_cpu(struct task_struct *p, s32 prev_cpu,
                                      u32 class, bool *is_idle) {
   const struct cpumask *idle;
@@ -219,37 +275,61 @@ static __noinline s32 pick_class_cpu(struct task_struct *p, s32 prev_cpu,
 
   if (nr > MAX_CPUS)
     nr = MAX_CPUS;
+
   idle = scx_bpf_get_idle_cpumask();
   bpf_for(cpu, 0, MAX_CPUS) {
     u32 key = cpu, *slot;
 
     if (cpu >= nr)
       break;
+
+    // p->cpus_ptr is task's allowed set, so a CPU outside that set is skipped
     if (!bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
       continue;
+
     slot = bpf_map_lookup_elem(&cpu_class, &key);
+    // skip a CPU not labeled with this task's class, or failed to lookup
     if (!slot || *slot != class)
       continue;
+
     if (match < 0 || (s32)cpu == prev_cpu)
       match = cpu;
+
+    // same choice, but only for idle CPUs
     if (bpf_cpumask_test_cpu(cpu, idle) &&
         (idle_match < 0 || (s32)cpu == prev_cpu))
       idle_match = cpu;
   }
   scx_bpf_put_cpumask(idle);
 
+  // 1. return idle CPU of the right class
+  // claims the idle CPU so two wakeups cannot both take it
   if (idle_match >= 0 && scx_bpf_test_and_clear_cpu_idle(idle_match)) {
     *is_idle = true;
     return idle_match;
   }
+
+  // the claim fails, or there was no idle CPU of this class
+  // 2. return busy CPU of the right class
   *is_idle = false;
   if (match >= 0)
     return match;
+
+  // 3. return previous CPU if it's still allowed
   if (prev_cpu >= 0 && bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr))
     return prev_cpu;
+
+  // prev_cpu can be different from scx_bpf_task_cpu(p) when the task is asleep
+  // and the kernel wants the next wake to land somewhere else. An affinity
+  // change, a CPU going offline, etc.
+
+  // 4. return the task's current CPU where the task fell asleep
   return scx_bpf_task_cpu(p);
 }
 
+// Runs only on the wake path, after dyn_runnable, to pick a CPU.
+// If that CPU is idle, the task is inserted straight onto that CPU's local
+// queue and dyn_enqueue is skipped.
 s32 BPF_STRUCT_OPS(dyn_select_cpu, struct task_struct *p, s32 prev_cpu,
                    u64 wake_flags) {
   struct task_ctx *task = task_ctx(p);
@@ -258,25 +338,62 @@ s32 BPF_STRUCT_OPS(dyn_select_cpu, struct task_struct *p, s32 prev_cpu,
   s32 cpu;
 
   if (class == CLASS_OTHER) {
+    // built-in picker
     cpu = scx_bpf_select_cpu_dfl(p, prev_cpu, wake_flags, &is_idle);
   } else {
+    // Memcached and GAPBS here
     cpu = pick_class_cpu(p, prev_cpu, class, &is_idle);
   }
-  if (is_idle) {
+
+  if (is_idle) { // chosen cpu is idle, insert task into local queue
     stat_inc(STAT_LOCAL);
     scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, DYN_SLICE_NS, 0);
+    // skips dyn_enqueue
   }
   return cpu;
 }
 
+// dyn_enqueue puts task on local/shared queue for its class,
+// dyn_dispatch pulls it onto a core of that class later.
+
+// Runs when the task still needs a queue: the wake target was busy, or a task
+// that was already running gave up the CPU but is still runnable (slice
+// expired, preempted, or yielded).
 void BPF_STRUCT_OPS(dyn_enqueue, struct task_struct *p, u64 enq_flags) {
   struct task_ctx *task = task_ctx(p);
   u32 class = task ? task->class : classify(p);
+  s32 cpu = scx_bpf_task_cpu(p);
+
+  /* A pinned task on a GAPBS core waits in that core's batch and runs with
+   * the others every KTHREAD_BATCH_NS. On a memcached core it stays on the
+   * local queue so it runs on the next slice. */
+  if (p->nr_cpus_allowed == 1 && cpu >= 0 && cpu < MAX_CPUS) {
+    if (cpu_is_class(cpu, CLASS_SIDE)) {
+      stat_inc(STAT_OTHER);
+      scx_bpf_dsq_insert(p, kthread_dsq((u32)cpu), DYN_SLICE_NS, enq_flags);
+      return;
+    }
+    stat_inc(STAT_LOCAL);
+    scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL_ON | (u32)cpu, DYN_SLICE_NS, enq_flags);
+    return;
+  }
+  /* The thread that just ran on a GAPBS core keeps that core, unless its
+   * batched kernel threads are due. Then it goes to the shared queue so
+   * dispatch can run that batch first. */
+  if (class == CLASS_SIDE && !(enq_flags & SCX_ENQ_WAKEUP) &&
+      cpu_is_class(cpu, CLASS_SIDE) && !side_kthreads_due(cpu)) {
+    stat_inc(STAT_LOCAL);
+    scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, DYN_SLICE_NS, enq_flags);
+    return;
+  }
 
   stat_inc(class);
   scx_bpf_dsq_insert(p, dsq_of(class), DYN_SLICE_NS, enq_flags);
 }
 
+// Runs when a CPU has finished its current task and its local queue is empty,
+// so it needs the next one. It pulls from that core's own class queue, then
+// from the other-class queue.
 void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev) {
   u32 key = cpu, *slot, class;
   u64 own;
@@ -284,6 +401,7 @@ void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev) {
   (void)prev;
   if (cpu < 0 || cpu >= MAX_CPUS)
     return;
+
   slot = bpf_map_lookup_elem(&cpu_class, &key);
   class = slot ? *slot : CLASS_SIDE;
   if (class == CLASS_SLO)
@@ -292,14 +410,31 @@ void BPF_STRUCT_OPS(dyn_dispatch, s32 cpu, struct task_struct *prev) {
     own = DSQ_SIDE;
   else
     own = DSQ_OTHER;
-  /* A memcached core never runs PageRank, and a PageRank core never runs
-   * memcached. The other class keeps the cores that are not in this set. */
+
+  // memcached core never runs PageRank; PageRank core never runs memcached.
+  // The other class keeps the cores that are not in this set.
+
+  // A side core first runs the pinned kernel threads that came due.
+  if (class == CLASS_SIDE) {
+    u32 n;
+
+    bpf_for(n, 0, 8) {
+      if (!scx_bpf_dsq_move_to_local(kthread_dsq((u32)cpu), 0))
+        break;
+    }
+  }
+
+  // returns true when it moved a task onto this CPU
+  // false when queue empty
   if (scx_bpf_dsq_move_to_local(own, 0))
     return;
+
+  // A memcached or PageRank core then takes a task from DSQ_OTHER
   if (own != DSQ_OTHER)
     scx_bpf_dsq_move_to_local(DSQ_OTHER, 0);
 }
 
+// runs just as the task begins executing on the CPU.
 void BPF_STRUCT_OPS(dyn_running, struct task_struct *p) {
   struct task_ctx *task = task_ctx(p);
 
@@ -307,6 +442,9 @@ void BPF_STRUCT_OPS(dyn_running, struct task_struct *p) {
     recount(p, task);
 }
 
+// runs when it leaves the CPU.
+// `runnable` == true if it will be queued again (preempted or out of slice)
+// `runnable` == false if it is about to sleep.
 void BPF_STRUCT_OPS(dyn_stopping, struct task_struct *p, bool runnable) {
   struct task_ctx *task = task_ctx(p);
 
@@ -315,12 +453,17 @@ void BPF_STRUCT_OPS(dyn_stopping, struct task_struct *p, bool runnable) {
     recount(p, task);
 }
 
+// Runs when a task becomes runnable, on a wake or a fresh fork,
+// before it is placed on a queue.
+// NOT called when running task is preempted (task never stops being runnable).
+// Runnable count goes up and cores may be reassigned.
 void BPF_STRUCT_OPS(dyn_runnable, struct task_struct *p, u64 enq_flags) {
   struct task_ctx *task = task_ctx(p);
 
   (void)enq_flags;
   if (!task)
     return;
+
   task->class = classify(p);
   if (!task->counted) {
     gauge_add(task->class, 1);
@@ -329,6 +472,8 @@ void BPF_STRUCT_OPS(dyn_runnable, struct task_struct *p, u64 enq_flags) {
   }
 }
 
+// Runs when a task stops being runnable: it blocks or exits.
+// Runnable count goes down and cores may be reassigned.
 void BPF_STRUCT_OPS(dyn_quiescent, struct task_struct *p, u64 deq_flags) {
   struct task_ctx *task = task_ctx(p);
 
@@ -343,6 +488,9 @@ void BPF_STRUCT_OPS(dyn_quiescent, struct task_struct *p, u64 deq_flags) {
   }
 }
 
+// runs when a task first comes under this scheduler:
+// 1. every task that already exists at attach time
+// 2. each new task as it is forked
 s32 BPF_STRUCT_OPS(dyn_init_task, struct task_struct *p,
                    struct scx_init_task_args *args) {
   struct task_ctx *task;
@@ -357,8 +505,10 @@ s32 BPF_STRUCT_OPS(dyn_init_task, struct task_struct *p,
   return 0;
 }
 
+// runs when sched is attached
 s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init) {
   s32 ret;
+  u32 cpu;
 
   if (scx_bpf_nr_cpu_ids() > MAX_CPUS)
     return -E2BIG;
@@ -371,10 +521,16 @@ s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init) {
   ret = scx_bpf_create_dsq(DSQ_OTHER, -1);
   if (ret)
     return ret;
+  bpf_for(cpu, 0, MAX_CPUS) {
+    ret = scx_bpf_create_dsq(DSQ_KTHREAD_BASE + cpu, -1);
+    if (ret)
+      return ret;
+  }
   assign_cores();
   return 0;
 }
 
+// runs when sched is detached
 void BPF_STRUCT_OPS(dyn_exit, struct scx_exit_info *ei) { UEI_RECORD(uei, ei); }
 
 SCX_OPS_DEFINE(dyn_ops, .select_cpu = (void *)dyn_select_cpu,

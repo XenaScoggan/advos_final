@@ -242,7 +242,13 @@ def parse_memtier(path):
 def parse_gapbs(path):
     """Trial lines that reached the log. The mean is the per-trial rate."""
     times = []
+    elapsed = None
     for line in Path(path).read_text(errors="replace").splitlines():
+        if line.startswith("# ") and "elapsed_s=" in line:
+            for part in line.split():
+                if part.startswith("elapsed_s="):
+                    elapsed = float(part.split("=", 1)[1])
+            continue
         if not line.startswith("Trial Time:"):
             continue
         times.append(float(line.split()[-1]))
@@ -253,10 +259,14 @@ def parse_gapbs(path):
             "trials_per_second": None,
         }
     mean = sum(times) / len(times)
+    if elapsed:
+        rate = 0.0 if elapsed <= 0 else len(times) / elapsed
+    else:
+        rate = 1 / mean
     return {
         "trials_logged": len(times),
         "mean_trial_time_s": round(mean, 5),
-        "trials_per_second": round(1 / mean, 2),
+        "trials_per_second": round(rate, 2),
     }
 
 

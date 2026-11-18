@@ -114,16 +114,38 @@ class Experiment:
         self.config.dump(out / "config.yaml")
 
         feedback = out / "slo-feedback"
-        self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores)
+        side = out / "side-cores" if self.sched == "dyn-1" else None
+        self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores, side)
         memcached_cpus, gapbs_cpus = self._partition(test)
 
         self.memcached.start(out, memcached_cpus, self.config.memcached_args)
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
         if self.config.gapbs_enabled:
-            print(f"🔄 sideload {self.config.gapbs_workload} on {gapbs_cpus}")
+            side_file = None
+            if self.sched == "linux-static":
+                gapbs_threads = len(gapbs_cpus.split(","))
+                gapbs_label = f"{gapbs_threads} threads"
+            elif self.sched == "dyn-1":
+                # One single-thread process per core the side load can receive.
+                floor = max(self.cores // 4, 1)
+                gapbs_threads = max(self.cores - floor, 1)
+                side_file = side
+                gapbs_label = f"{gapbs_threads} processes"
+            else:
+                gapbs_threads = max(self.cores // 2, 1)
+                gapbs_label = f"{gapbs_threads} threads"
+            print(
+                f"🔄 sideload {self.config.gapbs_workload} on {gapbs_cpus} "
+                f"({gapbs_label})"
+            )
             self.gapbs.start(
-                out, gapbs_cpus, self.config.gapbs_workload, self.config.gapbs_options
+                out,
+                gapbs_cpus,
+                self.config.gapbs_workload,
+                self.config.gapbs_options,
+                gapbs_threads,
+                side_file,
             )
 
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
@@ -135,7 +157,7 @@ class Experiment:
         if self.config.gapbs_enabled:
             perf_logs.append(("gapbs", out / "perf-stat-gapbs.txt"))
             self.perf.start(
-                out, mon_cpus, self.config.perf_args, self.gapbs.pid(), "gapbs"
+                out, mon_cpus, self.config.perf_args, self.gapbs.pids(), "gapbs"
             )
         print("✅ Memcached client is running on HOST machine (outside this VM)")
         self.memtier.run(
