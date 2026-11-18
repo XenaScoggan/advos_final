@@ -56,6 +56,7 @@ class Perf:
                 str(out / f"perf-stat-{name}.txt"),
                 *args,
             ],
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             env=env,

@@ -35,12 +35,14 @@ class Memcached:
         subprocess.run(
             ["sudo", "systemctl", "stop", "memcached"],
             check=False,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
         subprocess.run(
             ["sudo", "pkill", "-x", "memcached"],
             check=False,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -49,6 +51,7 @@ class Memcached:
         self._log = open(out / "memcached.txt", "w")
         self.proc = subprocess.Popen(
             ["sudo", "taskset", "-c", test_cpus, "memcached", *args],
+            stdin=subprocess.DEVNULL,
             stdout=self._log,
             stderr=subprocess.STDOUT,
         )
@@ -59,6 +62,7 @@ class Memcached:
         subprocess.run(
             ["sudo", "pkill", "-x", "memcached"],
             check=False,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
