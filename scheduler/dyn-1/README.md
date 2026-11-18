@@ -1,13 +1,12 @@
 # dyn-1
+![dyn-1](../docs/imgs/dyn-1.png)
 
-Bare-bones sched_ext scheduler. Memcached and the GAPBS side load do not take turns on a core. Whole cores move between them.
+Dynamic scheduler made with sched_ext. Memcached and the GAPBS sideload do not take turns on a core. Whole cores move between them.
 
 ```bash
 make -C scheduler/dyn-1
 sudo scheduler/dyn-1/build/scx_dyn-1
 ```
-
-The experiment loader picks this up with `sched: dyn-1`.
 
 ## Who is who
 
