@@ -11,7 +11,15 @@ class SchedLoad:
         self.proc = None
         self._log = None
 
-    def start(self, out: Path, sched: str, mon_cpus: str):
+    def start(
+        self,
+        out: Path,
+        sched: str,
+        mon_cpus: str,
+        feedback: Path | None = None,
+        cores: int | None = None,
+        side: Path | None = None,
+    ):
         if sched == "linux" or sched == "linux-static":
             return
         if "/" in sched or sched in ("", ".", ".."):
@@ -23,19 +31,36 @@ class SchedLoad:
         if not binary.is_file():
             raise SystemExit(f"missing {binary} after make")
 
-        state = SCHED_EXT_STATE.read_text().strip() if SCHED_EXT_STATE.exists() else "missing"
+        state = (
+            SCHED_EXT_STATE.read_text().strip()
+            if SCHED_EXT_STATE.exists()
+            else "missing"
+        )
         if state != "disabled":
-            raise SystemExit(f"sched_ext state is '{state}'; stop the current scheduler first")
+            raise SystemExit(
+                f"sched_ext state is '{state}'; stop the current scheduler first"
+            )
 
+        command = ["sudo", "taskset", "-c", mon_cpus, str(binary)]
+        if sched == "dyn-1" and feedback is not None:
+            command += ["-f", str(feedback)]
+        if sched == "dyn-1" and cores:
+            command += ["-c", str(cores)]
+        if sched == "dyn-1" and side is not None:
+            command += ["-s", str(side)]
         self._log = open(out / f"scx_{sched}.txt", "w")
         #add an arguments section so that we can send to it the cgroups of memcached, gapbs, the partition etc..
         self.proc = subprocess.Popen(
-            ["sudo", "taskset", "-c", mon_cpus, str(binary)],
+            command,
+            stdin=subprocess.DEVNULL,
             stdout=self._log,
             stderr=subprocess.STDOUT,
         )
         for _ in range(50):
-            if SCHED_EXT_STATE.exists() and SCHED_EXT_STATE.read_text().strip() == "enabled":
+            if (
+                SCHED_EXT_STATE.exists()
+                and SCHED_EXT_STATE.read_text().strip() == "enabled"
+            ):
                 return
             time.sleep(0.1)
         raise SystemExit(f"scx_{sched} did not attach; see {out / f'scx_{sched}.txt'}")

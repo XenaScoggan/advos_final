@@ -4,13 +4,19 @@ from datetime import datetime
 from pathlib import Path
 
 from config.config import Config
+from data.plot_cpus import plot as plot_cpus
 from data.plot_gapbs import plot as plot_gapbs
 from data.plot_memcached import plot as plot_memcached
+from data.plot_memtier import parse_throughput
+from data.plot_memtier import plot as plot_memtier
 from data.plot_mpstat import plot as plot_mpstat
+from data.plot_overlay import cpu_series
+from data.plot_overlay import plot as plot_overlay
 from data.plot_perf_stat import plot as plot_perf
 from data.summarize import summarize
 from runner.gapbs import Gapbs
-from runner.memcached import Memcached, Memtier
+from runner.memcached import Memcached
+from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
 from runner.sched_load import SchedLoad
@@ -107,16 +113,39 @@ class Experiment:
         out.mkdir(parents=True, exist_ok=True)
         self.config.dump(out / "config.yaml")
 
-        self.sched_load.start(out, self.sched, mon_cpus)
+        feedback = out / "slo-feedback"
+        side = out / "side-cores" if self.sched == "dyn-1" else None
+        self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores, side)
         memcached_cpus, gapbs_cpus = self._partition(test)
 
         self.memcached.start(out, memcached_cpus, self.config.memcached_args)
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
         if self.config.gapbs_enabled:
-            print(f"🔄 sideload {self.config.gapbs_workload} on {gapbs_cpus}")
+            side_file = None
+            if self.sched == "linux-static":
+                gapbs_threads = len(gapbs_cpus.split(","))
+                gapbs_label = f"{gapbs_threads} threads"
+            elif self.sched == "dyn-1":
+                # One single-thread process per core the side load can receive.
+                floor = max(self.cores // 4, 1)
+                gapbs_threads = max(self.cores - floor, 1)
+                side_file = side
+                gapbs_label = f"{gapbs_threads} processes"
+            else:
+                gapbs_threads = max(self.cores // 2, 1)
+                gapbs_label = f"{gapbs_threads} threads"
+            print(
+                f"🔄 sideload {self.config.gapbs_workload} on {gapbs_cpus} "
+                f"({gapbs_label})"
+            )
             self.gapbs.start(
-                out, gapbs_cpus, self.config.gapbs_workload, self.config.gapbs_options
+                out,
+                gapbs_cpus,
+                self.config.gapbs_workload,
+                self.config.gapbs_options,
+                gapbs_threads,
+                side_file,
             )
 
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
@@ -128,10 +157,17 @@ class Experiment:
         if self.config.gapbs_enabled:
             perf_logs.append(("gapbs", out / "perf-stat-gapbs.txt"))
             self.perf.start(
-                out, mon_cpus, self.config.perf_args, self.gapbs.pid(), "gapbs"
+                out, mon_cpus, self.config.perf_args, self.gapbs.pids(), "gapbs"
             )
         print("✅ Memcached client is running on HOST machine (outside this VM)")
-        self.memtier.run(out, self.config.cloudlab_username, self.config.memtier_args)
+        self.memtier.run(
+            out,
+            self.config.cloudlab_username,
+            self.config.memtier_args,
+            self.config.scenario,
+            feedback,
+            self.config.slo_us,
+        )
         self.perf.stop()
         self.mpstat.stop()
         self.gapbs.stop()
@@ -148,6 +184,30 @@ class Experiment:
             out / "memcached-latency.png",
             self.config.slo_us,
             self.config.label,
+        )
+        plot_memtier(
+            out / "memtier.txt", out / "memtier-throughput.png", self.config.label
+        )
+        end = parse_throughput(out / "memtier.txt")[0][-1]
+        cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
+        if self.sched == "dyn-1":
+            plot_cpus(
+                out / "scx_dyn-1.txt", out / "memcached-cpus.png", self.config.label
+            )
+        elif self.sched == "linux-static":
+            plot_cpus(
+                None,
+                out / "memcached-cpus.png",
+                self.config.label,
+                count=self.config.memcached_cores,
+                until=end,
+            )
+        plot_overlay(
+            out / "memtier.txt",
+            out / "overlay.png",
+            self.config.slo_us,
+            self.config.label,
+            cpu,
         )
         (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")

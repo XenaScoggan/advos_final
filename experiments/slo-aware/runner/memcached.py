@@ -1,10 +1,6 @@
-import shlex
 import subprocess
 import time
 from pathlib import Path
-
-MEMTIER_SCRIPT = "~/code/advos_final/experiments/slo-aware/runner/run_memtier.sh"
-SSH_KEY = Path.home() / ".ssh" / "vm_to_host"
 
 
 def _port(args):
@@ -39,12 +35,14 @@ class Memcached:
         subprocess.run(
             ["sudo", "systemctl", "stop", "memcached"],
             check=False,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
         subprocess.run(
             ["sudo", "pkill", "-x", "memcached"],
             check=False,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -53,6 +51,7 @@ class Memcached:
         self._log = open(out / "memcached.txt", "w")
         self.proc = subprocess.Popen(
             ["sudo", "taskset", "-c", test_cpus, "memcached", *args],
+            stdin=subprocess.DEVNULL,
             stdout=self._log,
             stderr=subprocess.STDOUT,
         )
@@ -63,6 +62,7 @@ class Memcached:
         subprocess.run(
             ["sudo", "pkill", "-x", "memcached"],
             check=False,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -70,22 +70,3 @@ class Memcached:
         if self._log is not None:
             self._log.close()
             self._log = None
-
-
-class Memtier:
-    def run(self, out: Path, username: str, args: list[str]):
-        remote = " ".join([MEMTIER_SCRIPT, *(shlex.quote(arg) for arg in args)])
-        log = open(out / "memtier.txt", "w")
-        try:
-            ssh = subprocess.run(
-                ["ssh", "-n", "-i", str(SSH_KEY), f"{username}@10.0.2.2", remote],
-                stdin=subprocess.DEVNULL,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-            )
-        finally:
-            log.close()
-        if ssh.returncode != 0:
-            raise SystemExit(
-                f"memtier exited {ssh.returncode}, see {out / 'memtier.txt'}"
-            )

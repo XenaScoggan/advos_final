@@ -1,0 +1,5 @@
+extends: linux_8_pr.yaml
+
+experiment:
+  name: Lab3-Idhibhat scheduler with 8 cores (PageRank sideload)
+  sched: lab3-idhibhat

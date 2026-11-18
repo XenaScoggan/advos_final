@@ -50,4 +50,18 @@ Memcached server and GAPBS compete for CPU resources
 
 
 ### TODO:
+- make it overcommitted: CPU b/w of both jobs > available CPUs
+- taskset does NOT guarantee that the task gets those CPUs exclusively.
 - other tools? e.g. bpftrace (optional since high overhead)
+- make runner align end of scheduler after everything
+- dyn: look at cgroups
+
+```bash
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_pr.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_pr.yaml
+
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_bfs.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_bfs.yaml
+
+```

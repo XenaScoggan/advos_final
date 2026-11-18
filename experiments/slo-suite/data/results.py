@@ -35,6 +35,7 @@ def load_runs(results):
         p99_ms = totals.get("p99_latency_ms")
         runs.append(
             {
+                "dir": path.parent,
                 "sched": experiment.get("sched") or path.parent.name,
                 "sideload": gapbs.get("workload") or path.parent.name,
                 "slo_us": experiment.get("slo-us"),

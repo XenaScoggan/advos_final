@@ -90,6 +90,7 @@ make
 
 
 ## testing schedulers
+Scheduler design and experiment details are in [schedulers.md](./docs/schedulers.md).
 ```bash
 # check if the custom scheduler is loaded, disabled = EEVDF
 cat /sys/kernel/sched_ext/state
