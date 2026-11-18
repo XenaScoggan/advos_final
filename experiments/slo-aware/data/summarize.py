@@ -239,6 +239,25 @@ def parse_memtier(path):
     }
 
 
+def parse_stress(path):
+    """Sum of each worker's real-time Bogo ops/s. That is the sideload rate."""
+    ops = []
+    rates = []
+    for line in Path(path).read_text(errors="replace").splitlines():
+        key, _, value = line.strip().partition(":")
+        if key == "bogo-ops":
+            ops.append(int(value))
+        elif key == "bogo-ops-per-second-real-time":
+            rates.append(float(value))
+    if not rates:
+        return {"workers": 0, "bogo_ops": None, "bogo_ops_per_s": None}
+    return {
+        "workers": len(rates),
+        "bogo_ops": sum(ops),
+        "bogo_ops_per_s": round(sum(rates), 2),
+    }
+
+
 def parse_gapbs(path):
     """Trial lines that reached the log. The mean is the per-trial rate."""
     times = []
@@ -272,7 +291,7 @@ def parse_gapbs(path):
 
 def _perf_stats(directory):
     stats = {}
-    for name in ("memcached", "gapbs"):
+    for name in ("memcached", "gapbs", "stress-ng"):
         path = directory / f"perf-stat-{name}.txt"
         if path.exists():
             stats[name] = parse_perf_stat(path)
@@ -303,6 +322,9 @@ def summarize(result_dir):
     gapbs = directory / "gapbs.txt"
     if gapbs.exists():
         row["gapbs"] = parse_gapbs(gapbs)
+    stress = directory / "stress-ng.txt"
+    if stress.exists():
+        row["stress-ng"] = parse_stress(stress)
     return [row]
 
 
