@@ -56,6 +56,8 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 - other tools? e.g. bpftrace (optional since high overhead)
 - make runner align end of scheduler after everything
 
+- membound workload: plot graph of mem utilization
+
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_pr.yaml
