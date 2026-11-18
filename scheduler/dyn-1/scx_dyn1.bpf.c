@@ -2,10 +2,12 @@
 /*
  * Two-class scheduler. Memcached and the GAPBS side load never share a core
  * while the other class has a task that can run there. Cores move as a whole:
- * the first N online CPUs are memcached's. N starts as every core and drops
- * by one only when the client p99 is comfortably under the SLO. Offline SMT
- * siblings are skipped. At least a quarter of the provided test set stays
- * with memcached.
+ * the first N online CPUs are memcached's. Userspace starts N at a quarter of
+ * the test set. p99 under 60% of the SLO sheds one core, down to that quarter.
+ * p99 at or above half the SLO jumps N to at least half and holds it there.
+ * p99 at or above 80%, or a fast rise, adds cores up to the whole set.
+ * Offline SMT siblings are skipped. This program refuses a limit below the
+ * quarter floor.
  *
  * Tasks are identified by comm, re-read on every runnable/running/stopping
  * transition so an exec from sudo/taskset/stdbuf, or a pthread rename from
@@ -92,7 +94,7 @@ struct {
   __uint(max_entries, 1);
 } slo_limit SEC(".maps");
 
-/* Half of the -c test set. Userspace writes it once, before attach. */
+/* Quarter of the -c test set. Userspace writes it once, before attach. */
 struct {
   __uint(type, BPF_MAP_TYPE_ARRAY);
   __type(key, u32);
