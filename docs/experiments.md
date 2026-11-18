@@ -11,4 +11,8 @@ it's good
 - PageRank for memory-bound/cache intensive workloads
 
 ### stress-ng
-- CPU-bound/compute intensive workloads
+> why not SPEC? We have only 2 weeks left. It requires license application and the setup is a 7GB ISO image. Too much hassle.
+
+for CPU-bound/compute intensive workloads
+- `prime`: integer factorization
+- `matrixprod`: fp compute
