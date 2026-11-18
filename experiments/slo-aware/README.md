@@ -64,4 +64,7 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_bfs.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_bfs.yaml
 
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_prime.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_prime.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_prime.yaml
 ```

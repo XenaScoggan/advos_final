@@ -32,6 +32,11 @@ memtier_benchmark:
 gapbs:
   enabled: false
 
+# CPU-bound sideload. matrixprod runs stress-ng --matrix, prime runs --prime.
+# One worker process per core slot. The runner kills it when memtier finishes.
+stress-ng:
+  enabled: false
+
 # keys are perf stat options without the leading dashes
 # adding new events != getting it plotted/summarized (you need to also write the plot/summarize code)
 perf:

@@ -1,3 +1,7 @@
+gapbs:
+  enabled: false
+
+# stress-ng --matrix. Floating-point matrix kernels.
 stress-ng:
   enabled: true
   workload: matrixprod

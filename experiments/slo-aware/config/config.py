@@ -21,6 +21,7 @@ def load(path):
         data["memcached"],
         data["perf"],
         data.get("gapbs") or {},
+        data.get("stress-ng") or {},
         scenario,
     )
     config.name = path.stem
@@ -36,6 +37,7 @@ class Config:
         memcached: dict,
         perf: dict,
         gapbs: dict,
+        stress: dict,
         scenario: dict,
     ):
         self.cores = experiment["cores"]
@@ -43,6 +45,7 @@ class Config:
         self.label = str(experiment.get("name") or "")
         self.memcached_cores = experiment.get("memcached-cores")
         self.gapbs_cores = experiment.get("gapbs-cores")
+        self.stress_cores = experiment.get("stress-ng-cores")
         if "slo-us" not in experiment:
             raise SystemExit("experiment.slo-us is required")
         self.slo_us = int(experiment["slo-us"])
@@ -61,6 +64,12 @@ class Config:
             not self.gapbs_workload or "/" in self.gapbs_workload
         ):
             raise SystemExit("gapbs.workload is required when gapbs is enabled")
+        self.stress_enabled = bool(stress.get("enabled", False))
+        self.stress_workload = str(stress.get("workload", ""))
+        if self.stress_enabled and self.stress_workload not in ("matrixprod", "prime"):
+            raise SystemExit("stress-ng.workload must be matrixprod or prime")
+        if self.gapbs_enabled and self.stress_enabled:
+            raise SystemExit("enable gapbs or stress-ng, not both")
         self.cloudlab_username = cloudlab_username()
         self.name = ""
         self.document = {}
