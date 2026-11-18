@@ -14,6 +14,7 @@ from data.plot_overlay import cpu_series
 from data.plot_overlay import plot as plot_overlay
 from data.plot_perf_stat import plot as plot_perf
 from data.summarize import summarize
+from runner.cpuset import Cpusets
 from runner.gapbs import Gapbs
 from runner.memcached import Memcached
 from runner.memtier import Memtier
@@ -46,6 +47,7 @@ class Experiment:
         self.mpstat = Mpstat()
         self.perf = Perf()
         self.sched_load = SchedLoad()
+        self.cpusets = Cpusets()
 
     def cleanup(self):
         self.memcached.stop()
@@ -53,6 +55,7 @@ class Experiment:
         self.mpstat.stop()
         self.perf.stop()
         self.sched_load.stop()
+        self.cpusets.stop()
 
     def _validate_cores(self, online):
         if (
@@ -117,8 +120,17 @@ class Experiment:
         side = out / "side-cores" if self.sched == "dyn-1" else None
         self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores, side)
         memcached_cpus, gapbs_cpus = self._partition(test)
+        if self.sched == "linux-static":
+            groups = [("advos-memcached", memcached_cpus)]
+            if self.config.gapbs_enabled:
+                groups.append(("advos-gapbs", gapbs_cpus))
+        else:
+            groups = [("advos-test", test_cpus)]
+        self.cpusets.prepare(groups)
 
         self.memcached.start(out, memcached_cpus, self.config.memcached_args)
+        memcached_group = groups[0][0]
+        self.cpusets.add(memcached_group, [memcached_pid()])
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
         if self.config.gapbs_enabled:
@@ -147,6 +159,11 @@ class Experiment:
                 gapbs_threads,
                 side_file,
             )
+            gapbs_group = "advos-gapbs" if self.sched == "linux-static" else "advos-test"
+            self.cpusets.add(gapbs_group, self.gapbs.pids())
+        self.cpusets.seal()
+        for name, cpus in groups:
+            print(f"🔒 exclusive cpuset {name} on {cpus}")
 
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
         self.mpstat.start(out, test_cpus, mon_cpus)

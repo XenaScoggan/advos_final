@@ -43,6 +43,8 @@ Memcached server and GAPBS compete for CPU resources
 - memcached server
 - GAPBS e.g. PageRank
 
+The runner puts those cores in an exclusive cpuset partition (`root`, so load balancing stays on). linux and dyn-1 share one partition for the whole test set. linux-static gets one partition per workload. perf, mpstat, and the dyn-1 loader stay on the other cores.
+
 ### other cores
 - memcached client
 - workload generator
@@ -51,10 +53,9 @@ Memcached server and GAPBS compete for CPU resources
 
 ### TODO:
 - make it overcommitted: CPU b/w of both jobs > available CPUs
-- taskset does NOT guarantee that the task gets those CPUs exclusively.
 - other tools? e.g. bpftrace (optional since high overhead)
 - make runner align end of scheduler after everything
-- dyn: look at cgroups
+- tune threads in each scheduler to be their optimal
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
