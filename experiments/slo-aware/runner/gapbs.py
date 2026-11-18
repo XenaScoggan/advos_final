@@ -106,11 +106,18 @@ class Gapbs:
             # stopped, that stop is not the shell's foreground job.
             if side_cores is not None:
                 proc = subprocess.Popen(
-                    command, stdout=log, stderr=subprocess.STDOUT, process_group=0
+                    command,
+                    stdin=subprocess.DEVNULL,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    process_group=0,
                 )
             else:
                 proc = subprocess.Popen(
-                    command, stdout=log, stderr=subprocess.STDOUT
+                    command,
+                    stdin=subprocess.DEVNULL,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
                 )
             self._procs.append(proc)
             self._logs.append(log)
