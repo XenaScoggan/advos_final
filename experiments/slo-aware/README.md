@@ -55,7 +55,6 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 - make it overcommitted: CPU b/w of both jobs > available CPUs
 - other tools? e.g. bpftrace (optional since high overhead)
 - make runner align end of scheduler after everything
-- tune threads in each scheduler to be their optimal
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
