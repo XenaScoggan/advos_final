@@ -55,8 +55,7 @@ Memcached server and GAPBS compete for CPU resources
 - taskset does NOT guarantee that the task gets those CPUs exclusively.
 - other tools? e.g. bpftrace (optional since high overhead)
 - make runner align end of scheduler after everything
-
-- dynamic runs of gapbs (many runs w/ varying threads to help dynamic scheduler)
+- tidy up dyn sched code
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
