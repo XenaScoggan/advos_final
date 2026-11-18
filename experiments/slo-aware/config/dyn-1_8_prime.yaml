@@ -1,0 +1,5 @@
+extends: linux_8_prime.yaml
+
+experiment:
+  name: Dyn-1 scheduler with 8 cores (prime sideload)
+  sched: dyn-1

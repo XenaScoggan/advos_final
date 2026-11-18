@@ -131,7 +131,8 @@ static __always_inline u32 classify(struct task_struct *p) {
     return CLASS_SLO;
   if (comm_is(p, "pr") || comm_is(p, "pr_spmv") || comm_is(p, "bc") ||
       comm_is(p, "bfs") || comm_is(p, "cc") || comm_is(p, "cc_sv") ||
-      comm_is(p, "sssp") || comm_is(p, "tc"))
+      comm_is(p, "sssp") || comm_is(p, "tc") || comm_is(p, "stress-ng") ||
+      comm_is(p, "stress-ng-matri") || comm_is(p, "stress-ng-prime"))
     return CLASS_SIDE;
   return CLASS_OTHER;
 }

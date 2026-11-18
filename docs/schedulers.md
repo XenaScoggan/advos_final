@@ -1,4 +1,5 @@
 # Schedulers
+> everything (scheduling algo, policies, number of threads for each workload) is fair play as long as the resource under test is EQUAL across all the experiments.
 
 ## Linux EEVDF (linux)
 The cores under test are shared between the memcached server and the GAPBS sideload. The EEVDF scheduler is responsible for allocating the cores to the two workloads.

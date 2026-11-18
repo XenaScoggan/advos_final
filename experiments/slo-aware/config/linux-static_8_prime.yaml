@@ -1,0 +1,7 @@
+extends: linux_8_prime.yaml
+
+experiment:
+  name: EEVDF scheduler with 8 cores (4 for memcached, 4 for prime sideload)
+  sched: linux-static
+  memcached-cores: 4
+  stress-ng-cores: 4
