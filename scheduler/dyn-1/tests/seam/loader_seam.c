@@ -100,7 +100,7 @@ void seam_report(void) { report(&fake_skel); }
 void seam_state_get(struct seam_loader_state *out) {
   out->limit = slo_limit; out->cap = slo_cap; out->floor = slo_floor; out->half = slo_half;
   out->feedback_seq = feedback_seq; out->feedback_p99_us = feedback_p99_us; out->feedback_slo_us = feedback_slo_us;
-  for (int i = 0; i < 3; i++) out->window[i] = p99_window[i];
+  out->window[0] = p99_window[0];
   out->window_len = p99_window_len;
 }
 void seam_set_possible_cpus(int n) { fake_possible_cpus = n > FAKE_PERCPU ? FAKE_PERCPU : n; }

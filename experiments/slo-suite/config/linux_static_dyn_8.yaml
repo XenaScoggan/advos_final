@@ -10,6 +10,7 @@ schedulers:
 sideloads:
   # Streaming, bandwidth-bound
   - pr
+  # compute-bound
   - prime
 
 memcached:

@@ -67,11 +67,12 @@ TEST_F(Dyn1Loader, SideFileIsRewrittenOnlyWhenTheLimitChanges) {
   feed(1, 100);                               // slack at the floor: nothing changes
   tick(3);
   EXPECT_FALSE(exists(side_)) << "the file must not be touched while the limit is unchanged";
-  feed(2, 900);                               // >= 80 %: jump to half (4) then +1 -> 5
+  feed(2, 400);                               // +300 us since last second: +3 cores -> 5
   tick();
   EXPECT_EQ(limit(), 5u);
   EXPECT_EQ(slurp(side_), "3");
-  tick(10);                                   // up to the cap: no core left for the side load
+  feed(3, 900);                               // +500 us: the rest of the test set
+  tick();
   EXPECT_EQ(limit(), 8u);
   EXPECT_EQ(slurp(side_), "0");
 }

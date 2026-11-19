@@ -53,9 +53,8 @@ static const char *side_path;
 static __u32 feedback_seq;
 static __u32 feedback_p99_us;
 static __u32 feedback_slo_us;
-/* One-second p99 samples, oldest first. A rise across this window adds a core.
- */
-static __u32 p99_window[3];
+/* The previous one-second p99. A rise since that sample adds cores. */
+static __u32 p99_window[1];
 static __u32 p99_window_len;
 static __u32 slo_limit;
 static __u32 slo_cap;
@@ -202,21 +201,16 @@ static void read_feedback(struct scx_dyn1 *skel) {
     feedback_p99_us = p99_us;
     feedback_slo_us = slo_us;
 
-    /* Each 10% of the SLO in the 3-second rise is one more Memcached core. */
-    ago = p99_window_len == 3 ? p99_window[0] : 0;
+    /* Each 10% of the SLO in the rise since the previous second is one more core. */
+    ago = p99_window_len == 1 ? p99_window[0] : 0;
     if (ago != 0 && p99_us > ago) {
       step = slo_us / 10;
       if (step == 0)
         step = 1;
       add = (p99_us - ago) / step;
     }
-    if (p99_window_len < 3) {
-      p99_window[p99_window_len++] = p99_us;
-    } else {
-      p99_window[0] = p99_window[1];
-      p99_window[1] = p99_window[2];
-      p99_window[2] = p99_us;
-    }
+    p99_window[0] = p99_us;
+    p99_window_len = 1;
   }
 
   if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
@@ -240,7 +234,7 @@ static void read_feedback(struct scx_dyn1 *skel) {
     if (slo_limit > low) {
       __u64 now = mono_ms();
 
-      if (last_shed_ms == 0 || now - last_shed_ms >= 5000) {
+      if (last_shed_ms == 0 || now - last_shed_ms >= 3000) {
         slo_limit--;
         last_shed_ms = now;
       }
