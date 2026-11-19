@@ -31,3 +31,20 @@ dyn-1, 4 cores, suite `2026-11-19-12h52`. An L2 miss is a request that leaves th
 | tc | 5 | 12 | 0.42 | 0.75 |
 | matrixprod | 0.22 | 209 | 0.00 | 1.14 |
 | prime | 0.06 | 0.16 | 0.40 | 2.72 |
+
+dyn-1, 8 cores, suite `2026-11-19-13h37`. Same columns.
+
+| sideload | L2 misses per 1,000 instructions | L1 misses per 1,000 instructions | L2 misses / L1 misses | instructions per cycle |
+|---|---|---|---|---|
+| pr | 151 | 212 | 0.72 | 1.06 |
+| pr_spmv | 148 | 208 | 0.71 | 1.08 |
+| cc_sv | 105 | 142 | 0.74 | 0.82 |
+| sssp | 99 | 125 | 0.80 | 0.70 |
+| bc | 77 | 81 | 0.95 | 0.50 |
+| cc | 17 | 34 | 0.49 | 0.57 |
+| bfs | 12 | 58 | 0.20 | 0.66 |
+| tc | 6 | 12 | 0.46 | 0.74 |
+| matrixprod | 0.15 | 211 | 0.00 | 1.15 |
+| prime | 0.05 | 0.10 | 0.49 | 2.76 |
+
+PageRank is memory-bound because 72% of L1 misses are also L2 misses.
