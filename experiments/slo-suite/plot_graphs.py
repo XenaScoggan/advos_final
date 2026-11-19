@@ -17,7 +17,8 @@ def main():
     if not results.is_dir():
         raise SystemExit(f"no such results folder {results}")
     print(plot_memcached_p99(results))
-    print(plot_sideloads(results))
+    for dest in plot_sideloads(results):
+        print(dest)
 
 
 if __name__ == "__main__":

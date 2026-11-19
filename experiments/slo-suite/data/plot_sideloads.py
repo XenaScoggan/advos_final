@@ -1,4 +1,7 @@
-"""GAPBS trial rate for each sideload, schedulers side by side."""
+"""Sideload throughput for each workload, schedulers side by side.
+
+GAPBS runs are trials per second. stress-ng runs are Bogo ops/s, on their own chart.
+"""
 
 from pathlib import Path
 
@@ -6,20 +9,47 @@ from data.results import SCHEDULERS, SIDELOADS, color, graphs_dir, load_runs, or
 
 
 def plot(results):
+    results = Path(results)
+    runs = load_runs(results)
+    dests = []
+    gapbs = [run for run in runs if run["kind"] == "gapbs"]
+    stress = [run for run in runs if run["kind"] == "stress-ng"]
+    if gapbs:
+        dests.append(
+            _bars(
+                results,
+                gapbs,
+                "trials_per_second",
+                "trials per second",
+                "GAPBS throughput",
+                "sideload-throughput.png",
+            )
+        )
+    if stress:
+        dests.append(
+            _bars(
+                results,
+                stress,
+                "bogo_ops_per_s",
+                "bogo ops/s",
+                "stress-ng throughput",
+                "stress-ng-throughput.png",
+            )
+        )
+    return dests
+
+
+def _bars(results, runs, value, ylabel, title, filename):
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    results = Path(results)
-    runs = load_runs(results)
     schedulers = order((run["sched"] for run in runs), SCHEDULERS)
     sideloads = order((run["sideload"] for run in runs), SIDELOADS)
     by_sched = {}
     for run in runs:
-        by_sched.setdefault(run["sched"], {})[run["sideload"]] = run[
-            "trials_per_second"
-        ]
+        by_sched.setdefault(run["sched"], {})[run["sideload"]] = run[value]
 
     figure, axis = plt.subplots(figsize=(11, 5))
     width = 0.8 / len(schedulers)
@@ -49,12 +79,12 @@ def plot(results):
     if finite:
         axis.set_ylim(0, max(finite) * 1.18)
     axis.set_xticks(positions, sideloads, rotation=40, ha="right")
-    axis.set_ylabel("trials per second")
-    axis.set_title("GAPBS throughput")
+    axis.set_ylabel(ylabel)
+    axis.set_title(title)
     axis.grid(True, axis="y", alpha=0.3)
     axis.legend()
     figure.tight_layout()
-    dest = graphs_dir(results) / "sideload-throughput.png"
+    dest = graphs_dir(results) / filename
     figure.savefig(dest)
     plt.close(figure)
     return dest
