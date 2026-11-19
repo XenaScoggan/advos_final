@@ -1,0 +1,13 @@
+extends:
+  - templates/base.yaml
+  - templates/sssp.yaml
+
+experiment:
+  name: EEVDF scheduler with 8 cores (sssp sideload)
+  cores: 8
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4

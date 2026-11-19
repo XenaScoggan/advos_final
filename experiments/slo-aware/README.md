@@ -56,7 +56,6 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 - other tools? e.g. bpftrace (optional since high overhead)
 - make runner align end of scheduler after everything
 
-- membound workload: plot graph of mem utilization
 - oversubscription: 
    - increase requests per second until break SLO
 - policy: grid search policy knobs?
