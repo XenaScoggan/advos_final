@@ -24,6 +24,21 @@ sudo ip link set "$BR" up
 sudo modprobe vhost_net
 sudo chmod a+rw /dev/vhost-net
 
+# QEMU opens the four tap queues. The default fq_codel on the first queue
+# holds packets for 5ms, past the 1ms SLO. Switch to pfifo_fast once tx-3 exists.
+(
+    for _ in $(seq 1 50); do
+        if [[ -d /sys/class/net/$TAP/queues/tx-3 ]]; then
+            sudo sysctl -w net.core.default_qdisc=pfifo_fast
+            sudo tc qdisc replace dev "$TAP" root handle 1: mq
+            exit 0
+        fi
+        sleep 0.1
+    done
+    echo "qtap0 did not get 4 transmit queues" >&2
+    exit 1
+) &
+
 qemu-system-x86_64 \
     -accel kvm \
     -machine q35 \
