@@ -39,7 +39,9 @@ or taken from `GTEST_SRC=/usr/src/googletest`). Host tests are compiled with ASa
 | `tests/selftest/` | the harness itself | runs against a fake sysfs and a fake loader, so it needs no kernel |
 | `scheduler/<name>/tests/*.cc` | that scheduler only | `unit_tests`; `integration_*.cc` -> `integration_tests`; `live_*.cc` -> `live_tests` |
 
-Files are auto-globbed: add one in `scheduler/<name>/tests/` and re-run.
+Files are auto-globbed: add one in `scheduler/<name>/tests/` and re-run. For what a glob cannot express (e.g. a C
+library that compiles the scheduler's own sources for the host), add `scheduler/<name>/tests/tests.cmake`: it is
+included after every target is defined (see `scheduler/dyn-1/tests/tests.cmake`).
 
 ## Testing a scheduler written directly in sched_ext
 
@@ -134,7 +136,9 @@ case-insensitive match, last CPUs instead of first) must each be rejected.
 ## Status of the schedulers in this repo
 
 - `lab3-idhibhat`: C0, C4 + own host tests.
-- `dyn-1` (dynamic, comm-based): C0, C1, C2. C3 once its `classify` / controller thresholds / `assign_cores` move into
-  `include/slo_policy.h`.
+- `lab3-nail`: C0, C4 + own host tests.
+- `dyn-1` (dynamic, comm-based): C0, C1, C2, plus 113 host tests that compile its real `scx_dyn1.c` and
+  `scx_dyn1.bpf.c` against fakes (see `scheduler/dyn-1/tests/README.md`). C3 once its classify / controller /
+  assign_cores move into `include/slo_policy.h`.
 - `simple`: C0.
 - `heracles`: README only for now. As soon as it has a Makefile it gets C0; add `slo_traits.h` to get C1/C2.
