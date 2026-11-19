@@ -309,6 +309,7 @@ class Experiment:
                 self.config.stress_workload,
                 side_workers,
                 side_file,
+                on_spawn=lambda pids: self.cpusets.add(side_group, pids),
             )
             self.cpusets.add(side_group, self.stress.pids())
         self.cpusets.seal()
@@ -376,7 +377,11 @@ class Experiment:
         cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
         if self.sched == "dyn-1":
             plot_cpus(
-                out / "scx_dyn-1.txt", out / "memcached-cpus.png", self.config.label
+                out / "scx_dyn-1.txt",
+                out / "memcached-cpus.png",
+                self.config.label,
+                seconds=cpu[0],
+                counts=cpu[1],
             )
         elif self.sched == "linux-static":
             plot_cpus(
