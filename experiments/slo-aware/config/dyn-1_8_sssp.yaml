@@ -1,0 +1,5 @@
+extends: linux_8_sssp.yaml
+
+experiment:
+  name: Dyn-1 scheduler with 8 cores (sssp sideload)
+  sched: dyn-1

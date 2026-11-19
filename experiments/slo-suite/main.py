@@ -24,6 +24,8 @@ SIDELOADS = {
     "pr_spmv": "PageRank SpMV",
     "sssp": "SSSP",
     "tc": "triangle-count",
+    "prime": "prime",
+    "matrixprod": "matrix product",
 }
 
 
@@ -65,6 +67,7 @@ def _spec(path):
         raise SystemExit("experiments.slo-us must be an integer")
     schedulers = _names(data.get("schedulers"), "schedulers")
     sideloads = _names(data.get("sideloads"), "sideloads")
+    scenario = _scenario(experiments.get("scenario"))
     for name in sideloads:
         template = TEMPLATES / f"{name}.yaml"
         if not template.is_file():
@@ -76,6 +79,7 @@ def _spec(path):
         "slo-us": slo_us,
         "schedulers": schedulers,
         "sideloads": sideloads,
+        "scenario": scenario,
         "overrides": _overrides(data),
     }
 
@@ -119,12 +123,20 @@ def _generate(spec, dest):
     for sched in spec["schedulers"]:
         for sideload in spec["sideloads"]:
             paths.append(
-                _write(dest, sched, sideload, cores, slo_us, spec["overrides"])
+                _write(
+                    dest,
+                    sched,
+                    sideload,
+                    cores,
+                    slo_us,
+                    spec["scenario"],
+                    spec["overrides"],
+                )
             )
     return paths
 
 
-def _write(dest, sched, sideload, cores, slo_us, overrides):
+def _write(dest, sched, sideload, cores, slo_us, scenario, overrides):
     label = SIDELOADS.get(sideload, sideload)
     if sched in ("linux", "linux-static"):
         title = "EEVDF scheduler"
@@ -138,17 +150,20 @@ def _write(dest, sched, sideload, cores, slo_us, overrides):
         "cores": cores,
         "slo-us": slo_us,
     }
+    if scenario is not None:
+        experiment["scenario"] = scenario
     if sched == "linux-static":
         memcached = cores // 2
-        gapbs = cores - memcached
-        if memcached < 1 or gapbs < 1:
+        side = cores - memcached
+        if memcached < 1 or side < 1:
             raise SystemExit("linux-static needs at least 2 cores to split")
         experiment["name"] = (
             f"{title} with {cores} cores "
-            f"({memcached} for memcached, {gapbs} for {label} sideload)"
+            f"({memcached} for memcached, {side} for {label} sideload)"
         )
         experiment["memcached-cores"] = memcached
-        experiment["gapbs-cores"] = gapbs
+        side_key = "stress-ng-cores" if _stress(sideload) else "gapbs-cores"
+        experiment[side_key] = side
     document = {
         "extends": [
             _rel(dest, TEMPLATES / "base.yaml"),
@@ -160,6 +175,26 @@ def _write(dest, sched, sideload, cores, slo_us, overrides):
     path = dest / f"{sched}_{cores}_{sideload}.yaml"
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     return path
+
+
+def _scenario(value):
+    """Suite scenario name. None keeps the one in templates/base.yaml."""
+    if value is None:
+        return None
+    name = str(value).strip()
+    if not name or "/" in name or name in (".", ".."):
+        raise SystemExit(f"invalid experiments.scenario {value!r}")
+    path = TEMPLATES.parent / "scenarios" / f"{name}.json"
+    if not path.is_file():
+        raise SystemExit(f"missing scenario {path}")
+    return name
+
+
+def _stress(sideload):
+    """True when the sideload template runs stress-ng instead of GAPBS."""
+    data = yaml.safe_load((TEMPLATES / f"{sideload}.yaml").read_text()) or {}
+    stress = data.get("stress-ng") or {}
+    return bool(stress.get("enabled", False))
 
 
 def _rel(dest, target):

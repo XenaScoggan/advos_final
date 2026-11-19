@@ -1,0 +1,24 @@
+experiments:
+  cores: 8
+  slo-us: 1000
+
+schedulers:
+  - dyn-1
+
+sideloads:
+  - bc
+  - bfs
+  - cc_sv
+  - cc
+  - pr_spmv
+  - pr
+  - sssp
+  - tc
+  - prime
+  - matrixprod
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4

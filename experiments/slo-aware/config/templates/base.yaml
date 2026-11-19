@@ -37,17 +37,31 @@ gapbs:
 stress-ng:
   enabled: false
 
-# keys are perf stat options without the leading dashes
-# adding new events != getting it plotted/summarized (you need to also write the plot/summarize code)
-perf:
+# keys are perf stat options without the leading dashes.
+# Hardware counters are saved on every context switch of the measured task.
+
+# memcached switches hundreds of thousands of times, so it stays on software
+# counters.
+perf-memcached:
   event:
     # software counters (counted by kernel)
     - task-clock
     - context-switches
     - cpu-migrations
     - page-faults
+
+# The sideload barely switches, so it also gets cycles, instructions,
+# and the L2 events. An L2 miss here is a request that leaves for L3 and DRAM.
+perf-sideload:
+  event:
+    - task-clock
+    - context-switches
+    - cpu-migrations
+    - page-faults
     # hardware counters: (EXPENSIVE, on every switch the kernel has to save those registers)
-    # - cycles
-    # - instructions
-    # EPYC exposes L2 misses as cache-misses; LLC-load-misses is not supported
-    # - cache-misses
+    # On this EPYC an L2 miss is the request that leaves for L3 and DRAM.
+    # LLC-load-misses is not a counter here.
+    - cycles
+    - instructions
+    - l2_cache_accesses_from_dc_misses
+    - l2_cache_misses_from_dc_misses
