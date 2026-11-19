@@ -161,6 +161,13 @@ if(NOT SELFTEST_ONLY)
     gtest_discover_tests(live_tests PROPERTIES LABELS live TIMEOUT 600)
   endif()
 
+  # Per-scheduler extension point: scheduler/<name>/tests/tests.cmake is included last, with every target
+  # above already defined (unit_tests, integration_tests, live_tests) and SCHED_DIR / COMMON set. Use it for
+  # what the glob cannot express, e.g. a C library that compiles the scheduler's own sources for the host.
+  if(EXISTS "${SCHED_DIR}/tests/tests.cmake")
+    include("${SCHED_DIR}/tests/tests.cmake")
+  endif()
+
   # Build check: does the scheduler's Makefile build (BPF object + skeleton + loader)?
   # Reported as SKIPPED when clang or the kernel tree is missing (exit code 77).
   if(HAS_MAKEFILE)
