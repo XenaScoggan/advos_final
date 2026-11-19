@@ -191,6 +191,27 @@ class Experiment:
                 self._write_sysfs(f"/proc/irq/{irq}/smp_affinity_list", f"{cpu}\n")
             pinned.append(f"{index}->{cpu}")
         print(f"📡 {iface} queue IRQs {', '.join(pinned)}")
+        self._set_xps(iface, cpus, len(by_index))
+
+    def _set_xps(self, iface, cpus, queues):
+        """Spread memcached's CPUs across the TX queues.
+
+        The host tap sends the next request on the queue the reply came back on.
+        Boot XPS puts CPUs 0, 2 and 4 on tx-0 and tx-3 on the monitor CPUs, so
+        one guest queue stays empty and both schedulers share the other two.
+        """
+        masks = [0] * queues
+        for index, cpu in enumerate(cpus):
+            masks[index % queues] |= 1 << cpu
+        for index, mask in enumerate(masks):
+            self._write_sysfs(
+                f"/sys/class/net/{iface}/queues/tx-{index}/xps_cpus",
+                f"{mask:x}\n",
+            )
+        print(
+            f"📡 {iface} XPS "
+            + ", ".join(f"{index}:{mask:x}" for index, mask in enumerate(masks))
+        )
 
     def _setup_receive(self, rps_cpus, pin_cpus):
         """One RX queue uses RPS. Several queues get one IRQ each, and RPS stays off."""
