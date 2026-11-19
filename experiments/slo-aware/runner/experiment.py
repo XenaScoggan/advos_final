@@ -191,17 +191,21 @@ class Experiment:
         self.mpstat.start(out, test_cpus, mon_cpus)
         perf_logs = [("memcached", out / "perf-stat-memcached.txt")]
         self.perf.start(
-            out, mon_cpus, self.config.perf_args, memcached_pid(), "memcached"
+            out, mon_cpus, self.config.perf_memcached_args, memcached_pid(), "memcached"
         )
         if self.config.gapbs_enabled:
             perf_logs.append(("gapbs", out / "perf-stat-gapbs.txt"))
             self.perf.start(
-                out, mon_cpus, self.config.perf_args, self.gapbs.pids(), "gapbs"
+                out, mon_cpus, self.config.perf_sideload_args, self.gapbs.pids(), "gapbs"
             )
         if self.config.stress_enabled:
             perf_logs.append(("stress-ng", out / "perf-stat-stress-ng.txt"))
             self.perf.start(
-                out, mon_cpus, self.config.perf_args, self.stress.pids(), "stress-ng"
+                out,
+                mon_cpus,
+                self.config.perf_sideload_args,
+                self.stress.pids(),
+                "stress-ng",
             )
         print("✅ Memcached client is running on HOST machine (outside this VM)")
         self.memtier.run(

@@ -19,7 +19,8 @@ def load(path):
         data["memtier_benchmark"],
         experiment,
         data["memcached"],
-        data["perf"],
+        data["perf-memcached"],
+        data["perf-sideload"],
         data.get("gapbs") or {},
         data.get("stress-ng") or {},
         scenario,
@@ -35,7 +36,8 @@ class Config:
         memtier: dict,
         experiment: dict,
         memcached: dict,
-        perf: dict,
+        perf_memcached: dict,
+        perf_sideload: dict,
         gapbs: dict,
         stress: dict,
         scenario: dict,
@@ -56,7 +58,8 @@ class Config:
         self.memcached_args = option_args(memcached, "memcached")
         if not self.memcached_args:
             raise SystemExit("memcached config has no options")
-        self.perf_args = option_args(perf, "perf")
+        self.perf_memcached_args = option_args(perf_memcached, "perf-memcached")
+        self.perf_sideload_args = option_args(perf_sideload, "perf-sideload")
         self.gapbs_enabled = bool(gapbs.get("enabled", False))
         self.gapbs_workload = str(gapbs.get("workload", ""))
         self.gapbs_options = shlex.split(str(gapbs.get("options") or ""))

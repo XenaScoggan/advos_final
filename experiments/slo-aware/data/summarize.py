@@ -43,6 +43,11 @@ def parse_perf_stat(path):
     ipc = None
     if cycles and instructions:
         ipc = round(instructions / cycles, 3)
+    l2_accesses = counters.get("l2_cache_accesses_from_dc_misses")
+    l2_misses = counters.get("l2_cache_misses_from_dc_misses")
+    l2_miss_ratio = None
+    if l2_accesses and l2_misses is not None:
+        l2_miss_ratio = round(l2_misses / l2_accesses, 3)
     return {
         "command": command.group(1) if command else None,
         "task_clock_ms": counters["task_clock"],
@@ -55,6 +60,11 @@ def parse_perf_stat(path):
         "cache_misses": int(counters["cache_misses"])
         if "cache_misses" in counters
         else None,
+        "l2_accesses_from_dc_misses": int(l2_accesses)
+        if l2_accesses is not None
+        else None,
+        "l2_misses_from_dc_misses": int(l2_misses) if l2_misses is not None else None,
+        "l2_miss_ratio": l2_miss_ratio,
         "time_elapsed_s": float(elapsed.group(1)),
         "user_s": float(user.group(1)) if user else None,
         "sys_s": float(sys_time.group(1)) if sys_time else None,
