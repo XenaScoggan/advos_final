@@ -37,6 +37,5 @@ The memtier client in host node writes back the p99 latency every second. The sc
 **when can scheduler shed a core?**
 1. Only when there's more than 1/4 of the test set allocated to memcached AND
 2. p99 latency is below 60% of the SLO AND
-3. if p99 latency >= 50% of SLO, must have at least 1/2 of the test set allocated to memcached
 
 ### background OS jobs (kworker, ksoftirqd, etc.)

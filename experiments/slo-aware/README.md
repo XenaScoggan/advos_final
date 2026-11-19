@@ -57,7 +57,10 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 - oversubscription: 
    - increase requests per second until break SLO
 - policy: grid search policy knobs?
+    - re-org scheduler code into policies (each in a file)
     - make knobs as variables in yaml
+    - or as enabled/disabled sub-policy: floor, 1core/10% SLO, 50%SLO min cores, background job batching 
+    - suite: add yaml w/ specific yamls in config (no gen fresh yamls)
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
