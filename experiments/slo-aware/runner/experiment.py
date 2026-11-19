@@ -156,11 +156,17 @@ class Experiment:
             self._write_sysfs(path / "rps_cpus", text)
         print(f"📡 RPS {text.strip()} on {iface} ({len(queues)} queue)")
 
+    def _msi_irqs(self, iface):
+        """MSI numbers live on the PCI device, above the virtio device sysfs links to."""
+        node = Path(f"/sys/class/net/{iface}").resolve()
+        for parent in node.parents:
+            found = parent / "msi_irqs"
+            if found.is_dir():
+                return found
+        raise SystemExit(f"no MSI IRQs for {iface}")
+
     def _pin_queue_irqs(self, iface, cpus):
-        device = Path(f"/sys/class/net/{iface}/device/msi_irqs")
-        if not device.is_dir():
-            raise SystemExit(f"no MSI IRQs for {iface}")
-        wanted = {int(path.name) for path in device.iterdir()}
+        wanted = {int(path.name) for path in self._msi_irqs(iface).iterdir()}
         by_index = {}
         for line in Path("/proc/interrupts").read_text().splitlines():
             parts = line.split()

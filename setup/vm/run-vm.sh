@@ -20,6 +20,9 @@ sudo ip link set "$TAP" master "$BR"
 sudo ip addr replace 192.168.100.1/24 dev "$BR"
 sudo ip link set "$TAP" up
 sudo ip link set "$BR" up
+# Without this, QEMU cannot open /dev/vhost-net and copies every packet itself.
+sudo modprobe vhost_net
+sudo chmod a+rw /dev/vhost-net
 
 qemu-system-x86_64 \
     -accel kvm \
