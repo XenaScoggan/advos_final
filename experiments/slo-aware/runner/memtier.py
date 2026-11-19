@@ -138,16 +138,20 @@ class Memtier:
                         f"{step['requested_start']}->{step['requested']} req/s "
                         f"(offered {step['offered_start']}->{step['offered_end']})"
                     )
+                    if step.get("hold_seconds"):
+                        label += f", hold {step['hold_seconds']}s"
                 else:
                     label = f"{step['requested']} req/s"
                 print(
                     f"memtier step {number}/{len(steps)}: {label} "
                     f"for {step['seconds']}s ({step['processes']} processes)"
                 )
+                hold = f" hold_seconds={step['hold_seconds']}" if step.get("hold_seconds") else ""
                 log.write(
                     f"# step seconds={step['seconds']} processes={step['processes']} "
                     f"threads={step['threads']} clients={step['clients']} "
-                    f"rate-limiting={step['rate_limiting']} requested={step['requested']}\n"
+                    f"rate-limiting={step['rate_limiting']} requested={step['requested']}"
+                    f"{hold}\n"
                 )
                 log.flush()
                 if step["processes"] == 0:

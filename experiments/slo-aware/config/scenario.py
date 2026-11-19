@@ -59,18 +59,25 @@ def expand(scenario, threads, clients):
     A constant rate is one fixed --rate-limiting. A rising rate is also one
     invocation: memtier cannot change --rate-limiting mid-run, but it can add
     clients on a staircase, and each new client carries the same per-connection
-    cap, so the aggregate rate climbs the line. A falling rate is a few fixed
-    holds along the line, because memtier cannot remove clients. A rate of zero
-    offers no load.
+    cap, so the aggregate rate climbs the line. A constant segment at that
+    rising end rate stays in the same invocation. The clients finish climbing
+    when the rise ends, and the remaining test time holds that client count, so
+    memtier does not exit and drain between the slope and the hold. A falling
+    rate is a few fixed holds along the line, because memtier cannot remove
+    clients. A rate of zero offers no load.
     """
     if threads < 1 or clients < 1:
         raise SystemExit("memtier threads and clients must be positive")
     max_ops = scenario["max_ops_per_memtier"]
+    segments = scenario["memtier_rate"]
     steps = []
-    for segment in scenario["memtier_rate"]:
+    index = 0
+    while index < len(segments):
+        segment = segments[index]
         seconds = segment["duration_ms"] // 1000
-        start = int(round(segment["start_rate"]))
-        end = int(round(segment["end_rate"]))
+        start = round(segment["start_rate"])
+        end = round(segment["end_rate"])
+        index += 1
         if start <= 0 and end <= 0:
             _hold(steps, _idle(seconds))
             continue
@@ -81,8 +88,19 @@ def expand(scenario, threads, clients):
             for step in _falling(start, end, seconds, threads, clients, max_ops):
                 _hold(steps, step)
             continue
-        _hold(steps, _rising(start, end, seconds, threads, clients, max_ops))
+        hold = 0
+        while index < len(segments) and _same_rate(segments[index], end):
+            hold += segments[index]["duration_ms"] // 1000
+            index += 1
+        _hold(steps, _rising(start, end, seconds, threads, clients, max_ops, hold))
     return steps
+
+
+def _same_rate(segment, rate):
+    """True when a segment is a flat rate equal to `rate`."""
+    start = round(segment["start_rate"])
+    end = round(segment["end_rate"])
+    return start == end == rate
 
 
 def _hold(steps, step):
@@ -134,17 +152,19 @@ def _falling(start, end, seconds, threads, clients, max_ops):
             rate = end
         else:
             mid = done + span / 2
-            rate = int(round(start + (end - start) * mid / seconds))
+            rate = round(start + (end - start) * mid / seconds)
         pieces.append(_fixed(max(rate, 1), span, threads, clients, max_ops))
         done += span
     return pieces
 
 
-def _rising(start, end, seconds, threads, clients, max_ops):
+def _rising(start, end, seconds, threads, clients, max_ops, hold_seconds=0):
     """Client staircase whose aggregate rate follows start -> end.
 
-    Clients are added once a second. The last addition lands on the final
-    second, which is as fine as memtier's integer --step-duration allows.
+    Clients are added once a second across `seconds`. The last addition lands
+    on the final second of the rise, which is as fine as memtier's integer
+    --step-duration allows. `hold_seconds` is extra test time at that client
+    count, in the same processes.
     """
     processes = max(1, math.ceil(end / max_ops))
     start_each = math.ceil(start / processes) if start > 0 else 0
@@ -158,11 +178,11 @@ def _rising(start, end, seconds, threads, clients, max_ops):
         clients_start = max(1, round(start_each / (threads * limit)))
     clients_end = max(clients_start + 1, round(end_each / (threads * limit)))
     if clients_end <= clients_start:
-        return _fixed(end, seconds, threads, clients, max_ops)
+        return _fixed(end, seconds + hold_seconds, threads, clients, max_ops)
     step = max(1, round((clients_end - clients_start) / increments))
     clients_end = clients_start + increments * step
-    return {
-        "seconds": seconds,
+    built = {
+        "seconds": seconds + hold_seconds,
         "requested": end,
         "requested_start": start,
         "offered_start": processes * threads * clients_start * limit,
@@ -175,6 +195,9 @@ def _rising(start, end, seconds, threads, clients, max_ops):
         "step_duration": 1,
         "rate_limiting": limit,
     }
+    if hold_seconds:
+        built["hold_seconds"] = hold_seconds
+    return built
 
 
 def layout(rate, threads, clients, max_ops):
