@@ -1,5 +1,5 @@
 experiments:
-  cores: 4
+  cores: 8
   slo-us: 1000
 
 schedulers:
