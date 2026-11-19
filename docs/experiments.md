@@ -47,4 +47,4 @@ dyn-1, 8 cores, suite `2026-11-19-13h37`. Same columns.
 | matrixprod | 0.15 | 211 | 0.00 | 1.15 |
 | prime | 0.05 | 0.10 | 0.49 | 2.76 |
 
-PageRank is memory-bound because 72% of L1 misses are also L2 misses.
+PageRank is memory-bound because 72% of L1 misses are also L2 misses and it has frequent L2 misses: 151 L2 misses per 1,000 instructions (1 in every 7 instructions).
