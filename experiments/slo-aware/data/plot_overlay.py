@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from data.plot_cpus import align_to_end, constant_series, parse_cpus
+from data.plot_cpus import align_to_memtier, constant_series, parse_cpus
 from data.plot_memcached import parse_latency
 from data.plot_memtier import parse_throughput
 
@@ -52,7 +52,11 @@ def cpu_series(sched, directory, end, memcached_cores=None):
     """CPUs on the memtier clock. None unless the scheduler pins memcached."""
     directory = Path(directory)
     if sched == "dyn-1":
-        return align_to_end(*parse_cpus(directory / "scx_dyn-1.txt"), end)
+        seconds, counts, p99s = parse_cpus(directory / "scx_dyn-1.txt")
+        latency_seconds, latency = parse_latency(directory / "memtier.txt")
+        return align_to_memtier(
+            seconds, counts, p99s, latency_seconds, latency["p99"], end
+        )
     if sched == "linux-static":
         if not isinstance(memcached_cores, int) or isinstance(memcached_cores, bool):
             raise SystemExit("linux-static overlay needs memcached-cores")
