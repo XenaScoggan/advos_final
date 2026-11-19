@@ -59,9 +59,10 @@ def expand(scenario, threads, clients):
     A constant rate is one fixed --rate-limiting. A rising rate is also one
     invocation: memtier cannot change --rate-limiting mid-run, but it can add
     clients on a staircase, and each new client carries the same per-connection
-    cap, so the aggregate rate climbs the line. Connections per thread stay at
-    or below the configured client count; the cap is sized so that count
-    reaches the end rate. A constant segment at that rising end rate stays in
+    cap, so the aggregate rate climbs the line. A rise adds one connection per
+    second, the finest step memtier can make, and the per-connection cap is
+    sized so that final count reaches the end rate. A constant segment at that
+    rising end rate stays in
     the same invocation. The clients finish climbing when the rise ends, and
     the remaining test time holds that client count, so memtier does not exit
     and drain between the slope and the hold. A falling rate is a few fixed
@@ -160,31 +161,21 @@ def _falling(start, end, seconds, threads, clients, max_ops):
     return pieces
 
 
-def _rising(start, end, seconds, threads, clients, max_ops, hold_seconds=0):
+def _rising(start, end, seconds, threads, _clients, max_ops, hold_seconds=0):
     """Client staircase whose aggregate rate follows start -> end.
 
-    Connections per thread stop at the configured `clients`. The per-connection
-    cap is large enough that this count reaches `end`, and clients are added
-    across the rise instead of once a second. One thread reading dozens of
-    sockets counts that wait in p99. `hold_seconds` is extra test time at that
-    client count, in the same processes.
+    One new connection per second. That is memtier's smallest staircase step.
+    The per-connection cap is what makes the last second reach `end`. Capping
+    the fan-out at the configured client count makes each of those seconds a
+    much larger jump. `hold_seconds` is extra test time at the final client
+    count, in the same processes.
     """
     processes = max(1, math.ceil(end / max_ops))
     end_each = math.ceil(end / processes)
-    clients_end = max(1, clients)
+    clients_start = 1
+    # The last addition lands on the final second of the rise.
+    clients_end = clients_start + max(1, seconds - 1)
     limit = max(1, math.ceil(end_each / (threads * clients_end)))
-    start_each = math.ceil(start / processes) if start > 0 else 0
-    if start_each <= 0:
-        clients_start = 1
-    else:
-        clients_start = max(1, math.ceil(start_each / (threads * limit)))
-        clients_start = min(clients_start, clients_end)
-    if clients_end <= clients_start:
-        return _fixed(end, seconds + hold_seconds, threads, clients, max_ops)
-    adds = clients_end - clients_start
-    # Memtier adds clients at k * step_duration while that product is still
-    # inside the rise, so this duration produces `adds` steps.
-    step_duration = max(1, (seconds - 1) // adds)
     built = {
         "seconds": seconds + hold_seconds,
         "requested": end,
@@ -196,7 +187,7 @@ def _rising(start, end, seconds, threads, clients, max_ops, hold_seconds=0):
         "clients": clients_end,
         "clients_start": clients_start,
         "clients_step": 1,
-        "step_duration": step_duration,
+        "step_duration": 1,
         "rate_limiting": limit,
     }
     if hold_seconds:
