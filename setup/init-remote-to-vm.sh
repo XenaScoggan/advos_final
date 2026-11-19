@@ -29,4 +29,4 @@ sshpass -e scp "${ssh_opts[@]}" "$(dirname "$0")/init-remote.sh" "$USERNAME@loca
 queues="$(dirname "$0")/vm/99-queues.yaml"
 sshpass -e scp "${ssh_opts[@]}" "$queues" "$USERNAME@localhost:/tmp/99-queues.yaml"
 printf '%s\n' "$PASSWORD" | sshpass -e ssh -o StrictHostKeyChecking=accept-new -p 2222 "$USERNAME@localhost" \
-	"sudo -S bash -c 'cp /tmp/99-queues.yaml /etc/netplan/99-queues.yaml && netplan apply'"
+	"sudo -S bash -c 'cp /tmp/99-queues.yaml /etc/netplan/99-queues.yaml && chmod 600 /etc/netplan/99-queues.yaml && netplan apply'"
