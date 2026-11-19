@@ -52,9 +52,7 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 
 
 ### TODO:
-- make it overcommitted: CPU b/w of both jobs > available CPUs
 - other tools? e.g. bpftrace (optional since high overhead)
-- make runner align end of scheduler after everything
 
 - oversubscription: 
    - increase requests per second until break SLO

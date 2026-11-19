@@ -6,6 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from data.plot_memcached_p99 import plot as plot_memcached_p99
+from data.plot_p99_overlay import plot as plot_p99_overlay
 from data.plot_sideloads import plot as plot_sideloads
 
 
@@ -17,6 +18,7 @@ def main():
     if not results.is_dir():
         raise SystemExit(f"no such results folder {results}")
     print(plot_memcached_p99(results))
+    print(plot_p99_overlay(results))
     for dest in plot_sideloads(results):
         print(dest)
 
