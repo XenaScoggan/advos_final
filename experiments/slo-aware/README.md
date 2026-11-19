@@ -54,8 +54,6 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 ### TODO:
 - other tools? e.g. bpftrace (optional since high overhead)
 
-- oversubscription: 
-   - increase requests per second until break SLO
 - policy: grid search policy knobs?
     - re-org scheduler code into policies (each in a file)
     - make knobs as variables in yaml
