@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <bpf/bpf.h>
@@ -32,8 +33,10 @@ static const char help_fmt[] =
     "\n"
     "Usage: %s [-nv] [-c N] [-f FILE] [-s FILE]\n"
     "\n"
-    "  -c N          Test set size. Memcached starts at N/4, never drops below\n"
-    "                it, returns to at least N/2 when p99 is at least half the\n"
+    "  -c N          Test set size. Memcached starts at N/4, never drops "
+    "below\n"
+    "                it, returns to at least N/2 when p99 is at least half "
+    "the\n"
     "                SLO, and may grow to N\n"
     "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
     "count\n"
@@ -50,15 +53,16 @@ static const char *side_path;
 static __u32 feedback_seq;
 static __u32 feedback_p99_us;
 static __u32 feedback_slo_us;
-/* One-second p99 samples, oldest first. A rise across this window adds a core.
- */
-static __u32 p99_window[3];
+/* The previous one-second p99. A rise since that sample adds cores. */
+static __u32 p99_window[1];
 static __u32 p99_window_len;
 static __u32 slo_limit;
 static __u32 slo_cap;
 static __u32 slo_floor;
 /* p99 at or above half the SLO jumps the limit up to here. */
 static __u32 slo_half;
+/* Monotonic ms of the last core change that starts the shed cooldown. */
+static __u64 last_shed_ms;
 static volatile int exit_requested;
 
 static __u32 count_online(void) {
@@ -162,9 +166,17 @@ static void publish_side(void) {
   rename(temporary, side_path);
 }
 
+static __u64 mono_ms(void) {
+  struct timespec now;
+
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return (__u64)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
 /* Called every 100 ms. A new memtier line refreshes p99 and can add several
  * cores for a fast rise. Until the next line, the same p99 keeps stepping one
- * core per call. */
+ * core per call. Giving a core to the side load waits out the cooldown, and
+ * taking a core back restarts that wait. */
 static void read_feedback(struct scx_dyn1 *skel) {
   FILE *file;
   __u32 seq, p99_us, slo_us, ago, step, add, previous;
@@ -189,21 +201,16 @@ static void read_feedback(struct scx_dyn1 *skel) {
     feedback_p99_us = p99_us;
     feedback_slo_us = slo_us;
 
-    /* Each 10% of the SLO in the 3-second rise is one more Memcached core. */
-    ago = p99_window_len == 3 ? p99_window[0] : 0;
+    /* Each 10% of the SLO in the rise since the previous second is one more core. */
+    ago = p99_window_len == 1 ? p99_window[0] : 0;
     if (ago != 0 && p99_us > ago) {
       step = slo_us / 10;
       if (step == 0)
         step = 1;
       add = (p99_us - ago) / step;
     }
-    if (p99_window_len < 3) {
-      p99_window[p99_window_len++] = p99_us;
-    } else {
-      p99_window[0] = p99_window[1];
-      p99_window[1] = p99_window[2];
-      p99_window[2] = p99_us;
-    }
+    p99_window[0] = p99_us;
+    p99_window_len = 1;
   }
 
   if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
@@ -224,9 +231,17 @@ static void read_feedback(struct scx_dyn1 *skel) {
     /* At or above half the SLO, do not shed through the half-core line. */
     __u32 low = feedback_p99_us >= feedback_slo_us / 2 ? slo_half : slo_floor;
 
-    if (slo_limit > low)
-      slo_limit--;
+    if (slo_limit > low) {
+      __u64 now = mono_ms();
+
+      if (last_shed_ms == 0 || now - last_shed_ms >= 3000) {
+        slo_limit--;
+        last_shed_ms = now;
+      }
+    }
   }
+  if (slo_limit > previous)
+    last_shed_ms = mono_ms();
   if (previous != slo_limit)
     publish_side();
   write_limit(skel);

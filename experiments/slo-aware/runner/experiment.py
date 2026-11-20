@@ -1,5 +1,4 @@
 import json
-import subprocess
 from datetime import datetime
 from pathlib import Path
 
@@ -24,19 +23,9 @@ from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
 from runner.sched_load import SchedLoad
 from runner.stress_ng import StressNg
+from runner.vm import disable_smt, online_cpus, setup_receive
 
 HERE = Path(__file__).resolve().parents[1]
-
-
-def online_cpus():
-    cpus = []
-    for part in Path("/sys/devices/system/cpu/online").read_text().strip().split(","):
-        if "-" in part:
-            start, end = part.split("-", 1)
-            cpus.extend(range(int(start), int(end) + 1))
-        elif part:
-            cpus.append(int(part))
-    return cpus
 
 
 class Experiment:
@@ -99,20 +88,14 @@ class Experiment:
         side = ",".join(str(cpu) for cpu in test[memcached_cores:])
         return memcached, side
 
-    def _disable_smt(self):
-        subprocess.run(
-            ["sudo", "tee", "/sys/devices/system/cpu/smt/control"],
-            input=b"off\n",
-            stdout=subprocess.DEVNULL,
-            check=True,
-        )
-
     def run(self, out=None):
-        self._disable_smt()
+        disable_smt()
         cpus = online_cpus()
         self._validate_cores(len(cpus))
         test = cpus[: self.cores]
         monitor = cpus[self.cores :]
+        memcached_cpus, side_cpus = self._partition(test)
+        setup_receive(test, [int(cpu) for cpu in memcached_cpus.split(",")])
         test_cpus = ",".join(str(cpu) for cpu in test)
         mon_cpus = ",".join(str(cpu) for cpu in monitor)
 
@@ -127,7 +110,6 @@ class Experiment:
         feedback = out / "slo-feedback"
         side = out / "side-cores" if self.sched == "dyn-1" else None
         self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores, side)
-        memcached_cpus, side_cpus = self._partition(test)
         side_on = self.config.gapbs_enabled or self.config.stress_enabled
         if self.sched == "linux-static":
             groups = [("advos-memcached", memcached_cpus)]
@@ -181,6 +163,7 @@ class Experiment:
                 self.config.stress_workload,
                 side_workers,
                 side_file,
+                on_spawn=lambda pids: self.cpusets.add(side_group, pids),
             )
             self.cpusets.add(side_group, self.stress.pids())
         self.cpusets.seal()
@@ -248,7 +231,11 @@ class Experiment:
         cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
         if self.sched == "dyn-1":
             plot_cpus(
-                out / "scx_dyn-1.txt", out / "memcached-cpus.png", self.config.label
+                out / "scx_dyn-1.txt",
+                out / "memcached-cpus.png",
+                self.config.label,
+                seconds=cpu[0],
+                counts=cpu[1],
             )
         elif self.sched == "linux-static":
             plot_cpus(

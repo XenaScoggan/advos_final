@@ -17,7 +17,8 @@ memcached:
 
 # anything from `~/code/memtier_benchmark/memtier_benchmark  --help` can go here
 memtier_benchmark:
-  server: 127.0.0.1
+  # Host reaches memcached through the 4-queue tap, not the 1-queue user NIC.
+  server: 192.168.100.2
   port: 11211
   protocol: memcache_text
   threads: 2

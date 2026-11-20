@@ -11,7 +11,7 @@ extern "C" {
     struct seam_loader_state {
         unsigned limit, cap, floor, half;
         unsigned feedback_seq, feedback_p99_us, feedback_slo_us;
-        unsigned window[3], window_len;
+        unsigned window[1], window_len;
     };
 
     /* back to a freshly started process: loader globals, fake maps and counters */

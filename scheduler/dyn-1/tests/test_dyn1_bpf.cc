@@ -290,6 +290,30 @@ TEST_F(Dyn1Bpf, AGapbsThreadOnAMemcachedCoreIsSentBackToTheSharedSideQueue) {
   EXPECT_TRUE(local(1).empty()) << "it must not stay on memcached's core";
 }
 
+TEST_F(Dyn1Bpf, AnIdleSideCoreIsKickedToPullTheSharedSideQueue) {
+  task_struct *pr = task("pr", 1);
+  bseam_runnable(pr);
+  bseam_set_idle(cpus({0, 2, 5}));                 // 0 is memcached; 2 and 5 are side
+  unsigned before[8];
+  for (unsigned c = 0; c < 8; c++) before[c] = bseam_kicks(c);
+  bseam_enqueue(pr, 0);
+  EXPECT_EQ(bseam_kicks(2) - before[2], 1u) << "lowest idle side core";
+  EXPECT_EQ(bseam_kicks(5), before[5]);
+  EXPECT_EQ(bseam_kicks(0), before[0]) << "an idle memcached core is not woken for GAPBS";
+  EXPECT_EQ(bseam_idle() & (1ULL << 2), 0u) << "claimed, so the next task wakes another core";
+}
+
+TEST_F(Dyn1Bpf, AGapbsThreadThatKeepsItsCoreDoesNotWakeAnother) {
+  task_struct *pr = task("pr", 5);
+  bseam_runnable(pr);
+  bseam_set_idle(cpus({2, 3}));
+  unsigned before[8];
+  for (unsigned c = 0; c < 8; c++) before[c] = bseam_kicks(c);
+  bseam_enqueue(pr, 0);
+  EXPECT_EQ(inserts().back().dsq, SEAM_DSQ_LOCAL);
+  for (unsigned c = 0; c < 8; c++) EXPECT_EQ(bseam_kicks(c), before[c]) << "cpu " << c;
+}
+
 TEST_F(Dyn1Bpf, APinnedTaskOnAMemcachedCoreRunsOnItsNextSlice) {
   task_struct *kw = task("kworker/1:0", 1, cpus({1}));
   bseam_runnable(kw);

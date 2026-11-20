@@ -11,24 +11,24 @@
         {
             "phase": "rising",
             "start_rate": 2000,
-            "end_rate": 20000,
+            "end_rate": 40000,
             "duration_ms": 10000
         },
         {
             "phase": "constant",
-            "start_rate": 20000,
-            "end_rate": 20000,
+            "start_rate": 40000,
+            "end_rate": 40000,
             "duration_ms": 6000
         },
         {
             "phase": "burst",
-            "start_rate": 20000,
+            "start_rate": 40000,
             "end_rate": 100000,
             "duration_ms": 5000
         },
         {
             "phase": "sudden drop",
-            "start_rate": 4000,
+            "start_rate": 20000,
             "end_rate": 4000,
             "duration_ms": 5000
         },

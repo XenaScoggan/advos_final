@@ -34,7 +34,7 @@ qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
 6. login to the VM with the username and password you typed in during the Ubuntu setup process
 7. on the REMOTE machine (outside the VM), run:
 ```bash
-./setup/init-remote-to-vm.sh <VM username>
+./setup/init-remote-to-vm.sh <VM username> <VM password>
 ```
 8. you can also open a new ssh into using `ssh -p 2222 <username>@localhost`
 9. for IDE users, you can put this on your local machine's `~/.ssh/config` to ssh into the remote node and the VM inside the remote node from your local machine:

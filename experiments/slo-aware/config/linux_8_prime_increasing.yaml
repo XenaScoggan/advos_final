@@ -1,0 +1,6 @@
+extends: linux_8_prime.yaml
+
+experiment:
+  name: EEVDF scheduler with 8 cores (prime sideload)
+  cores: 8
+  scenario: increasing

@@ -57,42 +57,39 @@ TEST_F(Dyn1Controller, JustBelowHalfTheSloTheJumpDoesNotHappen) {
   EXPECT_EQ(limit(), 2u);
 }
 
-// ---------------------------------------------------------------------- rule 3: the rise over 3 seconds
-TEST_F(Dyn1Controller, EveryTenPercentOfSloRiseInThreeSecondsAddsOneCore) {
-  feed(1, 100); tick();
-  feed(2, 100); tick();
-  feed(3, 100); tick();                                 // window is now [100, 100, 100]
+// ---------------------------------------------------------------------- rule 3: the rise over 1 second
+TEST_F(Dyn1Controller, EveryTenPercentOfSloRiseInOneSecondAddsOneCore) {
+  feed(1, 100); tick();                                 // no earlier sample yet
   ASSERT_EQ(limit(), 2u);
-  feed(4, 300);                                         // rose by 200 = 20 % of the SLO -> +2
+  feed(2, 300);                                         // rose by 200 = 20 % of the SLO -> +2
   tick();
   EXPECT_EQ(limit(), 4u);
-  auto s = state();
-  EXPECT_EQ(Limits(s.window, s.window + 3), (Limits{100, 100, 300})) << "the window slides";
+  EXPECT_EQ(state().window[0], 300u);
 }
 
 TEST_F(Dyn1Controller, ARiseSmallerThanTenPercentAddsNothing) {
-  feed(1, 100); tick(); feed(2, 100); tick(); feed(3, 100); tick();
-  feed(4, 199);                                         // +99 us: integer division gives 0 cores
+  feed(1, 100); tick();
+  feed(2, 199);                                         // +99 us: integer division gives 0 cores
   tick();
   EXPECT_EQ(limit(), 2u);
 }
 
-TEST_F(Dyn1Controller, TheRiseIsMeasuredAgainstTheSampleThreeSamplesAgo) {
+TEST_F(Dyn1Controller, TheRiseIsMeasuredAgainstThePreviousSecond) {
   seam_reset();
   seam_set_online_file(online_.c_str());
   start(16);                                            // floor 4, half 8, cap 16
-  feed(1, 100); tick(); feed(2, 200); tick(); feed(3, 300); tick();
-  ASSERT_EQ(limit(), 4u);
-  feed(4, 600);                                         // vs 100 (3 samples ago): +500 -> 5 cores. vs 300 it would be 3.
+  feed(1, 100); tick();
+  feed(2, 300); tick();                                 // vs 100: +200 -> +2, still under half
+  ASSERT_EQ(limit(), 6u);
+  feed(3, 600);                                         // vs 300: +300 -> 3 cores. vs 100 it would be 5.
   tick();
-  EXPECT_EQ(limit(), 13u) << "p99 >= 50 % lifts to half (8), then + 5";
+  EXPECT_EQ(limit(), 11u) << "p99 >= 50 % lifts to half (8), then + 3";
 }
 
-TEST_F(Dyn1Controller, TheRiseNeedsThreeEarlierSamples) {
-  feed(1, 100); tick();
-  feed(2, 900);                                         // would be a +80 % rise, but there is no sample 3 s ago yet
+TEST_F(Dyn1Controller, TheFirstSampleHasNothingToCompare) {
+  feed(1, 900);                                         // 90 % of the SLO, but no previous second
   tick();
-  EXPECT_EQ(limit(), 5u) << "half (4) + the single core for p99 >= 80 %, not +8";
+  EXPECT_EQ(limit(), 5u) << "half (4) + the single core for p99 >= 80 %, not +9";
 }
 
 TEST_F(Dyn1Controller, ARepeatedSampleIsNotPushedIntoTheWindowAgain) {
@@ -114,8 +111,8 @@ TEST_F(Dyn1Controller, JustBelowEightyPercentDoesNotGrow) {
 }
 
 TEST_F(Dyn1Controller, ALargeRiseNeverExceedsTheTestSet) {
-  feed(1, 100); tick(); feed(2, 100); tick(); feed(3, 100); tick();
-  feed(4, 5 * kSlo);                                    // +49 cores worth of rise
+  feed(1, 100); tick();
+  feed(2, 5 * kSlo);                                    // +49 cores worth of rise
   tick();
   EXPECT_EQ(limit(), 8u);
   EXPECT_EQ(seam_limit_map(), 8u);
@@ -147,8 +144,8 @@ TEST_F(Dyn1Controller, BetweenSixtyAndEightyPercentItHolds) {
 // The loop keeps evaluating the same sample, so a core granted for a rise is shed again at one core
 // per 100 ms tick while p99 stays under 60 % (README: shed "only when p99 is below 60 % of the SLO").
 TEST_F(Dyn1Controller, ACoreGrantedForARiseIsShedAgainWhileP99StaysUnderSixtyPercent) {
-  feed(1, 100); tick(); feed(2, 100); tick(); feed(3, 100); tick();
-  feed(4, 300); tick();
+  feed(1, 100); tick();
+  feed(2, 300); tick();
   ASSERT_EQ(limit(), 4u);
   EXPECT_EQ(ticks(3), (Limits{3, 2, 2}));
 }

@@ -145,6 +145,35 @@ static __always_inline u64 dsq_of(u32 class) {
   return DSQ_OTHER;
 }
 
+/* An idle side core never calls dispatch, so a task on the shared side queue
+ * would sit there. Wake the lowest idle side core; it pulls that queue. */
+static __noinline void kick_idle_side(void) {
+  const struct cpumask *idle;
+  u32 cpu, nr = scx_bpf_nr_cpu_ids();
+
+  if (nr > MAX_CPUS)
+    nr = MAX_CPUS;
+  idle = scx_bpf_get_idle_cpumask();
+  bpf_for(cpu, 0, MAX_CPUS) {
+    u32 key = cpu, *slot;
+
+    if (cpu >= nr)
+      break;
+    if (!bpf_cpumask_test_cpu(cpu, idle))
+      continue;
+    slot = bpf_map_lookup_elem(&cpu_class, &key);
+    if (!slot || *slot != CLASS_SIDE)
+      continue;
+    /* Claim it so the next queued task wakes a different idle core. */
+    if (!scx_bpf_test_and_clear_cpu_idle(cpu))
+      continue;
+    // kick makes core run 1 dispatch cycle
+    scx_bpf_kick_cpu(cpu, SCX_KICK_IDLE);
+    break;
+  }
+  scx_bpf_put_cpumask(idle);
+}
+
 static __always_inline bool cpu_is_class(s32 cpu, u32 class) {
   u32 key, *slot;
 
@@ -392,6 +421,8 @@ void BPF_STRUCT_OPS(dyn_enqueue, struct task_struct *p, u64 enq_flags) {
 
   stat_inc(class);
   scx_bpf_dsq_insert(p, dsq_of(class), DYN_SLICE_NS, enq_flags);
+  if (class == CLASS_SIDE)
+    kick_idle_side();
 }
 
 // Runs when a CPU has finished its current task and its local queue is empty,
