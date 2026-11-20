@@ -47,7 +47,7 @@ $(VMLINUX_H):
 $(VMLINUX_LOCAL): $(VMLINUX_H) patch_vmlinux.py | kernel-headers $(OUT)
 	python3 patch_vmlinux.py $(VMLINUX_H) $@
 
-$(BPF_OBJ): scx_dyn1.bpf.c $(VMLINUX_LOCAL) | $(OUT)
+$(BPF_OBJ): scx_dyn1.bpf.c batching.h $(VMLINUX_LOCAL) | $(OUT)
 	$(CLANG) $(BPF_CFLAGS) -c $< -o $@
 
 $(SKEL): $(BPF_OBJ) | kernel-headers
