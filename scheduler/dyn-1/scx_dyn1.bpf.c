@@ -2,7 +2,7 @@
 /*
  * Two-class scheduler. Memcached and the GAPBS side load never share a core
  * while the other class has a task that can run there. Cores move as a whole:
- * the first N online CPUs are memcached's. Userspace starts N at a quarter of
+ * the first N online CPUs are memcached's (placement.h). Userspace starts N at a quarter of
  * the test set. p99 under 60% of the SLO sheds one core, down to that quarter.
  * p99 at or above half the SLO jumps N to at least half and holds it there.
  * p99 at or above 80%, or a fast rise, adds cores up to the whole set.
@@ -13,91 +13,13 @@
  * transition so an exec from sudo/taskset/stdbuf, or a pthread rename from
  * memcached to mc-worker, is noticed. There is no cgroup or pid list.
  */
-#include <scx/common.bpf.h>
+#include "shared.h"
+#include "batching.h"
+#include "placement.h"
 
 char _license[] SEC("license") = "GPL";
 
-#define MAX_CPUS 64
-#define DYN_SLICE_NS 1000000ULL
-
-enum {
-  CLASS_OTHER = 0,
-  CLASS_SLO = 1,
-  CLASS_SIDE = 2,
-  CLASS_NR = 3,
-};
-
-enum {
-  DSQ_OTHER = 0,
-  DSQ_SLO = 1,
-  DSQ_SIDE = 2,
-};
-
-enum {
-  STAT_OTHER = 0,
-  STAT_SLO = 1,
-  STAT_SIDE = 2,
-  STAT_LOCAL = 3,
-  STAT_NR = 4,
-};
-
-struct task_ctx {
-  u32 class;
-  bool counted;
-};
-
-struct {
-  __uint(type, BPF_MAP_TYPE_TASK_STORAGE);
-  __uint(map_flags, BPF_F_NO_PREALLOC);
-  __type(key, int);
-  __type(value, struct task_ctx);
-} task_ctx_stor SEC(".maps");
-
-struct {
-  __uint(type, BPF_MAP_TYPE_ARRAY);
-  __type(key, u32);
-  __type(value, u32);
-  __uint(max_entries, CLASS_NR);
-} runnable SEC(".maps");
-
-struct {
-  __uint(type, BPF_MAP_TYPE_ARRAY);
-  __type(key, u32);
-  __type(value, u32);
-  __uint(max_entries, MAX_CPUS);
-} cpu_class SEC(".maps");
-
-struct {
-  __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
-  __type(key, u32);
-  __type(value, u64);
-  __uint(max_entries, STAT_NR);
-} stats SEC(".maps");
-
-/* Absolute online-CPU count for memcached. Zero means every online CPU. */
-struct {
-  __uint(type, BPF_MAP_TYPE_ARRAY);
-  __type(key, u32);
-  __type(value, u32);
-  __uint(max_entries, 1);
-} slo_limit SEC(".maps");
-
-/* Quarter of the -c test set. Userspace writes it once, before attach. */
-struct {
-  __uint(type, BPF_MAP_TYPE_ARRAY);
-  __type(key, u32);
-  __type(value, u32);
-  __uint(max_entries, 1);
-} slo_floor SEC(".maps");
-
 UEI_DEFINE(uei);
-
-static __always_inline void stat_inc(u32 idx) {
-  u64 *value = bpf_map_lookup_elem(&stats, &idx);
-
-  if (value)
-    *value += 1;
-}
 
 static __always_inline struct task_ctx *task_ctx(struct task_struct *p) {
   return bpf_task_storage_get(&task_ctx_stor, p, 0, 0);
@@ -162,97 +84,11 @@ static __noinline void kick_idle_side(void) {
   scx_bpf_put_cpumask(idle);
 }
 
-static __always_inline bool cpu_is_class(s32 cpu, u32 class) {
-  u32 key, *slot;
-
-  if (cpu < 0 || cpu >= MAX_CPUS)
-    return false;
-  key = (u32)cpu;
-  slot = bpf_map_lookup_elem(&cpu_class, &key);
-  return slot && *slot == class;
-}
-
-#include "batching.h"
-
 static __always_inline void gauge_add(u32 class, int delta) {
   u32 *value = bpf_map_lookup_elem(&runnable, &class);
 
   if (value) // if not NULL (not failed to lookup)
     __sync_fetch_and_add(value, delta);
-}
-
-// labels one CPU as either memcached's (CLASS_SLO) or sideload's (CLASS_SIDE)
-static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
-                                  u32 want, u32 *given) {
-  // given = how many online CPUs have already been given to memcached during
-  // this pass
-  u32 key = cpu, next, *slot;
-  // false if it's the offlined thread (SMT disabled)
-  bool on = bpf_cpumask_test_cpu(cpu, online);
-
-  slot = bpf_map_lookup_elem(&cpu_class, &key);
-  if (!slot) // failed to lookup
-    return;
-
-  if (on && *given < want) {
-    next = CLASS_SLO;
-    (*given)++;
-  } else {
-    next = CLASS_SIDE;
-  }
-  if (*slot == next)
-    return;
-
-  // updates cpu_class map
-  *slot = next;
-
-  // force that CPU to reschedule now
-  // W/o it, a task from class that just lost the core would keep running
-  // until its 1 ms slice ran out or it blocked.
-  // An idle CPU would stay idle until something woke it.
-  // With kick, current task is preempted and put back on its own class's queue.
-  if (on)
-    scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
-}
-
-/* The first `slo_limit` online CPUs are memcached's. SMT siblings are offline
- * and must not consume a slot. A limit of zero keeps every online CPU. */
-static __noinline void assign_cores(void) {
-  const struct cpumask *online;
-  // [0, nr)
-  u32 nr = scx_bpf_nr_cpu_ids();
-  u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit, *floor;
-
-  if (nr > MAX_CPUS)
-    nr = MAX_CPUS;
-  online = scx_bpf_get_online_cpumask();
-  bpf_for(cpu, 0, MAX_CPUS) {
-    if (cpu >= nr)
-      break;
-    // check if the cpu is online (in mask)
-    if (bpf_cpumask_test_cpu(cpu, online))
-      online_nr++;
-  }
-
-  // limit == 0 means every online CPU is memcached's
-  limit = bpf_map_lookup_elem(&slo_limit, &zero);
-
-  // how many online CPUs memcached should keep
-  want = (!limit || *limit == 0) ? online_nr : *limit;
-  floor = bpf_map_lookup_elem(&slo_floor, &zero);
-  if (floor && want < *floor)
-    want = *floor;
-  if (want > online_nr)
-    want = online_nr;
-
-  bpf_for(cpu, 0, MAX_CPUS) {
-    if (cpu >= nr)
-      break;
-    assign_cpu(cpu, online, want, &given);
-  }
-
-  // releases the online-CPU mask ptr
-  scx_bpf_put_cpumask(online);
 }
 
 static __always_inline void recount(struct task_struct *p,

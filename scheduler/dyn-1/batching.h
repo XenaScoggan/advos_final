@@ -5,42 +5,16 @@
  * until the batch is due, then yields once so dispatch can run the queued
  * jobs. On a memcached core a pinned task stays on the local queue and runs
  * on the next slice.
- *
- * Included from scx_dyn1.bpf.c after stat_inc() and cpu_is_class().
  */
 #ifndef DYN1_BATCHING_H
 #define DYN1_BATCHING_H
 
-#include <scx/common.bpf.h>
-
-/* scx_dyn1.bpf.c defines these before the include. They exist here so the
- * editor can parse this file on its own. */
-#ifndef MAX_CPUS
-#define MAX_CPUS 64
-#endif
-#ifndef DYN_SLICE_NS
-#define DYN_SLICE_NS 1000000ULL
-enum { CLASS_SIDE = 2, STAT_OTHER = 0, STAT_LOCAL = 3 };
-static __always_inline void stat_inc(u32 idx) { (void)idx; }
-static __always_inline bool cpu_is_class(s32 cpu, u32 class) {
-  (void)cpu;
-  (void)class;
-  return false;
-}
-#endif
+#include "shared.h"
 
 /* GAPBS keeps a side core for this long, then that core runs the kworkers
  * and ksoftirqd tasks that queued in the meantime. */
 #define KTHREAD_BATCH_NS 200000000ULL
 #define DSQ_KTHREAD_BASE 64
-
-/* Last time a side core stopped to run its pinned kernel threads. */
-struct {
-  __uint(type, BPF_MAP_TYPE_ARRAY);
-  __type(key, u32);
-  __type(value, u64);
-  __uint(max_entries, MAX_CPUS);
-} kthread_last SEC(".maps");
 
 static __always_inline u64 kthread_dsq(u32 cpu) {
   return DSQ_KTHREAD_BASE + cpu;
