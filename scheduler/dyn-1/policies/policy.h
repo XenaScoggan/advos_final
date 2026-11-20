@@ -6,9 +6,8 @@
  * call. Giving a core to the side load waits out the cooldown, and taking a
  * core back restarts that wait.
  *
- * Quarter of the test set is the floor. Half is the immediate step when p99
- * reaches half the SLO. A limit of zero means every online CPU, so a tiny
- * set stays at one.
+ * The floor is policies/floor.h. Half is the immediate step when p99 reaches
+ * half the SLO. A tiny set with no configured floor stays at one core.
  */
 #ifndef DYN1_POLICY_H
 #define DYN1_POLICY_H
@@ -23,7 +22,7 @@ static __u32 p99_window[1];
 static __u32 p99_window_len;
 static __u32 slo_limit;
 static __u32 slo_cap;
-static __u32 slo_floor;
+#include "floor.h"
 /* p99 at or above half the SLO jumps the limit up to here. */
 static __u32 slo_half;
 /* Monotonic ms of the last core change that starts the shed cooldown. */
@@ -31,13 +30,9 @@ static __u64 last_shed_ms;
 
 static __u64 mono_ms(void);
 
-static inline void policy_init(void) {
-  slo_floor = slo_cap / 4;
-  if (slo_floor < 1)
-    slo_floor = 1;
-  slo_half = slo_cap / 2;
-  if (slo_half < slo_floor)
-    slo_half = slo_floor;
+static inline void policy_init(bool floor_set, __u32 floor_cores) {
+  floor_init(floor_set, floor_cores, slo_cap);
+  slo_half = floor_at_least(slo_cap / 2);
   slo_limit = slo_floor;
 }
 
@@ -77,9 +72,10 @@ static inline void policy_on_feedback(__u32 seq, __u32 p99_us, __u32 slo_us) {
       slo_limit += add;
     }
   } else if (feedback_p99_us < feedback_slo_us - (feedback_slo_us * 2) / 5 &&
-             slo_limit > slo_floor) {
+             floor_above(slo_limit)) {
     /* At or above half the SLO, do not shed through the half-core line. */
-    __u32 low = feedback_p99_us >= feedback_slo_us / 2 ? slo_half : slo_floor;
+    __u32 low = floor_at_least(feedback_p99_us >= feedback_slo_us / 2 ? slo_half
+                                                                     : slo_floor);
 
     if (slo_limit > low) {
       __u64 now = mono_ms();

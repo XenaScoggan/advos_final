@@ -56,7 +56,7 @@ $(SKEL): $(BPF_OBJ) | kernel-headers
 	$(BPFTOOL) gen object $(OUT)/scx_dyn1.bpf.linked3.o $(OUT)/scx_dyn1.bpf.linked2.o
 	$(BPFTOOL) gen skeleton $(OUT)/scx_dyn1.bpf.linked3.o name scx_dyn1 > $@
 
-$(BIN): scx_dyn1.c policies/policy.h $(SKEL) | kernel-headers
+$(BIN): scx_dyn1.c policies/policy.h policies/floor.h $(SKEL) | kernel-headers
 	$(CC) $(CFLAGS) -o $@ scx_dyn1.c $(LIBBPF) $(LDFLAGS)
 
 $(OUT):

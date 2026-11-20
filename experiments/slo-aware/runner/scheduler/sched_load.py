@@ -1,9 +1,26 @@
+import importlib.util
 import subprocess
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 SCHED_EXT_STATE = Path("/sys/kernel/sched_ext/state")
+
+
+def hooks(sched: str):
+    """The runner/scheduler/<sched>.py module, or None when this scheduler has no extra launch rules."""
+    if not sched or "/" in sched or sched in (".", ".."):
+        return None
+    path = Path(__file__).with_name(f"{sched}.py")
+    if not path.is_file():
+        return None
+    name = "slo_sched_" + "".join(ch if ch.isalnum() else "_" for ch in sched)
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class SchedLoad:
@@ -11,15 +28,7 @@ class SchedLoad:
         self.proc = None
         self._log = None
 
-    def start(
-        self,
-        out: Path,
-        sched: str,
-        mon_cpus: str,
-        feedback: Path | None = None,
-        cores: int | None = None,
-        side: Path | None = None,
-    ):
+    def start(self, out: Path, sched: str, mon_cpus: str, extra: list[str] | None = None):
         if sched == "linux" or sched == "linux-static":
             return
         if "/" in sched or sched in ("", ".", ".."):
@@ -41,13 +50,7 @@ class SchedLoad:
                 f"sched_ext state is '{state}'; stop the current scheduler first"
             )
 
-        command = ["sudo", "taskset", "-c", mon_cpus, str(binary)]
-        if sched == "dyn-1" and feedback is not None:
-            command += ["-f", str(feedback)]
-        if sched == "dyn-1" and cores:
-            command += ["-c", str(cores)]
-        if sched == "dyn-1" and side is not None:
-            command += ["-s", str(side)]
+        command = ["sudo", "taskset", "-c", mon_cpus, str(binary), *(extra or [])]
         self._log = open(out / f"scx_{sched}.txt", "w")
         self.proc = subprocess.Popen(
             command,

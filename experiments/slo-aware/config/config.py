@@ -51,6 +51,8 @@ class Config:
         if "slo-us" not in experiment:
             raise SystemExit("experiment.slo-us is required")
         self.slo_us = int(experiment["slo-us"])
+        raw_floor = (experiment.get("config") or {}).get("floor")
+        self.floor = None if raw_floor is None else int(raw_floor)
         self.scenario = scenario
         self.memtier_args = option_args(memtier, "memtier_benchmark")
         if not self.memtier_args:

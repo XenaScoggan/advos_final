@@ -24,8 +24,8 @@ TEST_P(Dyn1Startup, FloorIsAQuarterHalfIsHalfAndTheLimitStartsAtTheFloor) {
   EXPECT_EQ(seam_limit_map(), c.floor);
   EXPECT_EQ(seam_floor_writes(), 1u);
   EXPECT_EQ(seam_limit_writes(), 1u);
-  // -s: cores left to the side load = cap - limit. The runner starts that many GAPBS processes
-  // (experiments/slo-aware/runner/experiment.py: cores - max(cores // 4, 1)).
+  // -s: cores left to the side load = cap - limit. The runner starts that many GAPBS
+  // processes from experiment.config.floor (a quarter of -c when it is omitted).
   EXPECT_EQ(slurp(side_), std::to_string(c.cap - c.floor));
 }
 INSTANTIATE_TEST_SUITE_P(Sets, Dyn1Startup, ::testing::Values(
@@ -40,6 +40,22 @@ INSTANTIATE_TEST_SUITE_P(Sets, Dyn1Startup, ::testing::Values(
     StartCase{"0-63", -1, 64, 16, 32},
     StartCase{"0-3,8-11", -1, 8, 2, 4},   // online list with a gap
     StartCase{"0,2,4,6", -1, 4, 1, 2}));  // SMT siblings offline: cores 0,2,4,6
+
+TEST_F(Dyn1Loader, DashFSetsTheFloorAndTheLimitStartsThere) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-c", "8", "-F", "3", "-s", side_}), 0);
+  EXPECT_EQ(state().floor, 3u);
+  EXPECT_EQ(state().limit, 3u);
+  EXPECT_EQ(state().half, 4u);
+  EXPECT_EQ(slurp(side_), "5");
+  seam_reset();
+  set_online("0-7");
+  seam_set_online_file(online_.c_str());
+  ASSERT_EQ(run({"-n", "-c", "8", "-F", "0", "-s", side_}), 0);
+  EXPECT_EQ(state().floor, 1u) << "-F 0 is raised to the minimum of one core";
+  EXPECT_EQ(state().limit, 1u);
+  EXPECT_EQ(slurp(side_), "7");
+}
 
 TEST_F(Dyn1Loader, OnlineCountFallsBackWhenTheSysfsFileIsMissingOrEmpty) {
   seam_set_online_file("/nonexistent/online");
@@ -101,7 +117,7 @@ TEST_F(Dyn1Loader, HelpListsEveryOptionAndExitsSuccessfully) {
   testing::internal::CaptureStderr();
   EXPECT_EQ(run({"-h"}), 0);
   std::string help = testing::internal::GetCapturedStderr();
-  for (char f : {'n', 'v', 'c', 'f', 's', 'h'})
+  for (char f : {'n', 'v', 'c', 'F', 'f', 's', 'h'})
     EXPECT_TRUE(live::help_mentions_flag(help, f)) << "-" << f << " is not documented in:\n" << help;
   EXPECT_EQ(seam_loads(), 0u) << "-h must not load anything";
 }

@@ -28,16 +28,17 @@ static const char help_fmt[] =
     "given to memcached. N starts at a quarter of the test set so the side "
     "load\n"
     "has cores before the first p99 sample. Offline SMT siblings are skipped.\n"
-    "Memcached keeps at least a quarter of -c, and at least half once p99 is\n"
-    "at or above half the SLO.\n"
+    "Memcached keeps at least -F cores (a quarter of -c when -F is omitted),\n"
+    "and at least half once p99 is at or above half the SLO.\n"
     "\n"
-    "Usage: %s [-nv] [-c N] [-f FILE] [-s FILE]\n"
+    "Usage: %s [-nv] [-c N] [-F N] [-f FILE] [-s FILE]\n"
     "\n"
-    "  -c N          Test set size. Memcached starts at N/4, never drops "
-    "below\n"
-    "                it, returns to at least N/2 when p99 is at least half "
-    "the\n"
-    "                SLO, and may grow to N\n"
+    "  -c N          Test set size. Memcached starts at the floor, never "
+    "drops\n"
+    "                below it, returns to at least N/2 when p99 is at least "
+    "half\n"
+    "                the SLO, and may grow to N\n"
+    "  -F N          Floor: minimum cores for memcached, at least 1\n"
     "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
     "count\n"
     "  -s FILE       Write the cores left for the side load when that count\n"
@@ -222,6 +223,8 @@ int main(int argc, char **argv) {
   struct bpf_link *link = NULL;
   __u64 exit_code;
   int option;
+  __u32 floor_cores = 0;
+  bool floor_set = false;
 
   libbpf_set_print(libbpf_print_fn);
   signal(SIGINT, signal_handler);
@@ -230,7 +233,7 @@ int main(int argc, char **argv) {
   optind = 1;
   slo_cap = count_online();
   skel = open_scheduler();
-  while ((option = getopt(argc, argv, "nvhf:c:s:")) != -1) {
+  while ((option = getopt(argc, argv, "nvhF:f:c:s:")) != -1) {
     __u32 managed;
 
     switch (option) {
@@ -238,6 +241,10 @@ int main(int argc, char **argv) {
       managed = atoi(optarg);
       if (managed > 0 && (slo_cap == 0 || managed < slo_cap))
         slo_cap = managed;
+      break;
+    case 'F':
+      floor_set = true;
+      floor_cores = atoi(optarg);
       break;
     case 'f':
       feedback_path = optarg;
@@ -258,7 +265,7 @@ int main(int argc, char **argv) {
   }
 
   SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
-  policy_init();
+  policy_init(floor_set, floor_cores);
   write_floor(skel);
   write_limit(skel);
   publish_side();

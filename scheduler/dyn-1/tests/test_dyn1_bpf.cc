@@ -128,10 +128,10 @@ TEST_F(Dyn1Bpf, ALimitAboveTheOnlineCountGivesMemcachedEveryOnlineCpu) {
   EXPECT_EQ(slo_cpus(8).size(), 8u);
 }
 
-TEST_F(Dyn1Bpf, ALimitOfZeroMeansEveryOnlineCpu) {
+TEST_F(Dyn1Bpf, ALimitOfZeroGivesMemcachedNoCores) {
   bseam_set_maps(0, 0);
   bseam_assign_cores();
-  EXPECT_EQ(slo_cpus(8).size(), 8u);
+  EXPECT_TRUE(slo_cpus(8).empty());
 }
 
 TEST_F(Dyn1Bpf, OnlyTheCpusThatChangedOwnerArePreempted) {

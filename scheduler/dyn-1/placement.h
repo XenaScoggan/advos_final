@@ -2,8 +2,8 @@
 /*
  * Which cores belong to memcached. The first `slo_limit` online CPUs are
  * memcached's. Offline SMT siblings are skipped and must not consume a slot.
- * A limit of zero keeps every online CPU. A limit below `slo_floor` is raised
- * to the floor. A core that changes owner is preempted.
+ * A limit of zero gives memcached no cores. A limit below `slo_floor` is
+ * raised to the floor. A core that changes owner is preempted.
  */
 #ifndef DYN1_PLACEMENT_H
 #define DYN1_PLACEMENT_H
@@ -45,7 +45,8 @@ static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
 }
 
 /* The first `slo_limit` online CPUs are memcached's. SMT siblings are offline
- * and must not consume a slot. A limit of zero keeps every online CPU. */
+ * and must not consume a slot. A limit of zero leaves every core for the
+ * side load. A missing map gives memcached every online CPU. */
 static __noinline void assign_cores(void) {
   const struct cpumask *online;
   // [0, nr)
@@ -63,11 +64,10 @@ static __noinline void assign_cores(void) {
       online_nr++;
   }
 
-  // limit == 0 means every online CPU is memcached's
   limit = bpf_map_lookup_elem(&slo_limit, &zero);
 
-  // how many online CPUs memcached should keep
-  want = (!limit || *limit == 0) ? online_nr : *limit;
+  // A missing map keeps every online CPU. Zero is zero cores.
+  want = !limit ? online_nr : *limit;
   floor = bpf_map_lookup_elem(&slo_floor, &zero);
   if (floor && want < *floor)
     want = *floor;
