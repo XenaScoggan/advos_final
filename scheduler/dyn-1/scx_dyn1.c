@@ -50,20 +50,9 @@ static bool verbose;
 static bool verify_only;
 static const char *feedback_path;
 static const char *side_path;
-static __u32 feedback_seq;
-static __u32 feedback_p99_us;
-static __u32 feedback_slo_us;
-/* The previous one-second p99. A rise since that sample adds cores. */
-static __u32 p99_window[1];
-static __u32 p99_window_len;
-static __u32 slo_limit;
-static __u32 slo_cap;
-static __u32 slo_floor;
-/* p99 at or above half the SLO jumps the limit up to here. */
-static __u32 slo_half;
-/* Monotonic ms of the last core change that starts the shed cooldown. */
-static __u64 last_shed_ms;
 static volatile int exit_requested;
+
+#include "policies/policy.h"
 
 static __u32 count_online(void) {
   FILE *file = fopen("/sys/devices/system/cpu/online", "r");
@@ -173,13 +162,10 @@ static __u64 mono_ms(void) {
   return (__u64)now.tv_sec * 1000 + now.tv_nsec / 1000000;
 }
 
-/* Called every 100 ms. A new memtier line refreshes p99 and can add several
- * cores for a fast rise. Until the next line, the same p99 keeps stepping one
- * core per call. Giving a core to the side load waits out the cooldown, and
- * taking a core back restarts that wait. */
+/* Called every 100 ms. */
 static void read_feedback(struct scx_dyn1 *skel) {
   FILE *file;
-  __u32 seq, p99_us, slo_us, ago, step, add, previous;
+  __u32 seq, p99_us, slo_us, previous;
 
   if (!feedback_path)
     return;
@@ -194,54 +180,8 @@ static void read_feedback(struct scx_dyn1 *skel) {
   if (seq == 0 || slo_us == 0)
     return;
 
-  add = 0;
   previous = slo_limit;
-  if (seq != feedback_seq) {
-    feedback_seq = seq;
-    feedback_p99_us = p99_us;
-    feedback_slo_us = slo_us;
-
-    /* Each 10% of the SLO in the rise since the previous second is one more core. */
-    ago = p99_window_len == 1 ? p99_window[0] : 0;
-    if (ago != 0 && p99_us > ago) {
-      step = slo_us / 10;
-      if (step == 0)
-        step = 1;
-      add = (p99_us - ago) / step;
-    }
-    p99_window[0] = p99_us;
-    p99_window_len = 1;
-  }
-
-  if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
-    add = 1;
-  /* One step, not one core per tick. Below this, shedding may continue. */
-  if (feedback_p99_us >= feedback_slo_us / 2 && slo_limit < slo_half)
-    slo_limit = slo_half;
-  if (add > 0) {
-    if (slo_limit < slo_cap) {
-      __u32 room = slo_cap - slo_limit;
-
-      if (add > room)
-        add = room;
-      slo_limit += add;
-    }
-  } else if (feedback_p99_us < feedback_slo_us - (feedback_slo_us * 2) / 5 &&
-             slo_limit > slo_floor) {
-    /* At or above half the SLO, do not shed through the half-core line. */
-    __u32 low = feedback_p99_us >= feedback_slo_us / 2 ? slo_half : slo_floor;
-
-    if (slo_limit > low) {
-      __u64 now = mono_ms();
-
-      if (last_shed_ms == 0 || now - last_shed_ms >= 3000) {
-        slo_limit--;
-        last_shed_ms = now;
-      }
-    }
-  }
-  if (slo_limit > previous)
-    last_shed_ms = mono_ms();
+  policy_on_feedback(seq, p99_us, slo_us);
   if (previous != slo_limit)
     publish_side();
   write_limit(skel);
@@ -318,16 +258,7 @@ int main(int argc, char **argv) {
   }
 
   SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
-  /* Quarter is the floor. Half is the immediate step when p99 reaches half
-   * the SLO. A limit of zero means every online CPU, so a tiny set stays at
-   * one. */
-  slo_floor = slo_cap / 4;
-  if (slo_floor < 1)
-    slo_floor = 1;
-  slo_half = slo_cap / 2;
-  if (slo_half < slo_floor)
-    slo_half = slo_floor;
-  slo_limit = slo_floor;
+  policy_init();
   write_floor(skel);
   write_limit(skel);
   publish_side();
