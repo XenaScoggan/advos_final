@@ -13,6 +13,7 @@
 #define DYN1_POLICY_H
 
 #include <linux/types.h>
+#include <time.h>
 
 static __u32 feedback_seq;
 static __u32 feedback_p99_us;
@@ -28,7 +29,12 @@ static __u32 slo_half;
 /* Monotonic ms of the last core change that starts the shed cooldown. */
 static __u64 last_shed_ms;
 
-static __u64 mono_ms(void);
+static inline __u64 mono_ms(void) {
+  struct timespec now;
+
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return (__u64)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
 
 static inline void policy_init(bool floor_set, __u32 floor_cores) {
   floor_init(floor_set, floor_cores, slo_cap);

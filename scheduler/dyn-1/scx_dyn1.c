@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <unistd.h>
 
 #include <bpf/bpf.h>
@@ -154,13 +153,6 @@ static void publish_side(void) {
   if (fclose(file) != 0)
     return;
   rename(temporary, side_path);
-}
-
-static __u64 mono_ms(void) {
-  struct timespec now;
-
-  clock_gettime(CLOCK_MONOTONIC, &now);
-  return (__u64)now.tv_sec * 1000 + now.tv_nsec / 1000000;
 }
 
 /* Called every 100 ms. */
