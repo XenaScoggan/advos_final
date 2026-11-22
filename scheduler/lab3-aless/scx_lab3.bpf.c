@@ -145,9 +145,9 @@ static __always_inline void maybe_preempt(struct task_struct *p)
 		ccurr = bpf_map_lookup_elem(&cpu_current, &cpu);
 		if (!ccurr || !ccurr->busy || !ccurr->weight || now < ccurr->started_at_ns) continue;
 
-		service = scheduler_policy_service (now - ccjrr->started_at_ns, ccurr->capacity);
+		service = scheduler_policy_service (now - ccurr->started_at_ns, ccurr->capacity);
 		pos = ccurr->position + ((service * 100) / ccurr->weight) + ((service * 100) % ccurr->weight != 0);
-				
+
 		if (victim < 0 || scheduler_policy_vtime_before(latest_pos, pos)) {
 			latest_pos = pos;
 			victim = cpu;
