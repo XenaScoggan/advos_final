@@ -56,6 +56,20 @@ struct {
 	__uint(max_entries, SCHEDULER_POLICY_MAX_CPUS);
 } cpu_load SEC(".maps");
 
+struct cpu_current {
+	u32 capacity;
+	u32 weight;
+	u32 busy;
+	u64 position;
+	u64 started_at_ns;
+};
+struct {
+	__uint(type, BPF_MAP_TYPE_ARRAY);
+	__type(key, u32);
+	__type(value, struct cpu_current);
+	__uint(max_entries, SCHEDULER_POLICY_MAX_CPUS);
+} cpu_current SEC(".maps");
+
 static __always_inline void stat_add(u32 index, u64 amount)
 {
 	u64 *value = bpf_map_lookup_elem(&stats, &index);
@@ -107,6 +121,44 @@ static __always_inline void finish_pending(struct task_struct *p,
 			runnable);
 	task->pending_stop = false;
 }
+
+SCHEDULER_POLICY_INLINE policy_u32 student_should_preempt(policy_u64 waking_pos, policy_u64 latest_pos)
+{
+	return 1;
+}
+
+static __always_inline void maybe_preempt(struct task_struct *p) 
+{
+	s32 victim = -1;
+	u64 now = bpf_ktime_get_ns(); 
+	u64 latest_pos = 0;
+	u32 nr = scx_bpf_nr_cpu_ids(); 
+	u32 cpu;
+
+	SCHEDULER_POLICY_FOR_EACH_CPU(cpu) {
+		struct cpu_current *ccurr;
+		u64 pos, service;
+
+		if (cpu >= nr) break;
+		if (!bpf_cpumask_test_cpu(cpu, p->cpus_ptr)) continue;
+		
+		ccurr = bpf_map_lookup_elem(&cpu_current, &cpu);
+		if (!ccurr || !ccurr->busy || !ccurr->weight || now < ccurr->started_at_ns) continue;
+
+		service = scheduler_policy_service (now - ccjrr->started_at_ns, ccurr->capacity);
+		pos = ccurr->position + ((service * 100) / ccurr->weight) + ((service * 100) % ccurr->weight != 0);
+				
+		if (victim < 0 || scheduler_policy_vtime_before(latest_pos, pos)) {
+			latest_pos = pos;
+			victim = cpu;
+		}
+	}
+
+	if (victim >= 0 && student_should_preempt(p->scx.dsq_vtime, latest_pos))
+		scx_bpf_kick_cpu(victim, SCX_KICK_PREEMPT);
+
+}
+
 
 s32 BPF_STRUCT_OPS(lab3_select_cpu, struct task_struct *p, s32 prev_cpu,
 		   u64 wake_flags)
@@ -173,6 +225,8 @@ void BPF_STRUCT_OPS(lab3_enqueue, struct task_struct *p, u64 enq_flags)
 	stat_add(LAB3_STAT_GLOBAL, 1);
 	scx_bpf_dsq_insert_vtime(p, SHARED_DSQ, LAB3_SLICE_NS, p->scx.dsq_vtime,
 				 enq_flags);
+	if (task && (enq_flags & SCX_ENQ_WAKEUP))
+		maybe_preempt(p);
 }
 void BPF_STRUCT_OPS(lab3_dispatch, s32 cpu, struct task_struct *prev)
 {
@@ -195,6 +249,16 @@ void BPF_STRUCT_OPS(lab3_running, struct task_struct *p)
 	task->sleeping = false;
 	task->started_at_ns = now;
 	task->capacity = scx_bpf_cpuperf_cap(cpu);
+
+	struct cpu_current *ccurr = bpf_map_lookup_elem(&cpu_current, &cpu);
+	if (ccurr) {
+		ccurr->busy = 1;
+		ccurr->position = student_queue_position(&task->policy.queue);
+		ccurr->weight = p->scx.weight;
+		ccurr->capacity = task->capacity;
+		ccurr->started_at_ns = now;
+	}
+
 	action = scheduler_policy_running(&task->policy, now);
 	if (action.cpuperf > SCHEDULER_POLICY_SCALE) {
 		stat_add(LAB3_STAT_INVALID, 1);
@@ -231,6 +295,8 @@ void BPF_STRUCT_OPS(lab3_stopping, struct task_struct *p, bool runnable)
 	load = bpf_map_lookup_elem(&cpu_load, &cpu);
 	if (load)
 		*load = 0;
+	struct cpu_current *ccurr = bpf_map_lookup_elem(&cpu_current, &cpu);
+	if (ccurr) ccurr->busy = 0;
 	if (runnable) {
 		finish_stopping(p, task, now, service, p->scx.weight, true);
 	} else {
