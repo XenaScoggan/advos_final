@@ -21,7 +21,7 @@ from runner.memcached import Memcached
 from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
-from runner.sched_load import SchedLoad
+from runner.sched_load import SchedLoad, is_dynamic
 from runner.stress_ng import StressNg
 from runner.vm import disable_smt, online_cpus, setup_receive
 
@@ -108,7 +108,7 @@ class Experiment:
         self.config.dump(out / "config.yaml")
 
         feedback = out / "slo-feedback"
-        side = out / "side-cores" if self.sched == "dyn-1" else None
+        side = out / "side-cores" if is_dynamic(self.sched) else None
         self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores, side)
         side_on = self.config.gapbs_enabled or self.config.stress_enabled
         if self.sched == "linux-static":
@@ -126,17 +126,17 @@ class Experiment:
 
         if self.sched == "linux-static":
             side_workers = len(side_cpus.split(","))
-        elif self.sched == "dyn-1":
+        elif is_dynamic(self.sched):
             # One process per core the side load can receive.
             side_workers = max(self.cores - max(self.cores // 4, 1), 1)
         else:
             side_workers = max(self.cores // 2, 1)
-        side_file = side if self.sched == "dyn-1" else None
+        side_file = side if is_dynamic(self.sched) else None
         side_group = "advos-side" if self.sched == "linux-static" else "advos-test"
         if self.config.gapbs_enabled:
             gapbs_label = (
                 f"{side_workers} processes"
-                if self.sched == "dyn-1"
+                if is_dynamic(self.sched)
                 else f"{side_workers} threads"
             )
             print(
@@ -179,7 +179,11 @@ class Experiment:
         if self.config.gapbs_enabled:
             perf_logs.append(("gapbs", out / "perf-stat-gapbs.txt"))
             self.perf.start(
-                out, mon_cpus, self.config.perf_sideload_args, self.gapbs.pids(), "gapbs"
+                out,
+                mon_cpus,
+                self.config.perf_sideload_args,
+                self.gapbs.pids(),
+                "gapbs",
             )
         if self.config.stress_enabled:
             perf_logs.append(("stress-ng", out / "perf-stat-stress-ng.txt"))
@@ -229,9 +233,9 @@ class Experiment:
         )
         end = parse_throughput(out / "memtier.txt")[0][-1]
         cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
-        if self.sched == "dyn-1":
+        if is_dynamic(self.sched):
             plot_cpus(
-                out / "scx_dyn-1.txt",
+                out / f"scx_{self.sched}.txt",
                 out / "memcached-cpus.png",
                 self.config.label,
                 seconds=cpu[0],

@@ -6,6 +6,11 @@ ROOT = Path(__file__).resolve().parents[3]
 SCHED_EXT_STATE = Path("/sys/kernel/sched_ext/state")
 
 
+def is_dynamic(sched: str) -> bool:
+    """Schedulers that take the -f/-c/-s loader protocol and write scx_<sched>.txt reports."""
+    return sched.startswith("dyn-")
+
+
 class SchedLoad:
     def __init__(self):
         self.proc = None
@@ -42,11 +47,11 @@ class SchedLoad:
             )
 
         command = ["sudo", "taskset", "-c", mon_cpus, str(binary)]
-        if sched == "dyn-1" and feedback is not None:
+        if is_dynamic(sched) and feedback is not None:
             command += ["-f", str(feedback)]
-        if sched == "dyn-1" and cores:
+        if is_dynamic(sched) and cores:
             command += ["-c", str(cores)]
-        if sched == "dyn-1" and side is not None:
+        if is_dynamic(sched) and side is not None:
             command += ["-s", str(side)]
         self._log = open(out / f"scx_{sched}.txt", "w")
         self.proc = subprocess.Popen(

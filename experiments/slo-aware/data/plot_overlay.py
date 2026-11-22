@@ -28,7 +28,9 @@ def plot(memtier, dest, slo_us, label="", cpu=None):
     drawn = rate_axis.plot(rate_seconds, rates, color="C0", label="requests/s")
     drawn += latency_axis.plot(latency_seconds, latency["p99"], color="C2", label="p99")
     drawn.append(
-        latency_axis.axhline(slo_us, color="red", linewidth=1.2, label=f"SLO {slo_us:g} µs")
+        latency_axis.axhline(
+            slo_us, color="red", linewidth=1.2, label=f"SLO {slo_us:g} µs"
+        )
     )
     rate_axis.set_xlabel("time (s)")
     rate_axis.set_ylabel("requests/s", color="C0")
@@ -37,11 +39,19 @@ def plot(memtier, dest, slo_us, label="", cpu=None):
     if cpu is not None:
         cpu_axis = rate_axis.twinx()
         cpu_axis.spines["right"].set_position(("outward", 60))
-        drawn += cpu_axis.step(cpu[0], cpu[1], where="post", color="black", label="memcached CPUs")
+        drawn += cpu_axis.step(
+            cpu[0], cpu[1], where="post", color="black", label="memcached CPUs"
+        )
         cpu_axis.set_ylabel("memcached CPUs")
         cpu_axis.set_ylim(0, max(cpu[1]) + 1)
     _mark_first_violation(
-        rate_axis, latency_axis, rate_seconds, rates, latency_seconds, latency["p99"], slo_us
+        rate_axis,
+        latency_axis,
+        rate_seconds,
+        rates,
+        latency_seconds,
+        latency["p99"],
+        slo_us,
     )
     rate_axis.legend(drawn, [line.get_label() for line in drawn], loc="upper left")
     rate_axis.set_title(f"Load, p99, CPUs - {label}")
@@ -51,7 +61,9 @@ def plot(memtier, dest, slo_us, label="", cpu=None):
     plt.close(figure)
 
 
-def _mark_first_violation(rate_axis, latency_axis, rate_seconds, rates, latency_seconds, p99, slo_us):
+def _mark_first_violation(
+    rate_axis, latency_axis, rate_seconds, rates, latency_seconds, p99, slo_us
+):
     """Mark the first second whose p99 reaches the SLO, labeled with that second's rate."""
     by_second = dict(zip(rate_seconds, rates))
     for second, value in zip(latency_seconds, p99):
@@ -76,8 +88,8 @@ def _mark_first_violation(rate_axis, latency_axis, rate_seconds, rates, latency_
 def cpu_series(sched, directory, end, memcached_cores=None):
     """CPUs on the memtier clock. None unless the scheduler pins memcached."""
     directory = Path(directory)
-    if sched == "dyn-1":
-        seconds, counts, p99s = parse_cpus(directory / "scx_dyn-1.txt")
+    if sched.startswith("dyn-"):
+        seconds, counts, p99s = parse_cpus(directory / f"scx_{sched}.txt")
         latency_seconds, latency = parse_latency(directory / "memtier.txt")
         return align_to_memtier(
             seconds, counts, p99s, latency_seconds, latency["p99"], end
@@ -91,9 +103,7 @@ def cpu_series(sched, directory, end, memcached_cores=None):
 
 def main():
     if len(sys.argv) not in (4, 5):
-        raise SystemExit(
-            f"usage: {sys.argv[0]} memtier.txt overlay.png slo-us [label]"
-        )
+        raise SystemExit(f"usage: {sys.argv[0]} memtier.txt overlay.png slo-us [label]")
     label = sys.argv[4] if len(sys.argv) == 5 else ""
     plot(Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3]), label)
 
