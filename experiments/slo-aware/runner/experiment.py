@@ -202,6 +202,9 @@ class Experiment:
         )
         self.perf.stop()
         self.mpstat.stop()
+        # Spare workers are SIGSTOPped, and dyn-1 may be using every core for
+        # memcached. Detach first so those workers can run and write counters.
+        self.sched_load.stop()
         self.gapbs.stop()
         self.stress.stop()
 
