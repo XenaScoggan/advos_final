@@ -8,9 +8,10 @@ experiment:
 
   # dyn-1 only
   config:
-    # Minimum cores memcached keeps. At least 1.
+    batch-background-jobs: true
     # floor: 2
     minimum-cores:
+      # for floor, must be at least 1, else memcached may not run at all
       - p99-above-ms: 0
         cores: 2
       - p99-above-ms: 500
