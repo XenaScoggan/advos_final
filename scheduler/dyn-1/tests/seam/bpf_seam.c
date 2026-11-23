@@ -109,6 +109,7 @@ void bseam_reset(unsigned nr, uint64_t online) {
   for (unsigned i = 0; i < nr_maps; i++) free(maps[i].data);
   nr_maps = 0;
   REG(runnable); REG(cpu_class); REG(kthread_last); REG(stats); REG(slo_limit);
+  memset(batch_arm, 0, sizeof batch_arm);
   bseam_set_batch(1, 200000000ULL);
   nr_cpu_ids_v = nr; online_mask.bits = online; idle_mask.bits = 0;
   cpumask_balance = 0; now_ns = 0; select_dfl_calls = 0; nr_log = 0; ctx_cpu = 0;

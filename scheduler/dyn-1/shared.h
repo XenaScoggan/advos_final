@@ -29,7 +29,12 @@ enum {
   STAT_SLO = 1,
   STAT_SIDE = 2,
   STAT_LOCAL = 3,
-  STAT_NR = 4,
+  /* Times a side core switched to background jobs. One per batch when
+   * batching is on, one per job when it is off. */
+  STAT_BATCH_SWITCH = 4,
+  /* Background jobs run on a side core, batched or one at a time. */
+  STAT_BATCH_JOB = 5,
+  STAT_NR = 6,
 };
 
 struct task_ctx {

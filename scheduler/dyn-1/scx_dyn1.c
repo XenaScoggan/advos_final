@@ -15,7 +15,7 @@
 
 #define MAX_CPUS 64
 #define CLASS_NR 3
-#define STAT_NR 4
+#define STAT_NR 6
 
 static const char help_fmt[] =
     "Bare-bones SLO / side-load scheduler.\n"
@@ -206,10 +206,11 @@ static void report(struct scx_dyn1 *skel) {
   }
   printf("slo_runnable=%u side_runnable=%u other_runnable=%u "
          "slo_cpus=%s slo_limit=%u p99_us=%u slo_us=%u "
-         "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu dt_ms=100\n",
+         "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu "
+         "batch_switches=%llu batch_jobs=%llu dt_ms=100\n",
          runnable[1], runnable[2], runnable[0], len ? slo : "-", slo_limit,
          feedback_p99_us, feedback_slo_us, totals[1], totals[2], totals[0],
-         totals[3]);
+         totals[3], totals[4], totals[5]);
   fflush(stdout);
 }
 

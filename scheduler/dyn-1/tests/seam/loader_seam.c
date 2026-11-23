@@ -14,7 +14,7 @@ enum { FD_LIMIT = 1, FD_RUNNABLE, FD_CPU_CLASS, FD_STATS };
 #define FAKE_PERCPU 16
 static unsigned fake_limit, fake_limit_writes;
 static unsigned fake_runnable[3], fake_cpu_class[FAKE_MAX_CPUS];
-static unsigned long long fake_stats[4][FAKE_PERCPU];
+static unsigned long long fake_stats[6][FAKE_PERCPU];
 static int fake_possible_cpus = 8, fake_iterations, fake_iter_done;
 static unsigned fake_loads, fake_attaches, fake_destroys, fake_sleeps;
 static const char *fake_online_file;
@@ -38,7 +38,7 @@ int seam_map_lookup(int fd, const void *key, void *value) {
   case FD_RUNNABLE:  if (k >= 3) return -1; *(unsigned *)value = fake_runnable[k]; return 0;
   case FD_CPU_CLASS: if (k >= FAKE_MAX_CPUS) return -1; *(unsigned *)value = fake_cpu_class[k]; return 0;
   case FD_STATS:
-    if (k >= 4) return -1;
+    if (k >= 6) return -1;
     memcpy(value, fake_stats[k], sizeof(unsigned long long) * (size_t)fake_possible_cpus);
     return 0;
   }
@@ -112,7 +112,7 @@ void seam_set_loop_iterations(int n) { fake_iterations = n; fake_iter_done = 0; 
 void seam_set_runnable(unsigned cls, unsigned value) { if (cls < 3) fake_runnable[cls] = value; }
 void seam_set_cpu_class(unsigned cpu, unsigned cls) { if (cpu < FAKE_MAX_CPUS) fake_cpu_class[cpu] = cls; }
 void seam_set_stat(unsigned idx, unsigned cpu, unsigned long long value) {
-  if (idx < 4 && cpu < FAKE_PERCPU) fake_stats[idx][cpu] = value;
+  if (idx < 6 && cpu < FAKE_PERCPU) fake_stats[idx][cpu] = value;
 }
 unsigned seam_limit_map(void) { return fake_limit; }
 unsigned seam_floor_map(void) { return fake_rodata.slo_floor; }

@@ -187,7 +187,8 @@ TEST_F(Dyn1Loader, ReportIsOneLineWithTheDocumentedKeysInOrder) {
   start(8);
   std::string line = capture_report();
   std::regex format("^slo_runnable=\\d+ side_runnable=\\d+ other_runnable=\\d+ slo_cpus=\\S+ slo_limit=\\d+ "
-                    "p99_us=\\d+ slo_us=\\d+ enq_slo=\\d+ enq_side=\\d+ enq_other=\\d+ local=\\d+ dt_ms=100\\n$");
+                    "p99_us=\\d+ slo_us=\\d+ enq_slo=\\d+ enq_side=\\d+ enq_other=\\d+ local=\\d+ "
+                    "batch_switches=\\d+ batch_jobs=\\d+ dt_ms=100\\n$");
   EXPECT_TRUE(std::regex_match(line, format)) << line;
 }
 
