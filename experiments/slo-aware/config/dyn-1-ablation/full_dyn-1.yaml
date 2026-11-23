@@ -9,7 +9,7 @@ experiment:
   config:
     batch-background-jobs:
       enabled: true
-      cooldown-ms: 200
+      cooldown-ms: 2000
     minimum-cores:
       - p99-above-ms: 0
         cores: 2

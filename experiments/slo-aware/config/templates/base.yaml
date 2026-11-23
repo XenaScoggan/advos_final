@@ -10,7 +10,7 @@ experiment:
   config:
     batch-background-jobs:
       enabled: true
-      cooldown-ms: 200
+      cooldown-ms: 2000
     # floor: 2
     minimum-cores:
       # for floor, must be at least 1, else memcached may not run at all
