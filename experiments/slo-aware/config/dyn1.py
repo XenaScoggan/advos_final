@@ -6,6 +6,19 @@ class Dyn1:
         raw = raw or {}
         floor = raw.get("floor")
         self.floor = None if floor is None else int(floor)
+        # (p99 at or above, cores). A list replaces `floor` and the half-SLO step.
+        self.minimum_cores = []
+        levels = raw.get("minimum-cores") or []
+        if isinstance(levels, list):
+            for level in levels:
+                if not isinstance(level, dict):
+                    continue
+                above = level.get("p99-above-ms")
+                cores = level.get("cores")
+                if above is None or cores is None:
+                    continue
+                self.minimum_cores.append((int(above), int(cores)))
+        self.minimum_cores.sort()
         batch = raw.get("batch-background-jobs") or {}
         if not isinstance(batch, dict):
             batch = {}

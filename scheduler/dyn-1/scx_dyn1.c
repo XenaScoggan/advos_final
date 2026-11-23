@@ -28,16 +28,19 @@ static const char help_fmt[] =
     "load\n"
     "has cores before the first p99 sample. Offline SMT siblings are skipped.\n"
     "Memcached keeps at least -F cores (a quarter of -c when -F is omitted),\n"
-    "and at least half once p99 is at or above half the SLO.\n"
+    "and at least half once p99 is at or above half the SLO. -M replaces both\n"
+    "with a list of p99 levels.\n"
     "\n"
-    "Usage: %s [-nv] [-c N] [-F N] [-C MS] [-S US] [-R US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
+    "Usage: %s [-nv] [-c N] [-F N] [-M LIST] [-C MS] [-S US] [-R US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
     "\n"
     "  -c N          Test set size. Memcached starts at the floor, never "
     "drops\n"
-    "                below it, returns to at least N/2 when p99 is at least "
-    "half\n"
-    "                the SLO, and may grow to N\n"
-    "  -F N          Floor: minimum cores for memcached, at least 1\n"
+    "                below it, and may grow to N. Without -M it returns to at\n"
+    "                least N/2 when p99 is at least half the SLO\n"
+    "  -F N          Floor when -M is omitted. At least 1\n"
+    "  -M LIST       Minimum cores by p99, as above:cores pairs separated by\n"
+    "                commas. 0:2,500:4 keeps 2 cores, and 4 once p99 is at\n"
+    "                least 500. Replaces -F and the half-SLO step\n"
     "  -C MS         Shedding cooldown in ms (default 3000)\n"
     "  -S US         Stop shedding when p99 is at or above this. Default is\n"
     "                60%% of the SLO\n"
@@ -210,6 +213,36 @@ static void report(struct scx_dyn1 *skel) {
   fflush(stdout);
 }
 
+/* "0:2,500:4" — p99 at or above the first number keeps at least that many cores. */
+static void minimum_parse(const char *spec) {
+  const char *cursor = spec;
+
+  if (!cursor)
+    return;
+  while (*cursor) {
+    char *end;
+    long above, cores;
+
+    while (*cursor == ',')
+      cursor++;
+    if (!*cursor)
+      break;
+    above = strtol(cursor, &end, 10);
+    if (end == cursor || *end != ':')
+      break;
+    cursor = end + 1;
+    cores = strtol(cursor, &end, 10);
+    if (end == cursor)
+      break;
+    if (above < 0)
+      above = 0;
+    if (cores < 0)
+      cores = 0;
+    minimum_add((__u32)above, (__u32)cores);
+    cursor = end;
+  }
+}
+
 int main(int argc, char **argv) {
   struct scx_dyn1 *skel;
   struct bpf_link *link = NULL;
@@ -232,7 +265,7 @@ int main(int argc, char **argv) {
   optind = 1;
   slo_cap = count_online();
   skel = open_scheduler();
-  while ((option = getopt(argc, argv, "nvhC:S:R:b:B:F:f:c:s:")) != -1) {
+  while ((option = getopt(argc, argv, "nvhC:S:R:M:b:B:F:f:c:s:")) != -1) {
     __u32 managed;
 
     switch (option) {
@@ -244,6 +277,9 @@ int main(int argc, char **argv) {
     case 'F':
       floor_set = true;
       floor_cores = atoi(optarg);
+      break;
+    case 'M':
+      minimum_parse(optarg);
       break;
     case 'b':
       batch_enabled = atoi(optarg) ? 1 : 0;

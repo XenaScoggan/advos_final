@@ -80,6 +80,7 @@ void seam_reset(void) {
   feedback_seq = feedback_p99_us = feedback_slo_us = 0;
   memset(p99_window, 0, sizeof p99_window); p99_window_len = 0;
   slo_limit = slo_cap = slo_floor = slo_half = 0;
+  min_level_nr = 0;
   exit_requested = 0;
   fake_limit = fake_limit_writes = 0;
   fake_rodata.slo_floor = 0;

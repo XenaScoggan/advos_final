@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
  * When a core may move from memcached to the side load. At most one core,
- * and not through the floor. At or above half the SLO the limit also stays
- * at or above half the test set. A configured stop is an absolute p99 in
- * microseconds (experiment.config.shedding.stop-at-p99-above-ms). Without
+ * and not through the minimum for this p99. A configured stop is an absolute
+ * p99 in microseconds (experiment.config.shedding.stop-at-p99-above-ms). Without
  * one, shedding stops at 60% of the SLO. The cooldown is milliseconds since
  * the last core change.
  */
@@ -14,7 +13,7 @@
 #include <stdbool.h>
 #include <time.h>
 
-#include "floor.h"
+#include "minimum_cores.h"
 
 /* Monotonic ms of the last core change that starts the shed cooldown. */
 static __u64 last_shed_ms;
@@ -47,17 +46,15 @@ static inline void shedding_note_growth(void) { last_shed_ms = mono_ms(); }
 
 /* One shed step. A limit that grew since `previous` restarts the cooldown. */
 static inline __u32 shedding_apply(__u32 limit, __u32 p99_us, __u32 slo_us,
-                                   __u32 half, __u32 previous) {
-  if (shedding_p99_allows(p99_us, slo_us) && floor_above(limit)) {
-    __u32 low = floor_at_least(p99_us >= slo_us / 2 ? half : slo_floor);
-    __u64 now;
+                                   __u32 previous) {
+  __u32 low = minimum_for(p99_us, slo_us);
 
-    if (limit > low) {
-      now = mono_ms();
-      if (last_shed_ms == 0 || now - last_shed_ms >= shed_cooldown_ms) {
-        limit--;
-        last_shed_ms = now;
-      }
+  if (shedding_p99_allows(p99_us, slo_us) && limit > low) {
+    __u64 now = mono_ms();
+
+    if (last_shed_ms == 0 || now - last_shed_ms >= shed_cooldown_ms) {
+      limit--;
+      last_shed_ms = now;
     }
   }
   if (limit > previous)

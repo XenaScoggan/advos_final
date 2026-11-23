@@ -4,10 +4,14 @@ from pathlib import Path
 
 
 def floor_cores(config, cores: int) -> int:
-    """Minimum memcached cores. A missing config means a quarter. At least 1."""
-    floor = config.dyn1.floor
-    if floor is None:
-        floor = cores // 4
+    """Cores memcached starts with. A level at p99 0, else `floor`, else a quarter."""
+    if config.dyn1.minimum_cores:
+        resting = [count for above, count in config.dyn1.minimum_cores if above <= 0]
+        floor = max(resting) if resting else 1
+    else:
+        floor = config.dyn1.floor
+        if floor is None:
+            floor = cores // 4
     if floor < 1:
         floor = 1
     return min(floor, cores)
@@ -24,19 +28,24 @@ def batch_cooldown_ms(config) -> int:
 
 
 def extra_args(config, cores: int, out: Path) -> list[str]:
-    floor = floor_cores(config, cores)
     args = [
         "-f",
         str(out / "slo-feedback"),
         "-c",
         str(cores),
-        "-F",
-        str(floor),
+    ]
+    levels = config.dyn1.minimum_cores
+    if levels:
+        spec = ",".join(f"{above}:{count}" for above, count in levels)
+        args.extend(["-M", spec])
+    else:
+        args.extend(["-F", str(floor_cores(config, cores))])
+    args.extend([
         "-b",
         "1" if config.dyn1.batch_enabled else "0",
         "-B",
         str(batch_cooldown_ms(config)),
-    ]
+    ])
     if config.dyn1.shed_cooldown_ms is not None:
         args.extend(["-C", str(config.dyn1.shed_cooldown_ms)])
     if config.dyn1.shed_stop_above_us is not None:

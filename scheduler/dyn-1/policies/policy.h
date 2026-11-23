@@ -6,7 +6,8 @@
  * call. Giving a core to the side load waits out the cooldown, and taking a
  * core back restarts that wait.
  *
- * The floor is policies/floor.h. Half is the immediate step when p99 reaches
+ * The minimum for the current p99 is policies/minimum_cores.h. With no
+ * configured list that is the floor, then half the test set once p99 reaches
  * half the SLO. A tiny set with no configured floor stays at one core.
  */
 #ifndef DYN1_POLICY_H
@@ -19,20 +20,17 @@ static __u32 feedback_p99_us;
 static __u32 feedback_slo_us;
 static __u32 slo_limit;
 static __u32 slo_cap;
-#include "floor.h"
+#include "minimum_cores.h"
 #include "shedding.h"
 #include "rise.h"
-/* p99 at or above half the SLO jumps the limit up to here. */
-static __u32 slo_half;
 
 static inline void policy_init(bool floor_set, __u32 floor_cores,
                                __u32 shed_cooldown_ms, bool shed_stop_set,
                                __u32 shed_stop_above_us, bool rise_set,
                                __u32 rise_every_us) {
-  floor_init(floor_set, floor_cores, slo_cap);
+  minimum_init(floor_set, floor_cores, slo_cap);
   shedding_init(shed_cooldown_ms, shed_stop_set, shed_stop_above_us);
   rise_init(rise_set, rise_every_us);
-  slo_half = floor_at_least(slo_cap / 2);
   slo_limit = slo_floor;
 }
 
@@ -50,9 +48,9 @@ static inline void policy_on_feedback(__u32 seq, __u32 p99_us, __u32 slo_us) {
 
   if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
     add = 1;
-  /* One step, not one core per tick. Below this, shedding may continue. */
-  if (feedback_p99_us >= feedback_slo_us / 2 && slo_limit < slo_half)
-    slo_limit = slo_half;
+  /* One step up to the minimum for this p99, not one core per tick. */
+  if (slo_limit < minimum_for(feedback_p99_us, feedback_slo_us))
+    slo_limit = minimum_for(feedback_p99_us, feedback_slo_us);
   if (add > 0 && slo_limit < slo_cap) {
     __u32 room = slo_cap - slo_limit;
 
@@ -62,7 +60,7 @@ static inline void policy_on_feedback(__u32 seq, __u32 p99_us, __u32 slo_us) {
   }
   if (add == 0)
     slo_limit = shedding_apply(slo_limit, feedback_p99_us, feedback_slo_us,
-                               slo_half, previous);
+                               previous);
   else if (slo_limit > previous)
     shedding_note_growth();
 }

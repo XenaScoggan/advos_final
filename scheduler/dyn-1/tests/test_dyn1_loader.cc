@@ -56,6 +56,33 @@ TEST_F(Dyn1Loader, DashFSetsTheFloorAndTheLimitStartsThere) {
   EXPECT_EQ(slurp(side_), "7");
 }
 
+TEST_F(Dyn1Loader, MinimumCoresFollowEachP99Level) {
+  // A first sample has no rise, so the limit is exactly the matching line.
+  struct Level { unsigned p99, want; };
+  const Level levels[] = {{0, 2}, {499, 2}, {500, 4}, {699, 4}, {700, 6}};
+  for (auto level : levels) {
+    seam_reset();
+    set_online("0-7");
+    seam_set_online_file(online_.c_str());
+    ASSERT_EQ(run({"-n", "-c", "8", "-M", "700:6,0:2,500:4", "-f", feedback_, "-s", side_}), 0);
+    EXPECT_EQ(state().floor, 2u);
+    EXPECT_EQ(state().limit, 2u);
+    feed(1, level.p99);
+    tick();
+    EXPECT_EQ(limit(), level.want) << "p99 " << level.p99;
+  }
+}
+
+TEST_F(Dyn1Loader, OneFloorLevelDoesNotJumpToHalfTheTestSet) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-c", "8", "-M", "0:1", "-f", feedback_, "-s", side_}), 0);
+  EXPECT_EQ(state().floor, 1u);
+  EXPECT_EQ(state().limit, 1u);
+  feed(1, 500);
+  tick();
+  EXPECT_EQ(limit(), 1u) << "a list with no half line does not apply the half-SLO step";
+}
+
 TEST_F(Dyn1Loader, OnlineCountFallsBackWhenTheSysfsFileIsMissingOrEmpty) {
   seam_set_online_file("/nonexistent/online");
   ASSERT_EQ(run({"-n"}), 0);
@@ -116,7 +143,7 @@ TEST_F(Dyn1Loader, HelpListsEveryOptionAndExitsSuccessfully) {
   testing::internal::CaptureStderr();
   EXPECT_EQ(run({"-h"}), 0);
   std::string help = testing::internal::GetCapturedStderr();
-  for (char f : {'n', 'v', 'c', 'F', 'C', 'S', 'R', 'b', 'B', 'f', 's', 'h'})
+  for (char f : {'n', 'v', 'c', 'F', 'M', 'C', 'S', 'R', 'b', 'B', 'f', 's', 'h'})
     EXPECT_TRUE(live::help_mentions_flag(help, f)) << "-" << f << " is not documented in:\n" << help;
   EXPECT_EQ(seam_loads(), 0u) << "-h must not load anything";
 }
