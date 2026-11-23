@@ -30,7 +30,7 @@ static const char help_fmt[] =
     "Memcached keeps at least -F cores (a quarter of -c when -F is omitted),\n"
     "and at least half once p99 is at or above half the SLO.\n"
     "\n"
-    "Usage: %s [-nv] [-c N] [-F N] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
+    "Usage: %s [-nv] [-c N] [-F N] [-C MS] [-S US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
     "\n"
     "  -c N          Test set size. Memcached starts at the floor, never "
     "drops\n"
@@ -38,6 +38,9 @@ static const char help_fmt[] =
     "half\n"
     "                the SLO, and may grow to N\n"
     "  -F N          Floor: minimum cores for memcached, at least 1\n"
+    "  -C MS         Shedding cooldown in ms (default 3000)\n"
+    "  -S US         Stop shedding when p99 is at or above this. Default is\n"
+    "                60%% of the SLO\n"
     "  -b 0|1        Batch pinned background jobs on side cores (default 1)\n"
     "  -B MS         Background-job batch cooldown in ms (default 200)\n"
     "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
@@ -214,6 +217,9 @@ int main(int argc, char **argv) {
   bool floor_set = false;
   __u32 batch_ms = 200;
   __u32 batch_enabled = 1;
+  __u32 shed_cooldown_ms = 3000;
+  __u32 shed_stop_above_us = 0;
+  bool shed_stop_set = false;
 
   libbpf_set_print(libbpf_print_fn);
   signal(SIGINT, signal_handler);
@@ -222,7 +228,7 @@ int main(int argc, char **argv) {
   optind = 1;
   slo_cap = count_online();
   skel = open_scheduler();
-  while ((option = getopt(argc, argv, "nvhb:B:F:f:c:s:")) != -1) {
+  while ((option = getopt(argc, argv, "nvhC:S:b:B:F:f:c:s:")) != -1) {
     __u32 managed;
 
     switch (option) {
@@ -240,6 +246,13 @@ int main(int argc, char **argv) {
       break;
     case 'B':
       batch_ms = atoi(optarg);
+      break;
+    case 'C':
+      shed_cooldown_ms = atoi(optarg);
+      break;
+    case 'S':
+      shed_stop_set = true;
+      shed_stop_above_us = atoi(optarg);
       break;
     case 'f':
       feedback_path = optarg;
@@ -259,7 +272,8 @@ int main(int argc, char **argv) {
     }
   }
 
-  policy_init(floor_set, floor_cores);
+  policy_init(floor_set, floor_cores, shed_cooldown_ms, shed_stop_set,
+              shed_stop_above_us);
   skel->rodata->batch_on = batch_enabled;
   skel->rodata->batch_ns = (__u64)batch_ms * 1000000ULL;
   skel->rodata->slo_floor = slo_floor;

@@ -13,7 +13,6 @@
 #define DYN1_POLICY_H
 
 #include <linux/types.h>
-#include <time.h>
 
 static __u32 feedback_seq;
 static __u32 feedback_p99_us;
@@ -24,20 +23,15 @@ static __u32 p99_window_len;
 static __u32 slo_limit;
 static __u32 slo_cap;
 #include "floor.h"
+#include "shedding.h"
 /* p99 at or above half the SLO jumps the limit up to here. */
 static __u32 slo_half;
-/* Monotonic ms of the last core change that starts the shed cooldown. */
-static __u64 last_shed_ms;
 
-static inline __u64 mono_ms(void) {
-  struct timespec now;
-
-  clock_gettime(CLOCK_MONOTONIC, &now);
-  return (__u64)now.tv_sec * 1000 + now.tv_nsec / 1000000;
-}
-
-static inline void policy_init(bool floor_set, __u32 floor_cores) {
+static inline void policy_init(bool floor_set, __u32 floor_cores,
+                               __u32 shed_cooldown_ms, bool shed_stop_set,
+                               __u32 shed_stop_above_us) {
   floor_init(floor_set, floor_cores, slo_cap);
+  shedding_init(shed_cooldown_ms, shed_stop_set, shed_stop_above_us);
   slo_half = floor_at_least(slo_cap / 2);
   slo_limit = slo_floor;
 }
@@ -69,31 +63,18 @@ static inline void policy_on_feedback(__u32 seq, __u32 p99_us, __u32 slo_us) {
   /* One step, not one core per tick. Below this, shedding may continue. */
   if (feedback_p99_us >= feedback_slo_us / 2 && slo_limit < slo_half)
     slo_limit = slo_half;
-  if (add > 0) {
-    if (slo_limit < slo_cap) {
-      __u32 room = slo_cap - slo_limit;
+  if (add > 0 && slo_limit < slo_cap) {
+    __u32 room = slo_cap - slo_limit;
 
-      if (add > room)
-        add = room;
-      slo_limit += add;
-    }
-  } else if (feedback_p99_us < feedback_slo_us - (feedback_slo_us * 2) / 5 &&
-             floor_above(slo_limit)) {
-    /* At or above half the SLO, do not shed through the half-core line. */
-    __u32 low = floor_at_least(feedback_p99_us >= feedback_slo_us / 2 ? slo_half
-                                                                     : slo_floor);
-
-    if (slo_limit > low) {
-      __u64 now = mono_ms();
-
-      if (last_shed_ms == 0 || now - last_shed_ms >= 3000) {
-        slo_limit--;
-        last_shed_ms = now;
-      }
-    }
+    if (add > room)
+      add = room;
+    slo_limit += add;
   }
-  if (slo_limit > previous)
-    last_shed_ms = mono_ms();
+  if (add == 0)
+    slo_limit = shedding_apply(slo_limit, feedback_p99_us, feedback_slo_us,
+                               slo_half, previous);
+  else if (slo_limit > previous)
+    shedding_note_growth();
 }
 
 #endif

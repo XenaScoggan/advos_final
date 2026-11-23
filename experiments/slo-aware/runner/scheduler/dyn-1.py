@@ -25,7 +25,7 @@ def batch_cooldown_ms(config) -> int:
 
 def extra_args(config, cores: int, out: Path) -> list[str]:
     floor = floor_cores(config, cores)
-    return [
+    args = [
         "-f",
         str(out / "slo-feedback"),
         "-c",
@@ -36,9 +36,13 @@ def extra_args(config, cores: int, out: Path) -> list[str]:
         "1" if config.dyn1.batch_enabled else "0",
         "-B",
         str(batch_cooldown_ms(config)),
-        "-s",
-        str(out / "side-cores"),
     ]
+    if config.dyn1.shed_cooldown_ms is not None:
+        args.extend(["-C", str(config.dyn1.shed_cooldown_ms)])
+    if config.dyn1.shed_stop_above_us is not None:
+        args.extend(["-S", str(config.dyn1.shed_stop_above_us)])
+    args.extend(["-s", str(out / "side-cores")])
+    return args
 
 
 def side_workers(config, cores: int) -> int:
