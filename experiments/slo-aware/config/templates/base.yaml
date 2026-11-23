@@ -8,7 +8,9 @@ experiment:
 
   # dyn-1 only
   config:
-    batch-background-jobs: true
+    batch-background-jobs:
+      enabled: true
+      cooldown-ms: 200
     # floor: 2
     minimum-cores:
       # for floor, must be at least 1, else memcached may not run at all
