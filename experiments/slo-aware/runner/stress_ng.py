@@ -19,6 +19,18 @@ def _comm(pid):
         return ""
 
 
+def _task_state(pid):
+    """State letter from /proc, or "" when the process is gone."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+    except OSError:
+        return ""
+    end = stat.rfind(")")
+    if end < 0 or end + 2 >= len(stat):
+        return ""
+    return stat[end + 2]
+
+
 def _descendants(pid):
     found = subprocess.run(
         ["pgrep", "-P", str(pid)],
@@ -108,7 +120,7 @@ class StressNg:
         self._procs = []
         # One wait for every worker. A per-process 10 s timeout was ~30 s.
         self._request_exit(procs)
-        deadline = time.time() + 1
+        deadline = time.time() + 5
         while time.time() < deadline and any(proc.poll() is None for proc in procs):
             time.sleep(0.02)
         stuck = []
@@ -143,9 +155,6 @@ class StressNg:
             return int(self._side.read_text().strip())
         except ValueError:
             return default
-
-    def _signal(self, pid, sig):
-        self._signal_many([pid], sig)
 
     def _signal_many(self, pids, sig):
         live = [str(pid) for pid in pids if Path(f"/proc/{pid}").exists()]
@@ -187,12 +196,28 @@ class StressNg:
             parents.extend(pid for pid in members if _comm(pid) == "stress-ng")
             workers.extend(self._workers(proc))
         self._signal_many(family, "CONT")
+        # A stopped process keeps only one pending SIGALRM. The second alarm
+        # has to arrive after the first handler has returned, or the worker
+        # stays inside the current prime and the parent never writes metrics.
+        self._wait_running(workers)
         self._signal_many(workers, "ALRM")
-        time.sleep(0.05)
+        time.sleep(0.2)
         self._signal_many(workers, "ALRM")
         self._signal_many(parents, "INT")
 
+    def _wait_running(self, pids):
+        deadline = time.time() + 2
+        while time.time() < deadline:
+            if all(
+                _task_state(pid) != "T"
+                for pid in pids
+                if Path(f"/proc/{pid}").exists()
+            ):
+                return
+            time.sleep(0.02)
+
     def _resize(self, want):
+        """Pause spare workers, and resume the same processes when cores return."""
         with self._lock:
             if self._watch_stop.is_set():
                 return
@@ -200,30 +225,9 @@ class StressNg:
             if want == self._running:
                 return
             if want < self._running:
-                # Finish together so one slow prime does not stall each slot.
-                leaving = [
-                    self._procs[index]
-                    for index in range(want, self._running)
-                    if self._procs[index].poll() is None
-                ]
-                self._request_exit(leaving)
-                deadline = time.time() + 0.5
-                while time.time() < deadline and any(
-                    proc.poll() is None for proc in leaving
-                ):
-                    time.sleep(0.02)
-                for proc in leaving:
-                    if proc.poll() is None:
-                        self._signal_many(self._workers(proc), "STOP")
+                self._signal_many(self._pids[want : self._running], "STOP")
             else:
-                for index in range(self._running, want):
-                    proc = self._procs[index]
-                    if proc.poll() is not None:
-                        self._spawn(index, fresh_log=False)
-                        if self._on_spawn is not None:
-                            self._on_spawn([self._pids[index]])
-                    else:
-                        self._signal(self._pids[index], "CONT")
+                self._signal_many(self._pids[self._running : want], "CONT")
             self._running = want
 
     def _watch(self):

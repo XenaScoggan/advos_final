@@ -43,11 +43,20 @@ def plot(memtier, dest, slo_us, label="", cpu=None):
     _mark_first_violation(
         rate_axis, latency_axis, rate_seconds, rates, latency_seconds, latency["p99"], slo_us
     )
-    rate_axis.legend(drawn, [line.get_label() for line in drawn], loc="upper left")
     rate_axis.set_title(f"Load, p99, CPUs - {label}")
     rate_axis.grid(True, alpha=0.3)
     figure.tight_layout()
-    figure.savefig(dest)
+    # One row, just under the xlabel.
+    legend = rate_axis.legend(
+        drawn,
+        [line.get_label() for line in drawn],
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.15),
+        ncol=len(drawn),
+        frameon=False,
+        borderaxespad=0,
+    )
+    figure.savefig(dest, bbox_extra_artists=(legend,), bbox_inches="tight")
     plt.close(figure)
 
 

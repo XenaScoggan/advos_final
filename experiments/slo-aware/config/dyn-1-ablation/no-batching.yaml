@@ -1,0 +1,8 @@
+extends: full_dyn-1.yaml
+
+experiment:
+  name: "Dyn-1 scheduler ablation: no batching background OS jobs (Prime sideload)"
+  config:
+    batch-background-jobs:
+      enabled: false
+   

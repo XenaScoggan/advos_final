@@ -13,7 +13,7 @@ CompileFlags:
     - -Wno-unused-function
 ---
 If:
-  PathMatch: .*\.bpf\.c
+  PathMatch: .*\.bpf\.c|.*/(shared|batching|placement)\.h
 CompileFlags:
   Add:
     - -isystem../../../linux/tools/sched_ext/include/bpf-compat

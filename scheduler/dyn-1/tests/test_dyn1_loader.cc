@@ -19,13 +19,12 @@ TEST_P(Dyn1Startup, FloorIsAQuarterHalfIsHalfAndTheLimitStartsAtTheFloor) {
   EXPECT_EQ(s.floor, c.floor);
   EXPECT_EQ(s.half, c.half);
   EXPECT_EQ(s.limit, c.floor) << "starts at the floor so the side load has cores before the first p99";
-  // the BPF program reads these two maps: both must have been written exactly once, before attach
+  // floor is fixed in rodata before load; the limit map is written once at start
   EXPECT_EQ(seam_floor_map(), c.floor);
   EXPECT_EQ(seam_limit_map(), c.floor);
-  EXPECT_EQ(seam_floor_writes(), 1u);
   EXPECT_EQ(seam_limit_writes(), 1u);
-  // -s: cores left to the side load = cap - limit. The runner starts that many GAPBS processes
-  // (experiments/slo-aware/runner/experiment.py: cores - max(cores // 4, 1)).
+  // -s: cores left to the side load = cap - limit. The runner starts that many GAPBS
+  // processes from experiment.config.floor (a quarter of -c when it is omitted).
   EXPECT_EQ(slurp(side_), std::to_string(c.cap - c.floor));
 }
 INSTANTIATE_TEST_SUITE_P(Sets, Dyn1Startup, ::testing::Values(
@@ -40,6 +39,49 @@ INSTANTIATE_TEST_SUITE_P(Sets, Dyn1Startup, ::testing::Values(
     StartCase{"0-63", -1, 64, 16, 32},
     StartCase{"0-3,8-11", -1, 8, 2, 4},   // online list with a gap
     StartCase{"0,2,4,6", -1, 4, 1, 2}));  // SMT siblings offline: cores 0,2,4,6
+
+TEST_F(Dyn1Loader, DashFSetsTheFloorAndTheLimitStartsThere) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-c", "8", "-F", "3", "-s", side_}), 0);
+  EXPECT_EQ(state().floor, 3u);
+  EXPECT_EQ(state().limit, 3u);
+  EXPECT_EQ(state().half, 4u);
+  EXPECT_EQ(slurp(side_), "5");
+  seam_reset();
+  set_online("0-7");
+  seam_set_online_file(online_.c_str());
+  ASSERT_EQ(run({"-n", "-c", "8", "-F", "0", "-s", side_}), 0);
+  EXPECT_EQ(state().floor, 1u) << "-F 0 is raised to the minimum of one core";
+  EXPECT_EQ(state().limit, 1u);
+  EXPECT_EQ(slurp(side_), "7");
+}
+
+TEST_F(Dyn1Loader, MinimumCoresFollowEachP99Level) {
+  // A first sample has no rise, so the limit is exactly the matching line.
+  struct Level { unsigned p99, want; };
+  const Level levels[] = {{0, 2}, {499, 2}, {500, 4}, {699, 4}, {700, 6}};
+  for (auto level : levels) {
+    seam_reset();
+    set_online("0-7");
+    seam_set_online_file(online_.c_str());
+    ASSERT_EQ(run({"-n", "-c", "8", "-M", "700:6,0:2,500:4", "-f", feedback_, "-s", side_}), 0);
+    EXPECT_EQ(state().floor, 2u);
+    EXPECT_EQ(state().limit, 2u);
+    feed(1, level.p99);
+    tick();
+    EXPECT_EQ(limit(), level.want) << "p99 " << level.p99;
+  }
+}
+
+TEST_F(Dyn1Loader, OneFloorLevelDoesNotJumpToHalfTheTestSet) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-c", "8", "-M", "0:1", "-f", feedback_, "-s", side_}), 0);
+  EXPECT_EQ(state().floor, 1u);
+  EXPECT_EQ(state().limit, 1u);
+  feed(1, 500);
+  tick();
+  EXPECT_EQ(limit(), 1u) << "a list with no half line does not apply the half-SLO step";
+}
 
 TEST_F(Dyn1Loader, OnlineCountFallsBackWhenTheSysfsFileIsMissingOrEmpty) {
   seam_set_online_file("/nonexistent/online");
@@ -101,7 +143,7 @@ TEST_F(Dyn1Loader, HelpListsEveryOptionAndExitsSuccessfully) {
   testing::internal::CaptureStderr();
   EXPECT_EQ(run({"-h"}), 0);
   std::string help = testing::internal::GetCapturedStderr();
-  for (char f : {'n', 'v', 'c', 'f', 's', 'h'})
+  for (char f : {'n', 'v', 'c', 'F', 'M', 'C', 'S', 'R', 'b', 'B', 'f', 's', 'h'})
     EXPECT_TRUE(live::help_mentions_flag(help, f)) << "-" << f << " is not documented in:\n" << help;
   EXPECT_EQ(seam_loads(), 0u) << "-h must not load anything";
 }
@@ -145,7 +187,8 @@ TEST_F(Dyn1Loader, ReportIsOneLineWithTheDocumentedKeysInOrder) {
   start(8);
   std::string line = capture_report();
   std::regex format("^slo_runnable=\\d+ side_runnable=\\d+ other_runnable=\\d+ slo_cpus=\\S+ slo_limit=\\d+ "
-                    "p99_us=\\d+ slo_us=\\d+ enq_slo=\\d+ enq_side=\\d+ enq_other=\\d+ local=\\d+ dt_ms=100\\n$");
+                    "p99_us=\\d+ slo_us=\\d+ enq_slo=\\d+ enq_side=\\d+ enq_other=\\d+ local=\\d+ "
+                    "batch_switches=\\d+ batch_jobs=\\d+ dt_ms=100\\n$");
   EXPECT_TRUE(std::regex_match(line, format)) << line;
 }
 

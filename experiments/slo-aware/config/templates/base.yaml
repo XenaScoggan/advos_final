@@ -6,6 +6,24 @@ experiment:
   # config/scenarios/<name>.json
   scenario: changing
 
+  # dyn-1 only
+  config:
+    batch-background-jobs:
+      enabled: true
+      cooldown-ms: 2000
+    # floor: 2
+    minimum-cores:
+      # for floor, must be at least 1, else memcached may not run at all
+      - p99-above-ms: 0
+        cores: 2
+      - p99-above-ms: 500
+        cores: 4
+    shedding:
+      cooldown-ms: 3000
+      stop-at-p99-above-ms: 600
+    rise:
+      add-core-every-x-ms: 100
+
 # keys are memcached options without the leading dashes
 # anything from `memcached --help` can go here
 memcached:

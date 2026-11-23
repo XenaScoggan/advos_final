@@ -3,7 +3,7 @@ import shlex
 from pathlib import Path
 
 import yaml
-
+from config.dyn1 import Dyn1
 from config.scenario import load as load_scenario
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -51,6 +51,7 @@ class Config:
         if "slo-us" not in experiment:
             raise SystemExit("experiment.slo-us is required")
         self.slo_us = int(experiment["slo-us"])
+        self.dyn1 = Dyn1(experiment.get("config"))
         self.scenario = scenario
         self.memtier_args = option_args(memtier, "memtier_benchmark")
         if not self.memtier_args:

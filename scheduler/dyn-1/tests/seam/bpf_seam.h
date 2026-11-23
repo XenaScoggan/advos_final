@@ -44,6 +44,7 @@ void bseam_set_idle(uint64_t mask);
 uint64_t bseam_idle(void);
 void bseam_set_now(uint64_t ns);
 void bseam_set_maps(uint32_t slo_limit, uint32_t slo_floor);   /* what the loader writes */
+void bseam_set_batch(uint32_t enabled, uint64_t cooldown_ns);
 void bseam_task_init(struct task_struct *p, int id, const char *comm, int32_t cpu, uint64_t allowed);
 void bseam_rename(struct task_struct *p, const char *comm);
 void bseam_dsq_push(uint64_t dsq, struct task_struct *p);      /* pre-fill a queue */
