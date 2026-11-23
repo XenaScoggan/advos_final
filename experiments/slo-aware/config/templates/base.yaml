@@ -12,6 +12,7 @@ experiment:
     floor: 2
     shedding:
       cooldown-ms: 3000
+      stop-at-p99-above: 600
     rise:
       add-core-every-x-ms: 100
 
