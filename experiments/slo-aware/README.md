@@ -66,8 +66,9 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 
 - policy: grid search policy knobs?
     - re-org scheduler code into policies (each in a file)
-    - tracking stats of calls to each policy
+    - tracking stats of calls to each policy, grpah as color symbols of each policies in overlay plots
     - suite: add yaml w/ specific yamls in config (no gen fresh yamls)
+
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml

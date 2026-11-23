@@ -116,7 +116,7 @@ TEST_F(Dyn1Loader, HelpListsEveryOptionAndExitsSuccessfully) {
   testing::internal::CaptureStderr();
   EXPECT_EQ(run({"-h"}), 0);
   std::string help = testing::internal::GetCapturedStderr();
-  for (char f : {'n', 'v', 'c', 'F', 'C', 'S', 'b', 'B', 'f', 's', 'h'})
+  for (char f : {'n', 'v', 'c', 'F', 'C', 'S', 'R', 'b', 'B', 'f', 's', 'h'})
     EXPECT_TRUE(live::help_mentions_flag(help, f)) << "-" << f << " is not documented in:\n" << help;
   EXPECT_EQ(seam_loads(), 0u) << "-h must not load anything";
 }

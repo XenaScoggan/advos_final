@@ -17,27 +17,27 @@
 static __u32 feedback_seq;
 static __u32 feedback_p99_us;
 static __u32 feedback_slo_us;
-/* The previous one-second p99. A rise since that sample adds cores. */
-static __u32 p99_window[1];
-static __u32 p99_window_len;
 static __u32 slo_limit;
 static __u32 slo_cap;
 #include "floor.h"
 #include "shedding.h"
+#include "rise.h"
 /* p99 at or above half the SLO jumps the limit up to here. */
 static __u32 slo_half;
 
 static inline void policy_init(bool floor_set, __u32 floor_cores,
                                __u32 shed_cooldown_ms, bool shed_stop_set,
-                               __u32 shed_stop_above_us) {
+                               __u32 shed_stop_above_us, bool rise_set,
+                               __u32 rise_every_us) {
   floor_init(floor_set, floor_cores, slo_cap);
   shedding_init(shed_cooldown_ms, shed_stop_set, shed_stop_above_us);
+  rise_init(rise_set, rise_every_us);
   slo_half = floor_at_least(slo_cap / 2);
   slo_limit = slo_floor;
 }
 
 static inline void policy_on_feedback(__u32 seq, __u32 p99_us, __u32 slo_us) {
-  __u32 ago, step, add, previous;
+  __u32 add, previous;
 
   add = 0;
   previous = slo_limit;
@@ -45,17 +45,7 @@ static inline void policy_on_feedback(__u32 seq, __u32 p99_us, __u32 slo_us) {
     feedback_seq = seq;
     feedback_p99_us = p99_us;
     feedback_slo_us = slo_us;
-
-    /* Each 10% of the SLO in the rise since the previous second is one more core. */
-    ago = p99_window_len == 1 ? p99_window[0] : 0;
-    if (ago != 0 && p99_us > ago) {
-      step = slo_us / 10;
-      if (step == 0)
-        step = 1;
-      add = (p99_us - ago) / step;
-    }
-    p99_window[0] = p99_us;
-    p99_window_len = 1;
+    add = rise_cores(p99_us, slo_us);
   }
 
   if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)

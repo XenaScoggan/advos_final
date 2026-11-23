@@ -19,3 +19,8 @@ class Dyn1:
         self.shed_cooldown_ms = None if shed_cooldown is None else int(shed_cooldown)
         stop = shed.get("stop-at-p99-above-ms")
         self.shed_stop_above_us = None if stop is None else int(stop)
+        rise = raw.get("rise") or {}
+        if not isinstance(rise, dict):
+            rise = {}
+        every = rise.get("add-core-every-x-ms")
+        self.rise_every_us = None if every is None else int(every)
