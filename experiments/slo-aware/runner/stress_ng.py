@@ -144,9 +144,6 @@ class StressNg:
         except ValueError:
             return default
 
-    def _signal(self, pid, sig):
-        self._signal_many([pid], sig)
-
     def _signal_many(self, pids, sig):
         live = [str(pid) for pid in pids if Path(f"/proc/{pid}").exists()]
         if not live:
@@ -193,6 +190,7 @@ class StressNg:
         self._signal_many(parents, "INT")
 
     def _resize(self, want):
+        """Pause spare workers, and resume the same processes when cores return."""
         with self._lock:
             if self._watch_stop.is_set():
                 return
@@ -200,30 +198,9 @@ class StressNg:
             if want == self._running:
                 return
             if want < self._running:
-                # Finish together so one slow prime does not stall each slot.
-                leaving = [
-                    self._procs[index]
-                    for index in range(want, self._running)
-                    if self._procs[index].poll() is None
-                ]
-                self._request_exit(leaving)
-                deadline = time.time() + 0.5
-                while time.time() < deadline and any(
-                    proc.poll() is None for proc in leaving
-                ):
-                    time.sleep(0.02)
-                for proc in leaving:
-                    if proc.poll() is None:
-                        self._signal_many(self._workers(proc), "STOP")
+                self._signal_many(self._pids[want : self._running], "STOP")
             else:
-                for index in range(self._running, want):
-                    proc = self._procs[index]
-                    if proc.poll() is not None:
-                        self._spawn(index, fresh_log=False)
-                        if self._on_spawn is not None:
-                            self._on_spawn([self._pids[index]])
-                    else:
-                        self._signal(self._pids[index], "CONT")
+                self._signal_many(self._pids[self._running : want], "CONT")
             self._running = want
 
     def _watch(self):
