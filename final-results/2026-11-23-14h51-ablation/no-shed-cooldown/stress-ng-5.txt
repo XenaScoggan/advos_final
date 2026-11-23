@@ -1,0 +1,10 @@
+stress-ng: info:  [126766] setting to a infinite run per stressor
+stress-ng: info:  [126766] dispatching hogs: 1 prime
+stress-ng: metrc: [126766] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [126766]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [126766] prime          17038007     63.38     55.32      0.01    268835.50      307940.15
+stress-ng: info:  [126766] skipped: 0
+stress-ng: info:  [126766] passed: 1: prime (1)
+stress-ng: info:  [126766] failed: 0
+stress-ng: info:  [126766] metrics untrustworthy: 0
+stress-ng: info:  [126766] successful run completed in 1 min 3.38 secs

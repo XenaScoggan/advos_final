@@ -1,0 +1,16 @@
+# started on Mon Nov 23 14:52:39 2026
+
+
+ Performance counter stats for process id '123756,123776,123796,123806,123816,123826':
+
+         240754.43 msec task-clock                                                            
+               186      context-switches                                                      
+                10      cpu-migrations                                                        
+                 0      page-faults                                                           
+      785364051199      cycles                                                                
+     2224685061372      instructions                                                          
+          31030258      l2_cache_accesses_from_dc_misses                                      
+          18655787      l2_cache_misses_from_dc_misses                                        
+
+      50.170365619 seconds time elapsed
+

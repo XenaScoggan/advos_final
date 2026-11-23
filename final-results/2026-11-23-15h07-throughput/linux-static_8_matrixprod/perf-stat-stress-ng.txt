@@ -1,0 +1,16 @@
+# started on Mon Nov 23 15:13:40 2026
+
+
+ Performance counter stats for process id '136850,136863,136873,136883':
+
+         200826.80 msec task-clock                                                            
+               292      context-switches                                                      
+                 0      cpu-migrations                                                        
+                 0      page-faults                                                           
+      655159361221      cycles                                                                
+      762725230356      instructions                                                          
+      162469690077      l2_cache_accesses_from_dc_misses                                      
+          59787248      l2_cache_misses_from_dc_misses                                        
+
+      50.193395062 seconds time elapsed
+

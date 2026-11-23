@@ -1,0 +1,59 @@
+---
+build-info:
+      compiler: 'gcc 15.2.0'
+      source-date-epoch: 1771607837
+      stdc-version: '199901L'
+      stdc-hosted: '1'
+
+system-info:
+      stress-ng-version: '0.20.01'
+      run-by: 'root'
+      date-yyyy-mm-dd: '2026:11:23'
+      time-hh-mm-ss: '15:19:16'
+      epoch-secs: 1795447156
+      hostname: 'a'
+      sysname: 'Linux'
+      nodename: 'a'
+      release: '7.0.0-44-generic'
+      version: '#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026'
+      machine: 'x86_64'
+      compiler: 'gcc 15.2.0'
+      libc: 'glibc 2.42'
+      uptime: 12157
+      totalram: 96702427136
+      freeram: 86236688384
+      sharedram: 91615232
+      bufferram: 186421248
+      totalswap: 5317324800
+      freeswap: 5317324800
+      pagesize: 4096
+      cpus: 24
+      cpus-online: 12
+      ticks-per-second: 100
+
+metrics:
+    - stressor: matrix
+      bogo-ops: 107544
+      bogo-ops-per-second-usr-sys-time: 2660.566278
+      bogo-ops-per-second-real-time: 1716.336797
+      wall-clock-time: 62.659031
+      user-time: 40.418471
+      system-time: 0.002999
+      cpu-usage-per-instance: 64.510206
+      max-rss: 4272
+      add-matrix-ops-per-sec: 491213.271458
+      copy-matrix-ops-per-sec: 751799.974987
+      div-matrix-ops-per-sec: 444692.548968
+      frobenius-matrix-ops-per-sec: 66060.969506
+      hadamard-matrix-ops-per-sec: 515398.351270
+      identity-matrix-ops-per-sec: 397505.993659
+      mean-matrix-ops-per-sec: 504480.159827
+      mult-matrix-ops-per-sec: 765535.967307
+      negate-matrix-ops-per-sec: 763612.829198
+      prod-matrix-ops-per-sec: 382.532883
+      sub-matrix-ops-per-sec: 498136.021029
+      square-matrix-ops-per-sec: 182.196016
+      trans-matrix-ops-per-sec: 50087.373425
+      zero-matrix-ops-per-sec: 1083087.881123
+
+...

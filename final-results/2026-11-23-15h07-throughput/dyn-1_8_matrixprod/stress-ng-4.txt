@@ -1,0 +1,11 @@
+stress-ng: info:  [142236] setting to a infinite run per stressor
+stress-ng: info:  [142236] dispatching hogs: 1 matrix
+stress-ng: info:  [142237] matrix: using 192KB per stressor instance (total 192KB of 80.33GB available memory)
+stress-ng: metrc: [142236] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [142236]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [142236] matrix           107544     62.66     40.42      0.00      1716.34        2660.57
+stress-ng: info:  [142236] skipped: 0
+stress-ng: info:  [142236] passed: 1: matrix (1)
+stress-ng: info:  [142236] failed: 0
+stress-ng: info:  [142236] metrics untrustworthy: 0
+stress-ng: info:  [142236] successful run completed in 1 min 2.66 secs

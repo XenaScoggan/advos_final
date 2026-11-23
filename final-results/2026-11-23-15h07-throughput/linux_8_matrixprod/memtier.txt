@@ -1,0 +1,2804 @@
+# step seconds=10 processes=1 threads=4 clients=5 rate-limiting=100 requested=2000
+# process 0
+Writing results to stdout
+[RUN #1] Preparing benchmark client...
+[RUN #1] Launching threads now...
+[RUN #1  10%   1s] throughput 1,993 (avg: 1,993) ops/sec   58.81KB/sec (avg: 58.81KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  10%   1s] latency [inst    ] n=1994     p50  0.135   p95  0.423   p99  0.783 
+[RUN #1  10%   1s] latency [win60s  ] n=0        p50    -     p95    -     p99    -   
+[RUN #1  10%   1s] latency [overall ] n=0        p50    -     p95    -     p99    -    ms
+[RUN #1  20%   2s] throughput 2,007 (avg: 2,000) ops/sec   58.67KB/sec (avg: 58.74KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  20%   2s] latency [inst    ] n=2008     p50  0.151   p95  0.431   p99  0.535 
+[RUN #1  20%   2s] latency [win60s  ] n=1994     p50  0.135   p95  0.423   p99  0.783 
+[RUN #1  20%   2s] latency [overall ] n=1994     p50  0.135   p95  0.423   p99  0.783  ms
+[RUN #1  30%   3s] throughput 1,999 (avg: 2,000) ops/sec   58.30KB/sec (avg: 58.59KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  30%   3s] latency [inst    ] n=2000     p50  0.135   p95  0.271   p99  0.471 
+[RUN #1  30%   3s] latency [win60s  ] n=4002     p50  0.143   p95  0.423   p99  0.615 
+[RUN #1  30%   3s] latency [overall ] n=4002     p50  0.143   p95  0.423   p99  0.615  ms
+[RUN #1  40%   4s] throughput 1,999 (avg: 1,999) ops/sec   58.34KB/sec (avg: 58.53KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  40%   4s] latency [inst    ] n=2000     p50  0.143   p95  0.367   p99  0.567 
+[RUN #1  40%   4s] latency [win60s  ] n=6002     p50  0.135   p95  0.391   p99  0.559 
+[RUN #1  40%   4s] latency [overall ] n=6002     p50  0.135   p95  0.391   p99  0.559  ms
+[RUN #1  50%   5s] throughput 1,999 (avg: 1,999) ops/sec   58.26KB/sec (avg: 58.48KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  50%   5s] latency [inst    ] n=1608     p50  0.151   p95  0.423   p99  0.575 
+[RUN #1  50%   5s] latency [win60s  ] n=8394     p50  0.135   p95  0.391   p99  0.559 
+[RUN #1  50%   5s] latency [overall ] n=8394     p50  0.135   p95  0.391   p99  0.559  ms
+[RUN #1  60%   6s] throughput 1,999 (avg: 1,999) ops/sec   58.22KB/sec (avg: 58.43KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  60%   6s] latency [inst    ] n=1708     p50  0.135   p95  0.359   p99  0.567 
+[RUN #1  60%   6s] latency [win60s  ] n=10.2K    p50  0.143   p95  0.391   p99  0.559 
+[RUN #1  60%   6s] latency [overall ] n=10.2K    p50  0.143   p95  0.391   p99  0.559  ms
+[RUN #1  70%   7s] throughput 1,999 (avg: 1,999) ops/sec   58.30KB/sec (avg: 58.42KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  70%   7s] latency [inst    ] n=2006     p50  0.135   p95  0.439   p99  0.591 
+[RUN #1  70%   7s] latency [win60s  ] n=11.9K    p50  0.143   p95  0.391   p99  0.567 
+[RUN #1  70%   7s] latency [overall ] n=11.9K    p50  0.143   p95  0.391   p99  0.567  ms
+[RUN #1  80%   8s] throughput 2,001 (avg: 1,999) ops/sec   58.33KB/sec (avg: 58.41KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  80%   8s] latency [inst    ] n=1802     p50  0.151   p95  0.383   p99  0.535 
+[RUN #1  80%   8s] latency [win60s  ] n=14.3K    p50  0.143   p95  0.399   p99  0.575 
+[RUN #1  80%   8s] latency [overall ] n=14.3K    p50  0.143   p95  0.399   p99  0.575  ms
+[RUN #1  90%   9s] throughput 1,997 (avg: 1,999) ops/sec   58.33KB/sec (avg: 58.40KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  90%   9s] latency [inst    ] n=2000     p50  0.151   p95  0.439   p99  0.591 
+[RUN #1  90%   9s] latency [win60s  ] n=16.0K    p50  0.143   p95  0.399   p99  0.567 
+[RUN #1  90%   9s] latency [overall ] n=16.0K    p50  0.143   p95  0.399   p99  0.567  ms
+[RUN #1 100%  10s] throughput 1,999 (avg: 1,999) ops/sec   58.38KB/sec (avg: 58.40KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1 100%  10s] latency [inst    ] n=2000     p50  0.127   p95  0.391   p99  0.559 
+[RUN #1 100%  10s] latency [win60s  ] n=18.0K    p50  0.143   p95  0.407   p99  0.567 
+[RUN #1 100%  10s] latency [overall ] n=18.0K    p50  0.143   p95  0.407   p99  0.567  ms
+[RUN #1 100%  11s] throughput 1,999 (avg: 2,000) ops/sec   58.38KB/sec (avg: 58.41KB/sec)   miss   -   (avg: 100.00%)
+[RUN #1 100%  11s] latency [inst    ] n=0        p50    -     p95    -     p99    -   
+[RUN #1 100%  11s] latency [win60s  ] n=20.0K    p50  0.143   p95  0.407   p99  0.567 
+[RUN #1 100%  11s] latency [overall ] n=20.0K    p50  0.143   p95  0.407   p99  0.567  ms
+
+
+4         Threads
+5         Connections per thread
+10        Seconds
+
+
+ALL STATS
+============================================================================================================================
+Type         Ops/sec     Hits/sec   Misses/sec    Avg. Latency     p50 Latency     p95 Latency     p99 Latency       KB/sec 
+----------------------------------------------------------------------------------------------------------------------------
+Sets          182.10          ---          ---         0.19469         0.14300         0.44700         1.03100        12.41 
+Gets         1818.10         0.00      1818.10         0.16808         0.14300         0.39900         0.55900        46.00 
+Waits           0.00          ---          ---             ---             ---             ---             ---          --- 
+Totals       2000.20         0.00      1818.10         0.17050         0.14300         0.40700         0.56700        58.41 
+
+
+Request Latency Distribution
+Type     <= msec         Percent
+------------------------------------------------------------------------
+SET       0.063        0.000
+SET       0.079        5.000
+SET       0.095       10.000
+warning: GET miss rate 100.00% above target 1.00% (18181 misses / 18181 ops)
+
+CPU Utilization Summary
+  Total CPU time:   0.730s  (user 0.205s, sys 0.524s)
+  Wall time:        10.020s
+  Cores used:       0.073   (avg 1.8% across 4 worker threads)
+  Peak utilization: 8.2%
+SET       0.103       15.000
+SET       0.103       20.000
+SET       0.111       25.000
+SET       0.119       30.000
+SET       0.127       35.000
+SET       0.127       40.000
+SET       0.135       45.000
+SET       0.143       50.000
+SET       0.151       52.500
+SET       0.151       55.000
+SET       0.159       57.500
+SET       0.159       60.000
+SET       0.167       62.500
+SET       0.175       65.000
+SET       0.175       67.500
+SET       0.183       70.000
+SET       0.191       72.500
+SET       0.199       75.000
+SET       0.207       76.250
+SET       0.207       77.500
+SET       0.215       78.750
+SET       0.223       80.000
+SET       0.223       81.250
+SET       0.231       82.500
+SET       0.239       83.750
+SET       0.247       85.000
+SET       0.263       86.250
+SET       0.279       87.500
+SET       0.287       88.125
+SET       0.295       88.750
+SET       0.311       89.375
+SET       0.319       90.000
+SET       0.327       90.625
+SET       0.351       91.250
+SET       0.359       91.875
+SET       0.375       92.500
+SET       0.383       93.125
+SET       0.399       93.750
+SET       0.415       94.062
+SET       0.423       94.375
+SET       0.439       94.688
+SET       0.447       95.000
+SET       0.455       95.312
+SET       0.463       95.625
+SET       0.479       95.938
+SET       0.487       96.250
+SET       0.503       96.562
+SET       0.511       96.875
+SET       0.519       97.031
+SET       0.519       97.188
+SET       0.543       97.344
+SET       0.583       97.500
+SET       0.591       97.656
+SET       0.615       97.812
+SET       0.631       97.969
+SET       0.639       98.125
+SET       0.663       98.281
+SET       0.679       98.438
+SET       0.687       98.516
+SET       0.703       98.594
+SET       0.759       98.672
+SET       0.791       98.750
+SET       0.799       98.828
+SET       1.031       98.906
+SET       1.031       98.984
+SET       1.047       99.062
+SET       1.095       99.141
+SET       1.103       99.219
+SET       1.111       99.258
+SET       1.119       99.297
+SET       1.119       99.336
+SET       1.151       99.375
+SET       1.159       99.414
+SET       1.167       99.453
+SET       1.167       99.492
+SET       1.175       99.531
+SET       1.199       99.570
+SET       1.199       99.609
+SET       1.215       99.629
+SET       1.215       99.648
+SET       1.215       99.668
+SET       1.247       99.688
+SET       1.247       99.707
+SET       1.255       99.727
+SET       1.255       99.746
+SET       1.255       99.766
+SET       6.207       99.785
+SET       6.207       99.805
+SET       6.207       99.814
+SET       6.207       99.824
+SET       6.207       99.834
+SET       6.207       99.844
+SET       6.207       99.854
+SET       6.207       99.863
+SET       6.207       99.873
+SET       6.207       99.883
+SET       6.239       99.893
+SET       6.239       99.902
+SET       6.239       99.907
+SET       6.239       99.912
+SET       6.239       99.917
+SET       6.239       99.922
+SET       6.239       99.927
+SET       6.239       99.932
+SET       6.239       99.937
+SET       6.239       99.941
+SET       6.303       99.946
+SET       6.303      100.000
+---
+GET       0.055        0.000
+GET       0.079        5.000
+GET       0.087       10.000
+GET       0.095       15.000
+GET       0.103       20.000
+GET       0.111       25.000
+GET       0.111       30.000
+GET       0.119       35.000
+GET       0.127       40.000
+GET       0.135       45.000
+GET       0.143       50.000
+GET       0.143       52.500
+GET       0.151       55.000
+GET       0.151       57.500
+GET       0.159       60.000
+GET       0.159       62.500
+GET       0.167       65.000
+GET       0.175       67.500
+GET       0.175       70.000
+GET       0.183       72.500
+GET       0.191       75.000
+GET       0.199       76.250
+GET       0.199       77.500
+GET       0.207       78.750
+GET       0.207       80.000
+GET       0.215       81.250
+GET       0.223       82.500
+GET       0.231       83.750
+GET       0.239       85.000
+GET       0.247       86.250
+GET       0.263       87.500
+GET       0.271       88.125
+GET       0.279       88.750
+GET       0.287       89.375
+GET       0.295       90.000
+GET       0.311       90.625
+GET       0.319       91.250
+GET       0.335       91.875
+GET       0.343       92.500
+GET       0.359       93.125
+GET       0.375       93.750
+GET       0.383       94.062
+GET       0.391       94.375
+GET       0.399       94.688
+GET       0.399       95.000
+GET       0.415       95.312
+GET       0.423       95.625
+GET       0.431       95.938
+GET       0.439       96.250
+GET       0.447       96.562
+GET       0.455       96.875
+GET       0.455       97.031
+GET       0.463       97.188
+GET       0.471       97.344
+GET       0.471       97.500
+GET       0.479       97.656
+GET       0.487       97.812
+GET       0.487       97.969
+GET       0.495       98.125
+GET       0.503       98.281
+GET       0.511       98.438
+GET       0.511       98.516
+GET       0.519       98.594
+GET       0.519       98.672
+GET       0.527       98.750
+GET       0.535       98.828
+GET       0.543       98.906
+GET       0.551       98.984
+GET       0.559       99.062
+GET       0.567       99.141
+GET       0.575       99.219
+GET       0.583       99.258
+GET       0.591       99.297
+GET       0.591       99.336
+GET       0.599       99.375
+GET       0.599       99.414
+GET       0.607       99.453
+GET       0.607       99.492
+GET       0.615       99.531
+GET       0.623       99.570
+GET       0.623       99.609
+GET       0.631       99.629
+GET       0.631       99.648
+GET       0.631       99.668
+GET       0.639       99.688
+GET       0.639       99.707
+GET       0.647       99.727
+GET       0.655       99.746
+GET       0.663       99.766
+GET       0.663       99.785
+GET       0.671       99.805
+GET       0.679       99.814
+GET       0.679       99.824
+GET       0.679       99.834
+GET       0.679       99.844
+GET       0.687       99.854
+GET       0.687       99.863
+GET       0.695       99.873
+GET       0.695       99.883
+GET       0.703       99.893
+GET       0.711       99.902
+GET       0.711       99.907
+GET       0.711       99.912
+GET       0.711       99.917
+GET       0.719       99.922
+GET       0.719       99.927
+GET       0.727       99.932
+GET       0.727       99.937
+GET       0.735       99.941
+GET       0.735       99.946
+GET       0.735       99.951
+GET       0.735       99.954
+GET       0.743       99.956
+GET       0.743       99.958
+GET       0.743       99.961
+GET       0.743       99.963
+GET       0.743       99.966
+GET       0.743       99.968
+GET       0.743       99.971
+GET       0.751       99.973
+GET       0.751       99.976
+GET       0.751       99.977
+GET       0.767       99.978
+GET       0.767       99.979
+GET       0.767       99.980
+GET       0.767       99.982
+GET       0.767       99.983
+GET       0.927       99.984
+GET       0.927       99.985
+GET       0.927       99.987
+GET       0.927       99.988
+GET       0.927       99.988
+GET       1.007       99.989
+GET       1.007       99.990
+GET       1.007       99.990
+GET       1.007       99.991
+GET       1.007       99.991
+GET       1.007       99.992
+GET       1.007       99.993
+GET       1.007       99.993
+GET       1.007       99.994
+GET       1.007       99.994
+GET       1.087       99.995
+GET       1.087      100.000
+---
+WAIT      0.000      100.000
+# step seconds=16 processes=1 threads=4 clients=10 rate-limiting=1000 requested=40000 hold_seconds=6
+# process 0
+Writing results to stdout
+[RUN #1] Preparing benchmark client...
+[RUN #1] Client staircase pattern (per thread x 4 threads):
+  Step 0:   0s -   1s :   1 clients  ██
+  Step 1:   1s -   2s :   2 clients  ████
+  Step 2:   2s -   3s :   3 clients  ██████
+  Step 3:   3s -   4s :   4 clients  ████████
+  Step 4:   4s -   5s :   5 clients  ██████████
+  Step 5:   5s -   6s :   6 clients  ████████████
+  Step 6:   6s -   7s :   7 clients  ██████████████
+  Step 7:   7s -   8s :   8 clients  ████████████████
+  Step 8:   8s -   9s :   9 clients  ██████████████████
+  Step 9:   9s -  16s :  10 clients  ████████████████████  (max)
+  Total max connections: 10 x 4 = 40
+  Minimum time to reach max: 9s (test_time: 16s OK)
+
+[RUN #1] Launching threads now...
+[RUN #1   6%   12s] throughput 3,999 (avg: 3,999) ops/sec   116.84KB/sec (avg: 116.84KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1   6%   12s] latency [inst    ] n=3004     p50  0.071   p95  0.151   p99  0.223 
+[RUN #1   6%   12s] latency [win60s  ] n=1000     p50  0.071   p95  0.159   p99  0.199 
+[RUN #1   6%   12s] latency [overall ] n=1000     p50  0.071   p95  0.159   p99  0.199  ms
+[RUN #1  13%   13s] throughput 8,038 (avg: 6,018) ops/sec   234.64KB/sec (avg: 175.73KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  13%   13s] latency [inst    ] n=5029     p50  0.071   p95  0.119   p99  0.159 
+[RUN #1  13%   13s] latency [win60s  ] n=7013     p50  0.071   p95  0.127   p99  0.191 
+[RUN #1  13%   13s] latency [overall ] n=7013     p50  0.071   p95  0.127   p99  0.191  ms
+[RUN #1  19%   14s] throughput 11,995 (avg: 8,010) ops/sec   350.12KB/sec (avg: 233.85KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  19%   14s] latency [inst    ] n=12.0K    p50  0.079   p95  0.135   p99  0.175 
+[RUN #1  19%   14s] latency [win60s  ] n=12.0K    p50  0.071   p95  0.127   p99  0.183 
+[RUN #1  19%   14s] latency [overall ] n=12.0K    p50  0.071   p95  0.127   p99  0.183  ms
+[RUN #1  25%   15s] throughput 15,977 (avg: 10,002) ops/sec   466.44KB/sec (avg: 291.99KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  25%   15s] latency [inst    ] n=15.9K    p50  0.079   p95  0.127   p99  0.167 
+[RUN #1  25%   15s] latency [win60s  ] n=24.0K    p50  0.071   p95  0.127   p99  0.175 
+[RUN #1  25%   15s] latency [overall ] n=24.0K    p50  0.071   p95  0.127   p99  0.175  ms
+[RUN #1  31%   16s] throughput 19,961 (avg: 11,993) ops/sec   582.71KB/sec (avg: 350.13KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  31%   16s] latency [inst    ] n=15.0K    p50  0.095   p95  0.151   p99  0.207 
+[RUN #1  31%   16s] latency [win60s  ] n=44.9K    p50  0.079   p95  0.127   p99  0.175 
+[RUN #1  31%   16s] latency [overall ] n=44.9K    p50  0.079   p95  0.127   p99  0.175  ms
+[RUN #1  38%   17s] throughput 24,009 (avg: 13,996) ops/sec   700.90KB/sec (avg: 408.59KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  38%   17s] latency [inst    ] n=23.0K    p50  0.095   p95  0.159   p99  0.231 
+[RUN #1  38%   17s] latency [win60s  ] n=60.9K    p50  0.079   p95  0.135   p99  0.183 
+[RUN #1  38%   17s] latency [overall ] n=60.9K    p50  0.079   p95  0.135   p99  0.183  ms
+[RUN #1  44%   18s] throughput 27,973 (avg: 15,993) ops/sec   816.53KB/sec (avg: 466.87KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  44%   18s] latency [inst    ] n=26.0K    p50  0.095   p95  0.167   p99  0.247 
+[RUN #1  44%   18s] latency [win60s  ] n=85.9K    p50  0.087   p95  0.143   p99  0.199 
+[RUN #1  44%   18s] latency [overall ] n=85.9K    p50  0.087   p95  0.143   p99  0.199  ms
+[RUN #1  50%   19s] throughput 31,967 (avg: 17,990) ops/sec   933.22KB/sec (avg: 525.17KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  50%   19s] latency [inst    ] n=29.0K    p50  0.103   p95  0.175   p99  0.239 
+[RUN #1  50%   19s] latency [win60s  ] n=114.9K   p50  0.087   p95  0.151   p99  0.207 
+[RUN #1  50%   19s] latency [overall ] n=114.9K   p50  0.087   p95  0.151   p99  0.207  ms
+[RUN #1  56%   20s] throughput 35,971 (avg: 19,988) ops/sec   1.03MB/sec (avg: 583.50KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  56%   20s] latency [inst    ] n=30.0K    p50  0.103   p95  0.231   p99  0.439 
+[RUN #1  56%   20s] latency [win60s  ] n=149.8K   p50  0.087   p95  0.159   p99  0.231 
+[RUN #1  56%   20s] latency [overall ] n=149.8K   p50  0.087   p95  0.159   p99  0.231  ms
+[RUN #1  63%  21s] throughput 40,071 (avg: 21,996) ops/sec   1.14MB/sec (avg: 642.12KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  63%  21s] latency [inst    ] n=19.2K    p50  0.103   p95  0.239   p99  0.367 
+[RUN #1  63%  21s] latency [win60s  ] n=200.8K   p50  0.095   p95  0.191   p99  0.319 
+[RUN #1  63%  21s] latency [overall ] n=200.8K   p50  0.095   p95  0.191   p99  0.319  ms
+[RUN #1  69%  22s] throughput 40,069 (avg: 23,639) ops/sec   1.14MB/sec (avg: 690.06KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  69%  22s] latency [inst    ] n=23.3K    p50  0.095   p95  0.255   p99  0.447 
+[RUN #1  69%  22s] latency [win60s  ] n=236.8K   p50  0.095   p95  0.207   p99  0.343 
+[RUN #1  69%  22s] latency [overall ] n=236.8K   p50  0.095   p95  0.207   p99  0.343  ms
+[RUN #1  75%  23s] throughput 39,872 (avg: 24,992) ops/sec   1.14MB/sec (avg: 729.52KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  75%  23s] latency [inst    ] n=27.2K    p50  0.103   p95  0.207   p99  0.287 
+[RUN #1  75%  23s] latency [win60s  ] n=272.7K   p50  0.095   p95  0.215   p99  0.359 
+[RUN #1  75%  23s] latency [overall ] n=272.7K   p50  0.095   p95  0.215   p99  0.359  ms
+[RUN #1  81%  24s] throughput 39,860 (avg: 26,136) ops/sec   1.14MB/sec (avg: 762.90KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  81%  24s] latency [inst    ] n=39.1K    p50  0.103   p95  0.207   p99  0.295 
+[RUN #1  81%  24s] latency [win60s  ] n=306.7K   p50  0.095   p95  0.215   p99  0.351 
+[RUN #1  81%  24s] latency [overall ] n=306.7K   p50  0.095   p95  0.215   p99  0.351  ms
+[RUN #1  88%  25s] throughput 40,127 (avg: 27,136) ops/sec   1.14MB/sec (avg: 792.07KB/sec)   miss 99.99% (avg: 100.00%)
+[RUN #1  88%  25s] latency [inst    ] n=24.1K    p50  0.095   p95  0.167   p99  0.239 
+[RUN #1  88%  25s] latency [win60s  ] n=355.8K   p50  0.095   p95  0.215   p99  0.343 
+[RUN #1  88%  25s] latency [overall ] n=355.8K   p50  0.095   p95  0.215   p99  0.343  ms
+[RUN #1  94%  26s] throughput 40,091 (avg: 27,999) ops/sec   1.14MB/sec (avg: 817.29KB/sec)   miss 99.99% (avg: 100.00%)
+[RUN #1  94%  26s] latency [inst    ] n=23.3K    p50  0.095   p95  0.183   p99  0.247 
+[RUN #1  94%  26s] latency [win60s  ] n=396.8K   p50  0.095   p95  0.207   p99  0.335 
+[RUN #1  94%  26s] latency [overall ] n=396.8K   p50  0.095   p95  0.207   p99  0.335  ms
+[RUN #1 100%  27s] throughput 39,793 (avg: 28,735) ops/sec   1.13MB/sec (avg: 838.78KB/sec)   miss 99.99% (avg: 100.00%)
+[RUN #1 100%  27s] latency [inst    ] n=27.0K    p50  0.095   p95  0.191   p99  0.287 
+[RUN #1 100%  27s] latency [win60s  ] n=432.8K   p50  0.095   p95  0.207   p99  0.335 
+[RUN #1 100%  27s] latency [overall ] n=432.8K   p50  0.095   p95  0.207   p99  0.335  ms
+[RUN #1 106%  28s] throughput 39,793 (avg: 28,742) ops/sec   1.13MB/sec (avg: 838.97KB/sec)   miss   -   (avg: 100.00%)
+[RUN #1 106%  28s] latency [inst    ] n=0        p50    -     p95    -     p99    -   
+[RUN #1 106%  28s] latency [win60s  ] n=459.8K   p50  0.095   p95  0.207   p99  0.335 
+[RUN #1 106%  28s] latency [overall ] n=459.8K   p50  0.095   p95  0.207   p99  0.335  ms
+
+
+4         Threads
+10        Connections per thread
+16        Seconds
+
+
+ALL STATS
+============================================================================================================================
+Type         Ops/sec     Hits/sec   Misses/sec    Avg. Latency     p50 Latency     p95 Latency     p99 Latency       KB/sec 
+----------------------------------------------------------------------------------------------------------------------------
+Sets         2614.12          ---          ---         0.11314         0.10300         0.21500         0.34300       178.37 
+Gets        26128.38         0.75     26127.62         0.10953         0.09500         0.20700         0.33500       660.61 
+Waits           0.00          ---          ---             ---             ---             ---             ---          --- 
+Totals      28742.50         0.75     26127.62         0.10986         0.09500         0.20700         0.33500       838.97 
+
+
+Request Latency Distribution
+Type     <= msec         Percent
+------------------------------------------------------------------------
+SET       0.047        0.000
+SET       0.063        5.000
+SET       0.071       10.000
+SET       0.071       15.000
+SET       0.079       20.000
+SET       0.079       25.000
+SET       0.087       30.000
+SET       0.087       35.000
+SET       0.095       40.000
+SET       0.095       45.000
+SET       0.103       50.000
+SET       0.103       52.500
+SET       0.103       55.000
+SET       0.103       57.500
+SET       0.111       60.000
+SET       0.111       62.500
+SET       0.119       65.000
+SET       0.119       67.500
+SET       0.119       70.000
+SET       0.127       72.500
+SET       0.127       75.000
+SET       0.135       76.250
+warning: GET miss rate 100.00% above target 1.00% (418042 misses / 418054 ops)
+
+CPU Utilization Summary
+  Total CPU time:   8.571s  (user 1.966s, sys 6.605s)
+  Wall time:        16.020s
+  Cores used:       0.535   (avg 13.4% across 4 worker threads)
+  Peak utilization: 73.1%
+SET       0.135       77.500
+SET       0.135       78.750
+SET       0.143       80.000
+SET       0.143       81.250
+SET       0.151       82.500
+SET       0.151       83.750
+SET       0.159       85.000
+SET       0.159       86.250
+SET       0.167       87.500
+SET       0.167       88.125
+SET       0.167       88.750
+SET       0.175       89.375
+SET       0.175       90.000
+SET       0.183       90.625
+SET       0.183       91.250
+SET       0.183       91.875
+SET       0.191       92.500
+SET       0.199       93.125
+SET       0.199       93.750
+SET       0.207       94.062
+SET       0.207       94.375
+SET       0.207       94.688
+SET       0.215       95.000
+SET       0.215       95.312
+SET       0.223       95.625
+SET       0.223       95.938
+SET       0.231       96.250
+SET       0.239       96.562
+SET       0.239       96.875
+SET       0.247       97.031
+SET       0.247       97.188
+SET       0.255       97.344
+SET       0.255       97.500
+SET       0.263       97.656
+SET       0.271       97.812
+SET       0.279       97.969
+SET       0.287       98.125
+SET       0.287       98.281
+SET       0.295       98.438
+SET       0.303       98.516
+SET       0.311       98.594
+SET       0.311       98.672
+SET       0.319       98.750
+SET       0.327       98.828
+SET       0.335       98.906
+SET       0.343       98.984
+SET       0.351       99.062
+SET       0.359       99.141
+SET       0.375       99.219
+SET       0.375       99.258
+SET       0.383       99.297
+SET       0.391       99.336
+SET       0.407       99.375
+SET       0.415       99.414
+SET       0.423       99.453
+SET       0.431       99.492
+SET       0.447       99.531
+SET       0.455       99.570
+SET       0.471       99.609
+SET       0.479       99.629
+SET       0.495       99.648
+SET       0.511       99.668
+SET       0.519       99.688
+SET       0.527       99.707
+SET       0.543       99.727
+SET       0.551       99.746
+SET       0.567       99.766
+SET       0.591       99.785
+SET       0.623       99.805
+SET       0.623       99.814
+SET       0.639       99.824
+SET       0.663       99.834
+SET       0.671       99.844
+SET       0.687       99.854
+SET       0.703       99.863
+SET       0.727       99.873
+SET       0.751       99.883
+SET       0.759       99.893
+SET       0.791       99.902
+SET       0.799       99.907
+SET       0.815       99.912
+SET       0.855       99.917
+SET       0.879       99.922
+SET       0.927       99.927
+SET       0.967       99.932
+SET       1.023       99.937
+SET       1.031       99.941
+SET       1.111       99.946
+SET       1.175       99.951
+SET       1.199       99.954
+SET       1.207       99.956
+SET       1.263       99.958
+SET       1.407       99.961
+SET       1.471       99.963
+SET       1.543       99.966
+SET       1.567       99.968
+SET       1.623       99.971
+SET       1.743       99.973
+SET       1.783       99.976
+SET       1.783       99.977
+SET       1.783       99.978
+SET       1.831       99.979
+SET       1.831       99.980
+SET       1.863       99.982
+SET       1.863       99.983
+SET       1.863       99.984
+SET       1.863       99.985
+SET       1.943       99.987
+SET       1.943       99.988
+SET       2.023       99.988
+SET       2.023       99.989
+SET       2.023       99.990
+SET       2.023       99.990
+SET       2.023       99.991
+SET       2.023       99.991
+SET       2.023       99.992
+SET       2.023       99.993
+SET       2.095       99.993
+SET       2.095       99.994
+SET       2.095       99.994
+SET       2.095       99.995
+SET       2.095       99.995
+SET       2.095       99.995
+SET       2.111       99.995
+SET       2.111       99.996
+SET       2.111       99.996
+SET       2.111       99.996
+SET       2.111       99.997
+SET       2.111       99.997
+SET       2.111       99.997
+SET       2.111       99.997
+SET       2.111       99.997
+SET       2.111       99.998
+SET       2.175       99.998
+SET       2.175      100.000
+---
+GET       0.039        0.000
+GET       0.063        5.000
+GET       0.063       10.000
+GET       0.071       15.000
+GET       0.071       20.000
+GET       0.079       25.000
+GET       0.079       30.000
+GET       0.087       35.000
+GET       0.087       40.000
+GET       0.095       45.000
+GET       0.095       50.000
+GET       0.095       52.500
+GET       0.103       55.000
+GET       0.103       57.500
+GET       0.103       60.000
+GET       0.111       62.500
+GET       0.111       65.000
+GET       0.111       67.500
+GET       0.119       70.000
+GET       0.119       72.500
+GET       0.127       75.000
+GET       0.127       76.250
+GET       0.135       77.500
+GET       0.135       78.750
+GET       0.135       80.000
+GET       0.143       81.250
+GET       0.143       82.500
+GET       0.151       83.750
+GET       0.151       85.000
+GET       0.159       86.250
+GET       0.159       87.500
+GET       0.159       88.125
+GET       0.167       88.750
+GET       0.167       89.375
+GET       0.167       90.000
+GET       0.175       90.625
+GET       0.175       91.250
+GET       0.183       91.875
+GET       0.183       92.500
+GET       0.191       93.125
+GET       0.199       93.750
+GET       0.199       94.062
+GET       0.199       94.375
+GET       0.207       94.688
+GET       0.207       95.000
+GET       0.215       95.312
+GET       0.215       95.625
+GET       0.223       95.938
+GET       0.223       96.250
+GET       0.231       96.562
+GET       0.239       96.875
+GET       0.239       97.031
+GET       0.239       97.188
+GET       0.247       97.344
+GET       0.247       97.500
+GET       0.255       97.656
+GET       0.263       97.812
+GET       0.263       97.969
+GET       0.271       98.125
+GET       0.279       98.281
+GET       0.287       98.438
+GET       0.295       98.516
+GET       0.295       98.594
+GET       0.303       98.672
+GET       0.311       98.750
+GET       0.319       98.828
+GET       0.319       98.906
+GET       0.335       98.984
+GET       0.343       99.062
+GET       0.351       99.141
+GET       0.359       99.219
+GET       0.367       99.258
+GET       0.375       99.297
+GET       0.383       99.336
+GET       0.391       99.375
+GET       0.399       99.414
+GET       0.407       99.453
+GET       0.423       99.492
+GET       0.431       99.531
+GET       0.447       99.570
+GET       0.463       99.609
+GET       0.471       99.629
+GET       0.479       99.648
+GET       0.495       99.668
+GET       0.503       99.688
+GET       0.511       99.707
+GET       0.527       99.727
+GET       0.535       99.746
+GET       0.551       99.766
+GET       0.575       99.785
+GET       0.599       99.805
+GET       0.615       99.814
+GET       0.623       99.824
+GET       0.647       99.834
+GET       0.663       99.844
+GET       0.687       99.854
+GET       0.711       99.863
+GET       0.735       99.873
+GET       0.767       99.883
+GET       0.791       99.893
+GET       0.831       99.902
+GET       0.847       99.907
+GET       0.879       99.912
+GET       0.903       99.917
+GET       0.935       99.922
+GET       0.975       99.927
+GET       0.991       99.932
+GET       1.023       99.937
+GET       1.063       99.941
+GET       1.103       99.946
+GET       1.143       99.951
+GET       1.199       99.954
+GET       1.223       99.956
+GET       1.271       99.958
+GET       1.327       99.961
+GET       1.383       99.963
+GET       1.415       99.966
+GET       1.455       99.968
+GET       1.503       99.971
+GET       1.543       99.973
+GET       1.655       99.976
+GET       1.663       99.977
+GET       1.719       99.978
+GET       1.743       99.979
+GET       1.767       99.980
+GET       1.775       99.982
+GET       1.831       99.983
+GET       1.847       99.984
+GET       1.871       99.985
+GET       1.943       99.987
+GET       2.023       99.988
+GET       2.031       99.988
+GET       2.039       99.989
+GET       2.063       99.990
+GET       2.095       99.990
+GET       2.111       99.991
+GET       2.111       99.991
+GET       2.127       99.992
+GET       2.127       99.993
+GET       2.143       99.993
+GET       2.159       99.994
+GET       2.175       99.994
+GET       2.271       99.995
+GET       2.287       99.995
+GET       2.303       99.995
+GET       2.463       99.995
+GET       2.463       99.996
+GET       2.463       99.996
+GET       2.495       99.996
+GET       2.591       99.997
+GET       2.831       99.997
+GET       2.831       99.997
+GET       2.831       99.997
+GET       2.847       99.997
+GET       2.847       99.998
+GET       2.879       99.998
+GET       2.879       99.998
+GET       2.879       99.998
+GET       2.879       99.998
+GET       2.879       99.998
+GET       2.879       99.998
+GET       2.879       99.999
+GET       2.895       99.999
+GET       2.895       99.999
+GET       2.895       99.999
+GET       3.071       99.999
+GET       3.071       99.999
+GET       3.071       99.999
+GET       3.087       99.999
+GET       3.087       99.999
+GET       3.087       99.999
+GET       3.087       99.999
+GET       3.087       99.999
+GET       3.087       99.999
+GET       3.087       99.999
+GET       3.087       99.999
+GET       3.087       99.999
+GET       3.087      100.000
+GET       3.167      100.000
+GET       3.167      100.000
+GET       3.167      100.000
+GET       3.167      100.000
+GET       3.167      100.000
+GET       3.167      100.000
+GET       3.167      100.000
+GET       3.167      100.000
+GET       3.167      100.000
+GET       3.167      100.000
+GET       3.231      100.000
+GET       3.231      100.000
+---
+WAIT      0.000      100.000
+# step seconds=5 processes=2 threads=4 clients=5 rate-limiting=2500 requested=100000
+# process 0
+Writing results to stdout
+[RUN #1] Preparing benchmark client...
+[RUN #1] Client staircase pattern (per thread x 4 threads):
+  Step 0:   0s -   1s :   1 clients  ████
+  Step 1:   1s -   2s :   2 clients  ████████
+  Step 2:   2s -   3s :   3 clients  ████████████
+  Step 3:   3s -   4s :   4 clients  ████████████████
+  Step 4:   4s -   5s :   5 clients  ████████████████████  (max)
+  Total max connections: 5 x 4 = 20
+  Minimum time to reach max: 4s (test_time: 5s OK)
+
+[RUN #1] Launching threads now...
+[RUN #1  20%   29s] throughput 10,024 (avg: 10,024) ops/sec   292.72KB/sec (avg: 292.72KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  20%   29s] latency [inst    ] n=7510     p50  0.063   p95  0.095   p99  0.127 
+[RUN #1  20%   29s] latency [win60s  ] n=2519     p50  0.063   p95  0.087   p99  0.127 
+[RUN #1  20%   29s] latency [overall ] n=2519     p50  0.063   p95  0.087   p99  0.127  ms
+[RUN #1  40%   30s] throughput 20,014 (avg: 15,018) ops/sec   584.27KB/sec (avg: 438.47KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  40%   30s] latency [inst    ] n=19.9K    p50  0.071   p95  0.103   p99  0.135 
+[RUN #1  40%   30s] latency [win60s  ] n=10.0K    p50  0.063   p95  0.095   p99  0.127 
+[RUN #1  40%   30s] latency [overall ] n=10.0K    p50  0.063   p95  0.095   p99  0.127  ms
+[RUN #1  60%   31s] throughput 29,944 (avg: 19,993) ops/sec   874.06KB/sec (avg: 583.65KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  60%   31s] latency [inst    ] n=20.0K    p50  0.087   p95  0.231   p99  0.351 
+[RUN #1  60%   31s] latency [win60s  ] n=39.9K    p50  0.071   p95  0.159   p99  0.295 
+[RUN #1  60%   31s] latency [overall ] n=39.9K    p50  0.071   p95  0.159   p99  0.295  ms
+[RUN #1  80%   32s] throughput 39,922 (avg: 24,975) ops/sec   1.14MB/sec (avg: 729.09KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  80%   32s] latency [inst    ] n=22.4K    p50  0.111   p95  0.295   p99  0.439 
+[RUN #1  80%   32s] latency [win60s  ] n=77.4K    p50  0.087   p95  0.231   p99  0.375 
+[RUN #1  80%   32s] latency [overall ] n=77.4K    p50  0.087   p95  0.231   p99  0.375  ms
+[RUN #1 100%   33s] throughput 39,922 (avg: 29,959) ops/sec   1.14MB/sec (avg: 874.49KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1 100%   33s] latency [inst    ] n=24.9K    p50  0.119   p95  0.311   p99  0.495 
+[RUN #1 100%   33s] latency [win60s  ] n=124.8K   p50  0.095   p95  0.279   p99  0.439 
+[RUN #1 100%   33s] latency [overall ] n=124.8K   p50  0.095   p95  0.279   p99  0.439  ms
+[RUN #1 120%   34s] throughput 39,922 (avg: 29,962) ops/sec   1.14MB/sec (avg: 874.60KB/sec)   miss   -   (avg: 100.00%)
+[RUN #1 120%   34s] latency [inst    ] n=0        p50    -     p95    -     p99    -   
+[RUN #1 120%   34s] latency [win60s  ] n=149.8K   p50  0.095   p95  0.287   p99  0.447 
+[RUN #1 120%   34s] latency [overall ] n=149.8K   p50  0.095   p95  0.287   p99  0.447  ms
+
+
+4         Threads
+5         Connections per thread
+5         Seconds
+
+
+ALL STATS
+============================================================================================================================
+Type         Ops/sec     Hits/sec   Misses/sec    Avg. Latency     p50 Latency     p95 Latency     p99 Latency       KB/sec 
+----------------------------------------------------------------------------------------------------------------------------
+Sets         2725.77          ---          ---         0.12716         0.10300         0.28700         0.45500       185.95 
+Gets        27237.07         0.00     27237.07         0.12309         0.09500         0.28700         0.44700       688.64 
+Waits           0.00          ---          ---             ---             ---             ---             ---          --- 
+Totals      29962.84         0.00     27237.07         0.12346         0.09500         0.28700         0.44700       874.60 
+
+
+Request Latency Distribution
+Type     <= msec         Percent
+------------------------------------------------------------------------
+SET       0.055        0.000
+SET       0.063        5.000
+SET       0.071       10.000
+SET       0.071       15.000
+SET       0.079       20.000
+SET       0.079       25.000
+SET       0.087       30.000
+SET       0.087       35.000
+SET       0.095       40.000
+SET       0.095       45.000
+SET       0.103       50.000
+SET       0.103       52.500
+SET       0.111       55.000
+SET       0.111       57.500
+SET       0.111       60.000
+SET       0.119       62.500
+SET       0.127       65.000
+SET       0.127       67.500
+SET       0.135       70.000
+SET       0.143       72.500
+SET       0.151       75.000
+SET       0.151       76.250
+SET       0.159       77.500
+SET       0.159       78.750
+SET       0.167       80.000
+SET       0.175       81.250
+SET       0.183       82.500
+SET       0.183       83.750
+SET       0.191       85.000
+SET       0.199       86.250
+SET       0.207       87.500
+SET       0.215       88.125
+SET       0.215       88.750
+warning: GET miss rate 100.00% above target 1.00% (136187 misses / 136187 ops)
+
+CPU Utilization Summary
+  Total CPU time:   3.483s  (user 0.823s, sys 2.660s)
+  Wall time:        5.016s
+  Cores used:       0.694   (avg 17.3% across 4 worker threads)
+  Peak utilization: 92.6%
+SET       0.223       89.375
+SET       0.223       90.000
+SET       0.231       90.625
+SET       0.239       91.250
+SET       0.247       91.875
+SET       0.255       92.500
+SET       0.263       93.125
+SET       0.271       93.750
+SET       0.271       94.062
+SET       0.279       94.375
+SET       0.287       94.688
+SET       0.287       95.000
+SET       0.295       95.312
+SET       0.303       95.625
+SET       0.311       95.938
+SET       0.319       96.250
+SET       0.327       96.562
+SET       0.335       96.875
+SET       0.343       97.031
+SET       0.343       97.188
+SET       0.351       97.344
+SET       0.359       97.500
+SET       0.367       97.656
+SET       0.367       97.812
+SET       0.375       97.969
+SET       0.383       98.125
+SET       0.399       98.281
+SET       0.407       98.438
+SET       0.415       98.516
+SET       0.415       98.594
+SET       0.415       98.672
+SET       0.423       98.750
+SET       0.431       98.828
+SET       0.439       98.906
+SET       0.455       98.984
+SET       0.463       99.062
+SET       0.471       99.141
+SET       0.487       99.219
+SET       0.495       99.258
+SET       0.503       99.297
+SET       0.503       99.336
+SET       0.511       99.375
+SET       0.519       99.414
+SET       0.527       99.453
+SET       0.543       99.492
+SET       0.559       99.531
+SET       0.567       99.570
+SET       0.575       99.609
+SET       0.583       99.629
+SET       0.599       99.648
+SET       0.607       99.668
+SET       0.607       99.688
+SET       0.615       99.707
+SET       0.631       99.727
+SET       0.639       99.746
+SET       0.647       99.766
+SET       0.647       99.785
+SET       0.655       99.805
+SET       0.663       99.814
+SET       0.695       99.824
+SET       0.727       99.834
+SET       0.735       99.844
+SET       0.759       99.854
+SET       0.767       99.863
+SET       0.767       99.873
+SET       0.799       99.883
+SET       0.815       99.893
+SET       0.831       99.902
+SET       0.839       99.907
+SET       0.847       99.912
+SET       0.847       99.917
+SET       0.847       99.922
+SET       0.847       99.927
+SET       0.847       99.932
+SET       0.855       99.937
+SET       0.911       99.941
+SET       0.911       99.946
+SET       0.951       99.951
+SET       0.951       99.954
+SET       0.983       99.956
+SET       0.983       99.958
+SET       0.983       99.961
+SET       0.999       99.963
+SET       0.999       99.966
+SET       0.999       99.968
+SET       1.055       99.971
+SET       1.055       99.973
+SET       1.055       99.976
+SET       1.055       99.977
+SET       1.071       99.978
+SET       1.071       99.979
+SET       1.071       99.980
+SET       1.071       99.982
+SET       1.071       99.983
+SET       1.071       99.984
+SET       1.103       99.985
+SET       1.103       99.987
+SET       1.103       99.988
+SET       1.103       99.988
+SET       1.103       99.989
+SET       1.103       99.990
+SET       1.103       99.990
+SET       1.103       99.991
+SET       1.103       99.991
+SET       1.103       99.992
+SET       1.191       99.993
+SET       1.191      100.000
+---
+GET       0.047        0.000
+GET       0.063        5.000
+GET       0.063       10.000
+GET       0.071       15.000
+GET       0.071       20.000
+GET       0.079       25.000
+GET       0.079       30.000
+GET       0.087       35.000
+GET       0.087       40.000
+GET       0.095       45.000
+GET       0.095       50.000
+GET       0.103       52.500
+GET       0.103       55.000
+GET       0.111       57.500
+GET       0.111       60.000
+GET       0.111       62.500
+GET       0.119       65.000
+GET       0.127       67.500
+GET       0.127       70.000
+GET       0.135       72.500
+GET       0.143       75.000
+GET       0.151       76.250
+GET       0.151       77.500
+GET       0.159       78.750
+GET       0.159       80.000
+GET       0.167       81.250
+GET       0.175       82.500
+GET       0.175       83.750
+GET       0.183       85.000
+GET       0.191       86.250
+GET       0.199       87.500
+GET       0.207       88.125
+GET       0.207       88.750
+GET       0.215       89.375
+GET       0.223       90.000
+GET       0.223       90.625
+GET       0.231       91.250
+GET       0.239       91.875
+GET       0.247       92.500
+GET       0.255       93.125
+GET       0.263       93.750
+GET       0.271       94.062
+GET       0.271       94.375
+GET       0.279       94.688
+GET       0.287       95.000
+GET       0.287       95.312
+GET       0.295       95.625
+GET       0.303       95.938
+GET       0.311       96.250
+GET       0.319       96.562
+GET       0.327       96.875
+GET       0.335       97.031
+GET       0.335       97.188
+GET       0.343       97.344
+GET       0.351       97.500
+GET       0.359       97.656
+GET       0.367       97.812
+GET       0.367       97.969
+GET       0.383       98.125
+GET       0.391       98.281
+GET       0.399       98.438
+GET       0.399       98.516
+GET       0.407       98.594
+GET       0.415       98.672
+GET       0.423       98.750
+GET       0.431       98.828
+GET       0.431       98.906
+GET       0.447       98.984
+GET       0.455       99.062
+GET       0.463       99.141
+GET       0.479       99.219
+GET       0.487       99.258
+GET       0.495       99.297
+GET       0.503       99.336
+GET       0.511       99.375
+GET       0.519       99.414
+GET       0.527       99.453
+GET       0.535       99.492
+GET       0.543       99.531
+GET       0.559       99.570
+GET       0.567       99.609
+GET       0.575       99.629
+GET       0.583       99.648
+GET       0.591       99.668
+GET       0.599       99.688
+GET       0.607       99.707
+GET       0.615       99.727
+GET       0.623       99.746
+GET       0.631       99.766
+GET       0.647       99.785
+GET       0.655       99.805
+GET       0.663       99.814
+GET       0.671       99.824
+GET       0.679       99.834
+GET       0.687       99.844
+GET       0.695       99.854
+GET       0.703       99.863
+GET       0.711       99.873
+GET       0.719       99.883
+GET       0.735       99.893
+GET       0.743       99.902
+GET       0.751       99.907
+GET       0.767       99.912
+GET       0.775       99.917
+GET       0.783       99.922
+GET       0.791       99.927
+GET       0.799       99.932
+GET       0.807       99.937
+GET       0.831       99.941
+GET       0.847       99.946
+GET       0.863       99.951
+GET       0.863       99.954
+GET       0.879       99.956
+GET       0.887       99.958
+GET       0.895       99.961
+GET       0.911       99.963
+GET       0.935       99.966
+GET       0.967       99.968
+GET       0.983       99.971
+GET       0.999       99.973
+GET       0.999       99.976
+GET       1.007       99.977
+GET       1.023       99.978
+GET       1.023       99.979
+GET       1.031       99.980
+GET       1.039       99.982
+GET       1.047       99.983
+GET       1.055       99.984
+GET       1.103       99.985
+GET       1.111       99.987
+GET       1.119       99.988
+GET       1.135       99.988
+GET       1.159       99.989
+GET       1.159       99.990
+GET       1.159       99.990
+GET       1.167       99.991
+GET       1.167       99.991
+GET       1.191       99.992
+GET       1.223       99.993
+GET       1.223       99.993
+GET       1.311       99.994
+GET       1.327       99.994
+GET       1.327       99.995
+GET       1.327       99.995
+GET       1.335       99.995
+GET       1.335       99.995
+GET       1.551       99.996
+GET       1.551       99.996
+GET       1.567       99.996
+GET       1.567       99.997
+GET       1.567       99.997
+GET       1.615       99.997
+GET       1.615       99.997
+GET       1.615       99.997
+GET       1.615       99.998
+GET       1.615       99.998
+GET       1.887       99.998
+GET       1.887       99.998
+GET       1.887       99.998
+GET       1.887       99.998
+GET       1.887       99.998
+GET       2.079       99.999
+GET       2.079       99.999
+GET       2.079       99.999
+GET       2.079       99.999
+GET       2.079       99.999
+GET       2.079       99.999
+GET       2.079       99.999
+GET       2.079       99.999
+GET       2.079       99.999
+GET       2.079       99.999
+GET       2.463       99.999
+GET       2.463      100.000
+---
+WAIT      0.000      100.000
+# process 1
+Writing results to stdout
+[RUN #1] Preparing benchmark client...
+[RUN #1] Client staircase pattern (per thread x 4 threads):
+  Step 0:   0s -   1s :   1 clients  ████
+  Step 1:   1s -   2s :   2 clients  ████████
+  Step 2:   2s -   3s :   3 clients  ████████████
+  Step 3:   3s -   4s :   4 clients  ████████████████
+  Step 4:   4s -   5s :   5 clients  ████████████████████  (max)
+  Total max connections: 5 x 4 = 20
+  Minimum time to reach max: 4s (test_time: 5s OK)
+
+[RUN #1] Launching threads now...
+[RUN #1  20%   29s] throughput 10,108 (avg: 10,108) ops/sec   295.23KB/sec (avg: 295.23KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  20%   29s] latency [inst    ] n=7522     p50  0.071   p95  0.095   p99  0.135 
+[RUN #1  20%   29s] latency [win60s  ] n=2594     p50  0.063   p95  0.087   p99  0.127 
+[RUN #1  20%   29s] latency [overall ] n=2594     p50  0.063   p95  0.087   p99  0.127  ms
+[RUN #1  40%   30s] throughput 19,944 (avg: 15,025) ops/sec   582.22KB/sec (avg: 438.70KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  40%   30s] latency [inst    ] n=14.9K    p50  0.071   p95  0.111   p99  0.143 
+[RUN #1  40%   30s] latency [win60s  ] n=15.0K    p50  0.071   p95  0.095   p99  0.127 
+[RUN #1  40%   30s] latency [overall ] n=15.0K    p50  0.071   p95  0.095   p99  0.127  ms
+[RUN #1  60%   31s] throughput 30,012 (avg: 20,020) ops/sec   876.03KB/sec (avg: 584.46KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  60%   31s] latency [inst    ] n=17.5K    p50  0.095   p95  0.247   p99  0.359 
+[RUN #1  60%   31s] latency [win60s  ] n=42.5K    p50  0.071   p95  0.143   p99  0.271 
+[RUN #1  60%   31s] latency [overall ] n=42.5K    p50  0.071   p95  0.143   p99  0.271  ms
+[RUN #1  80%   32s] throughput 39,837 (avg: 24,974) ops/sec   1.14MB/sec (avg: 729.03KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  80%   32s] latency [inst    ] n=12.5K    p50  0.103   p95  0.287   p99  0.447 
+[RUN #1  80%   32s] latency [win60s  ] n=87.3K    p50  0.087   p95  0.247   p99  0.399 
+[RUN #1  80%   32s] latency [overall ] n=87.3K    p50  0.087   p95  0.247   p99  0.399  ms
+[RUN #1 100%   33s] throughput 49,962 (avg: 29,969) ops/sec   1.42MB/sec (avg: 874.78KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1 100%   33s] latency [inst    ] n=27.5K    p50  0.111   p95  0.295   p99  0.447 
+[RUN #1 100%   33s] latency [win60s  ] n=122.3K   p50  0.095   p95  0.279   p99  0.455 
+[RUN #1 100%   33s] latency [overall ] n=122.3K   p50  0.095   p95  0.279   p99  0.455  ms
+[RUN #1 120%   34s] throughput 49,962 (avg: 29,974) ops/sec   1.42MB/sec (avg: 874.94KB/sec)   miss   -   (avg: 100.00%)
+[RUN #1 120%   34s] latency [inst    ] n=0        p50    -     p95    -     p99    -   
+[RUN #1 120%   34s] latency [win60s  ] n=149.8K   p50  0.095   p95  0.287   p99  0.455 
+[RUN #1 120%   34s] latency [overall ] n=149.8K   p50  0.095   p95  0.287   p99  0.455  ms
+
+
+4         Threads
+5         Connections per thread
+5         Seconds
+
+
+ALL STATS
+============================================================================================================================
+Type         Ops/sec     Hits/sec   Misses/sec    Avg. Latency     p50 Latency     p95 Latency     p99 Latency       KB/sec 
+----------------------------------------------------------------------------------------------------------------------------
+Sets         2726.98          ---          ---         0.12616         0.10300         0.28700         0.46300       186.03 
+Gets        27247.35         0.00     27247.35         0.12225         0.09500         0.28700         0.45500       688.90 
+Waits           0.00          ---          ---             ---             ---             ---             ---          --- 
+Totals      29974.33         0.00     27247.35         0.12261         0.09500         0.28700         0.45500       874.94 
+
+
+Request Latency Distribution
+Type     <= msec         Percent
+------------------------------------------------------------------------
+SET       0.055        0.000
+SET       0.063        5.000
+SET       0.071       10.000
+SET       0.071       15.000
+SET       0.079       20.000
+SET       0.079       25.000
+SET       0.079       30.000
+SET       0.087       35.000
+SET       0.087       40.000
+SET       0.095       45.000
+SET       0.103       50.000
+SET       0.103       52.500
+SET       0.103       55.000
+SET       0.111       57.500
+SET       0.111       60.000
+warning: GET miss rate 100.00% above target 1.00% (136238 misses / 136238 ops)
+
+CPU Utilization Summary
+  Total CPU time:   3.544s  (user 0.912s, sys 2.632s)
+  Wall time:        5.016s
+  Cores used:       0.707   (avg 17.6% across 4 worker threads)
+  Peak utilization: 117.7%
+SET       0.119       62.500
+SET       0.119       65.000
+SET       0.127       67.500
+SET       0.135       70.000
+SET       0.143       72.500
+SET       0.151       75.000
+SET       0.151       76.250
+SET       0.159       77.500
+SET       0.159       78.750
+SET       0.167       80.000
+SET       0.175       81.250
+SET       0.175       82.500
+SET       0.183       83.750
+SET       0.191       85.000
+SET       0.199       86.250
+SET       0.207       87.500
+SET       0.207       88.125
+SET       0.215       88.750
+SET       0.223       89.375
+SET       0.223       90.000
+SET       0.231       90.625
+SET       0.239       91.250
+SET       0.247       91.875
+SET       0.255       92.500
+SET       0.263       93.125
+SET       0.271       93.750
+SET       0.271       94.062
+SET       0.279       94.375
+SET       0.279       94.688
+SET       0.287       95.000
+SET       0.295       95.312
+SET       0.303       95.625
+SET       0.311       95.938
+SET       0.319       96.250
+SET       0.327       96.562
+SET       0.335       96.875
+SET       0.343       97.031
+SET       0.343       97.188
+SET       0.351       97.344
+SET       0.359       97.500
+SET       0.367       97.656
+SET       0.375       97.812
+SET       0.383       97.969
+SET       0.391       98.125
+SET       0.399       98.281
+SET       0.407       98.438
+SET       0.415       98.516
+SET       0.423       98.594
+SET       0.431       98.672
+SET       0.439       98.750
+SET       0.447       98.828
+SET       0.447       98.906
+SET       0.463       98.984
+SET       0.471       99.062
+SET       0.487       99.141
+SET       0.495       99.219
+SET       0.495       99.258
+SET       0.511       99.297
+SET       0.511       99.336
+SET       0.519       99.375
+SET       0.527       99.414
+SET       0.535       99.453
+SET       0.543       99.492
+SET       0.551       99.531
+SET       0.559       99.570
+SET       0.567       99.609
+SET       0.583       99.629
+SET       0.583       99.648
+SET       0.591       99.668
+SET       0.599       99.688
+SET       0.631       99.707
+SET       0.639       99.727
+SET       0.639       99.746
+SET       0.647       99.766
+SET       0.655       99.785
+SET       0.663       99.805
+SET       0.679       99.814
+SET       0.695       99.824
+SET       0.711       99.834
+SET       0.711       99.844
+SET       0.735       99.854
+SET       0.743       99.863
+SET       0.751       99.873
+SET       0.759       99.883
+SET       0.775       99.893
+SET       0.775       99.902
+SET       0.783       99.907
+SET       0.799       99.912
+SET       0.799       99.917
+SET       0.807       99.922
+SET       0.807       99.927
+SET       0.807       99.932
+SET       0.823       99.937
+SET       0.823       99.941
+SET       0.823       99.946
+SET       0.831       99.951
+SET       0.831       99.954
+SET       0.863       99.956
+SET       0.863       99.958
+SET       0.863       99.961
+SET       0.879       99.963
+SET       0.879       99.966
+SET       0.879       99.968
+SET       0.879       99.971
+SET       0.879       99.973
+SET       0.879       99.976
+SET       0.879       99.977
+SET       1.055       99.978
+SET       1.055       99.979
+SET       1.055       99.980
+SET       1.055       99.982
+SET       1.055       99.983
+SET       1.055       99.984
+SET       1.559       99.985
+SET       1.559       99.987
+SET       1.559       99.988
+SET       1.559       99.988
+SET       1.559       99.989
+SET       1.559       99.990
+SET       1.559       99.990
+SET       1.559       99.991
+SET       1.559       99.991
+SET       1.559       99.992
+SET       1.711       99.993
+SET       1.711      100.000
+---
+GET       0.047        0.000
+GET       0.063        5.000
+GET       0.063       10.000
+GET       0.071       15.000
+GET       0.071       20.000
+GET       0.079       25.000
+GET       0.079       30.000
+GET       0.087       35.000
+GET       0.087       40.000
+GET       0.095       45.000
+GET       0.095       50.000
+GET       0.103       52.500
+GET       0.103       55.000
+GET       0.103       57.500
+GET       0.111       60.000
+GET       0.111       62.500
+GET       0.119       65.000
+GET       0.119       67.500
+GET       0.127       70.000
+GET       0.135       72.500
+GET       0.143       75.000
+GET       0.143       76.250
+GET       0.151       77.500
+GET       0.151       78.750
+GET       0.159       80.000
+GET       0.167       81.250
+GET       0.175       82.500
+GET       0.175       83.750
+GET       0.183       85.000
+GET       0.191       86.250
+GET       0.199       87.500
+GET       0.207       88.125
+GET       0.207       88.750
+GET       0.215       89.375
+GET       0.223       90.000
+GET       0.223       90.625
+GET       0.231       91.250
+GET       0.239       91.875
+GET       0.247       92.500
+GET       0.255       93.125
+GET       0.263       93.750
+GET       0.271       94.062
+GET       0.271       94.375
+GET       0.279       94.688
+GET       0.287       95.000
+GET       0.295       95.312
+GET       0.295       95.625
+GET       0.303       95.938
+GET       0.311       96.250
+GET       0.319       96.562
+GET       0.335       96.875
+GET       0.335       97.031
+GET       0.343       97.188
+GET       0.343       97.344
+GET       0.351       97.500
+GET       0.359       97.656
+GET       0.367       97.812
+GET       0.375       97.969
+GET       0.383       98.125
+GET       0.391       98.281
+GET       0.399       98.438
+GET       0.407       98.516
+GET       0.415       98.594
+GET       0.423       98.672
+GET       0.423       98.750
+GET       0.431       98.828
+GET       0.439       98.906
+GET       0.447       98.984
+GET       0.463       99.062
+GET       0.471       99.141
+GET       0.487       99.219
+GET       0.495       99.258
+GET       0.495       99.297
+GET       0.511       99.336
+GET       0.519       99.375
+GET       0.527       99.414
+GET       0.535       99.453
+GET       0.543       99.492
+GET       0.559       99.531
+GET       0.567       99.570
+GET       0.583       99.609
+GET       0.591       99.629
+GET       0.591       99.648
+GET       0.599       99.668
+GET       0.607       99.688
+GET       0.615       99.707
+GET       0.623       99.727
+GET       0.639       99.746
+GET       0.647       99.766
+GET       0.663       99.785
+GET       0.671       99.805
+GET       0.679       99.814
+GET       0.687       99.824
+GET       0.695       99.834
+GET       0.703       99.844
+GET       0.711       99.854
+GET       0.719       99.863
+GET       0.727       99.873
+GET       0.743       99.883
+GET       0.759       99.893
+GET       0.767       99.902
+GET       0.775       99.907
+GET       0.775       99.912
+GET       0.783       99.917
+GET       0.799       99.922
+GET       0.807       99.927
+GET       0.815       99.932
+GET       0.831       99.937
+GET       0.839       99.941
+GET       0.855       99.946
+GET       0.871       99.951
+GET       0.879       99.954
+GET       0.887       99.956
+GET       0.903       99.958
+GET       0.919       99.961
+GET       0.927       99.963
+GET       0.951       99.966
+GET       0.959       99.968
+GET       0.967       99.971
+GET       0.975       99.973
+GET       0.983       99.976
+GET       1.007       99.977
+GET       1.015       99.978
+GET       1.023       99.979
+GET       1.055       99.980
+GET       1.087       99.982
+GET       1.087       99.983
+GET       1.095       99.984
+GET       1.111       99.985
+GET       1.119       99.987
+GET       1.119       99.988
+GET       1.119       99.988
+GET       1.151       99.989
+GET       1.151       99.990
+GET       1.159       99.990
+GET       1.167       99.991
+GET       1.183       99.991
+GET       1.183       99.992
+GET       1.215       99.993
+GET       1.215       99.993
+GET       1.223       99.994
+GET       1.439       99.994
+GET       1.439       99.995
+GET       1.439       99.995
+GET       1.455       99.995
+GET       1.455       99.995
+GET       1.567       99.996
+GET       1.567       99.996
+GET       1.575       99.996
+GET       1.575       99.997
+GET       1.575       99.997
+GET       1.615       99.997
+GET       1.615       99.997
+GET       1.615       99.997
+GET       1.615       99.998
+GET       1.615       99.998
+GET       1.671       99.998
+GET       1.671       99.998
+GET       1.671       99.998
+GET       1.671       99.998
+GET       1.671       99.998
+GET       1.687       99.999
+GET       1.687       99.999
+GET       1.687       99.999
+GET       1.687       99.999
+GET       1.687       99.999
+GET       1.687       99.999
+GET       1.687       99.999
+GET       1.687       99.999
+GET       1.687       99.999
+GET       1.687       99.999
+GET       1.863       99.999
+GET       1.863      100.000
+---
+WAIT      0.000      100.000
+# step seconds=2 processes=1 threads=4 clients=5 rate-limiting=840 requested=16800
+# process 0
+Writing results to stdout
+[RUN #1] Preparing benchmark client...
+[RUN #1] Launching threads now...
+[RUN #1  50%   35s] throughput 16,674 (avg: 16,674) ops/sec   486.99KB/sec (avg: 486.99KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  50%   35s] latency [inst    ] n=16.6K    p50  0.071   p95  0.119   p99  0.167 
+[RUN #1  50%   35s] latency [win60s  ] n=0        p50    -     p95    -     p99    -   
+[RUN #1  50%   35s] latency [overall ] n=0        p50    -     p95    -     p99    -    ms
+[RUN #1 100%   36s] throughput 16,587 (avg: 16,630) ops/sec   484.19KB/sec (avg: 485.59KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1 100%   36s] latency [inst    ] n=16.5K    p50  0.071   p95  0.119   p99  0.151 
+[RUN #1 100%   36s] latency [win60s  ] n=16.6K    p50  0.071   p95  0.119   p99  0.167 
+[RUN #1 100%   36s] latency [overall ] n=16.6K    p50  0.071   p95  0.119   p99  0.167  ms
+[RUN #1 100%   37s] throughput 16,587 (avg: 16,634) ops/sec   484.19KB/sec (avg: 485.70KB/sec)   miss   -   (avg: 100.00%)
+[RUN #1 100%   37s] latency [inst    ] n=0        p50    -     p95    -     p99    -   
+[RUN #1 100%   37s] latency [win60s  ] n=33.2K    p50  0.071   p95  0.119   p99  0.159 
+[RUN #1 100%   37s] latency [overall ] n=33.2K    p50  0.071   p95  0.119   p99  0.159  ms
+
+
+4         Threads
+5         Connections per thread
+2         Seconds
+
+
+ALL STATS
+============================================================================================================================
+Type         Ops/sec     Hits/sec   Misses/sec    Avg. Latency     p50 Latency     p95 Latency     p99 Latency       KB/sec 
+----------------------------------------------------------------------------------------------------------------------------
+Sets         1516.50          ---          ---         0.07943         0.07900         0.12700         0.16700       103.37 
+Gets        15118.00         0.00     15118.00         0.07644         0.07100         0.11900         0.15900       382.34 
+Waits           0.00          ---          ---             ---             ---             ---             ---          --- 
+Totals      16634.50         0.00     15118.00         0.07671         0.07100         0.11900         0.15900       485.70 
+
+
+Request Latency Distribution
+Type     <= msec         Percent
+------------------------------------------------------------------------
+SET       0.055        0.000
+SET       0.063        5.000
+SET       0.063       10.000
+SET       0.063       15.000
+SET       0.063       20.000
+SET       0.071       25.000
+SET       0.071       30.000
+SET       0.071       35.000
+SET       0.071       40.000
+SET       0.071       45.000
+SET       0.079       50.000
+SET       0.079       52.500
+SET       0.079       55.000
+SET       0.079       57.500
+SET       0.079       60.000
+SET       0.079       62.500
+SET       0.087       65.000
+SET       0.087       67.500
+SET       0.087       70.000
+SET       0.087       72.500
+SET       0.087       75.000
+SET       0.087       76.250
+SET       0.095       77.500
+SET       0.095       78.750
+SET       0.095       80.000
+SET       0.095       81.250
+SET       0.095       82.500
+SET       0.095       83.750
+SET       0.103       85.000
+SET       0.103       86.250
+SET       0.103       87.500
+SET       0.103       88.125
+SET       0.103       88.750
+SET       0.111       89.375
+SET       0.111       90.000
+SET       0.111       90.625
+SET       0.111       91.250
+SET       0.111       91.875
+SET       0.111       92.500
+SET       0.119       93.125
+SET       0.119       93.750
+SET       0.119       94.062
+SET       0.119       94.375
+SET       0.127       94.688
+SET       0.127       95.000
+SET       0.127       95.312
+SET       0.127       95.625
+SET       0.127       95.938
+SET       0.127       96.250
+SET       0.135       96.562
+SET       0.135       96.875
+SET       0.135       97.031
+SET       0.135       97.188
+SET       0.135       97.344
+SET       0.135       97.500
+SET       0.143       97.656
+SET       0.143       97.812
+SET       0.143       97.969
+SET       0.143       98.125
+SET       0.143       98.281
+SET       0.151       98.438
+SET       0.151       98.516
+SET       0.151       98.594
+SET       0.151       98.672
+SET       0.159       98.750
+SET       0.159       98.828
+SET       0.159       98.906
+SET       0.167       98.984
+SET       0.175       99.062
+SET       0.175       99.141
+SET       0.183       99.219
+SET       0.183       99.258
+SET       0.191       99.297
+SET       0.199       99.336
+warning: GET miss rate 100.00% above target 1.00% (30236 misses / 30236 ops)
+
+CPU Utilization Summary
+  Total CPU time:   0.707s  (user 0.112s, sys 0.595s)
+  Wall time:        2.022s
+  Cores used:       0.350   (avg 8.7% across 4 worker threads)
+  Peak utilization: 37.3%
+SET       0.199       99.375
+SET       0.199       99.414
+SET       0.199       99.453
+SET       0.199       99.492
+SET       0.207       99.531
+SET       0.207       99.570
+SET       0.215       99.609
+SET       0.215       99.629
+SET       0.223       99.648
+SET       0.223       99.668
+SET       0.255       99.688
+SET       0.263       99.707
+SET       0.263       99.727
+SET       0.279       99.746
+SET       0.279       99.766
+SET       0.295       99.785
+SET       0.319       99.805
+SET       0.319       99.814
+SET       0.319       99.824
+SET       0.319       99.834
+SET       0.335       99.844
+SET       0.335       99.854
+SET       0.335       99.863
+SET       0.359       99.873
+SET       0.359       99.883
+SET       0.359       99.893
+SET       0.399       99.902
+SET       0.399       99.907
+SET       0.399       99.912
+SET       0.399       99.917
+SET       0.399       99.922
+SET       0.399       99.927
+SET       0.399       99.932
+SET       0.415       99.937
+SET       0.415       99.941
+SET       0.415       99.946
+SET       0.415       99.951
+SET       0.415       99.954
+SET       0.415       99.956
+SET       0.415       99.958
+SET       0.415       99.961
+SET       0.415       99.963
+SET       0.415       99.966
+SET       0.439       99.968
+SET       0.439      100.000
+---
+GET       0.047        0.000
+GET       0.055        5.000
+GET       0.063       10.000
+GET       0.063       15.000
+GET       0.063       20.000
+GET       0.063       25.000
+GET       0.071       30.000
+GET       0.071       35.000
+GET       0.071       40.000
+GET       0.071       45.000
+GET       0.071       50.000
+GET       0.071       52.500
+GET       0.071       55.000
+GET       0.079       57.500
+GET       0.079       60.000
+GET       0.079       62.500
+GET       0.079       65.000
+GET       0.079       67.500
+GET       0.079       70.000
+GET       0.087       72.500
+GET       0.087       75.000
+GET       0.087       76.250
+GET       0.087       77.500
+GET       0.087       78.750
+GET       0.087       80.000
+GET       0.095       81.250
+GET       0.095       82.500
+GET       0.095       83.750
+GET       0.095       85.000
+GET       0.095       86.250
+GET       0.103       87.500
+GET       0.103       88.125
+GET       0.103       88.750
+GET       0.103       89.375
+GET       0.103       90.000
+GET       0.103       90.625
+GET       0.111       91.250
+GET       0.111       91.875
+GET       0.111       92.500
+GET       0.111       93.125
+GET       0.119       93.750
+GET       0.119       94.062
+GET       0.119       94.375
+GET       0.119       94.688
+GET       0.119       95.000
+GET       0.119       95.312
+GET       0.127       95.625
+GET       0.127       95.938
+GET       0.127       96.250
+GET       0.127       96.562
+GET       0.127       96.875
+GET       0.127       97.031
+GET       0.135       97.188
+GET       0.135       97.344
+GET       0.135       97.500
+GET       0.135       97.656
+GET       0.135       97.812
+GET       0.135       97.969
+GET       0.143       98.125
+GET       0.143       98.281
+GET       0.143       98.438
+GET       0.151       98.516
+GET       0.151       98.594
+GET       0.151       98.672
+GET       0.151       98.750
+GET       0.151       98.828
+GET       0.159       98.906
+GET       0.159       98.984
+GET       0.159       99.062
+GET       0.159       99.141
+GET       0.167       99.219
+GET       0.167       99.258
+GET       0.167       99.297
+GET       0.167       99.336
+GET       0.175       99.375
+GET       0.175       99.414
+GET       0.175       99.453
+GET       0.183       99.492
+GET       0.183       99.531
+GET       0.191       99.570
+GET       0.191       99.609
+GET       0.191       99.629
+GET       0.199       99.648
+GET       0.199       99.668
+GET       0.207       99.688
+GET       0.207       99.707
+GET       0.215       99.727
+GET       0.223       99.746
+GET       0.231       99.766
+GET       0.239       99.785
+GET       0.247       99.805
+GET       0.255       99.814
+GET       0.255       99.824
+GET       0.263       99.834
+GET       0.271       99.844
+GET       0.279       99.854
+GET       0.279       99.863
+GET       0.295       99.873
+GET       0.295       99.883
+GET       0.303       99.893
+GET       0.311       99.902
+GET       0.311       99.907
+GET       0.327       99.912
+GET       0.335       99.917
+GET       0.351       99.922
+GET       0.359       99.927
+GET       0.399       99.932
+GET       0.407       99.937
+GET       0.407       99.941
+GET       0.415       99.946
+GET       0.439       99.951
+GET       0.439       99.954
+GET       0.463       99.956
+GET       0.471       99.958
+GET       0.487       99.961
+GET       0.487       99.963
+GET       0.495       99.966
+GET       0.495       99.968
+GET       0.519       99.971
+GET       0.519       99.973
+GET       0.527       99.976
+GET       0.527       99.977
+GET       0.591       99.978
+GET       0.591       99.979
+GET       0.591       99.980
+GET       0.591       99.982
+GET       0.591       99.983
+GET       0.663       99.984
+GET       0.663       99.985
+GET       0.663       99.987
+GET       0.663       99.988
+GET       0.663       99.988
+GET       0.663       99.989
+GET       0.663       99.990
+GET       0.663       99.990
+GET       0.663       99.991
+GET       0.663       99.991
+GET       0.663       99.992
+GET       0.663       99.993
+GET       0.663       99.993
+GET       0.855       99.994
+GET       0.855       99.994
+GET       0.855       99.995
+GET       0.855       99.995
+GET       0.855       99.995
+GET       0.855       99.995
+GET       0.855       99.996
+GET       0.855       99.996
+GET       0.855       99.996
+GET       0.855       99.997
+GET       0.967       99.997
+GET       0.967      100.000
+---
+WAIT      0.000      100.000
+# step seconds=2 processes=1 threads=4 clients=5 rate-limiting=520 requested=10400
+# process 0
+Writing results to stdout
+[RUN #1] Preparing benchmark client...
+[RUN #1] Launching threads now...
+[RUN #1  50%   38s] throughput 10,316 (avg: 10,316) ops/sec   301.19KB/sec (avg: 301.19KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  50%   38s] latency [inst    ] n=9802     p50  0.079   p95  0.151   p99  0.191 
+[RUN #1  50%   38s] latency [win60s  ] n=517      p50  0.071   p95  0.119   p99  0.151 
+[RUN #1  50%   38s] latency [overall ] n=517      p50  0.071   p95  0.119   p99  0.151  ms
+[RUN #1 100%   39s] throughput 10,348 (avg: 10,332) ops/sec   302.15KB/sec (avg: 301.67KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1 100%   39s] latency [inst    ] n=10.3K    p50  0.079   p95  0.135   p99  0.167 
+[RUN #1 100%   39s] latency [win60s  ] n=10.3K    p50  0.079   p95  0.151   p99  0.191 
+[RUN #1 100%   39s] latency [overall ] n=10.3K    p50  0.079   p95  0.151   p99  0.191  ms
+[RUN #1 100%   40s] throughput 10,348 (avg: 10,334) ops/sec   302.15KB/sec (avg: 301.72KB/sec)   miss   -   (avg: 100.00%)
+[RUN #1 100%   40s] latency [inst    ] n=0        p50    -     p95    -     p99    -   
+[RUN #1 100%   40s] latency [win60s  ] n=20.6K    p50  0.079   p95  0.143   p99  0.183 
+[RUN #1 100%   40s] latency [overall ] n=20.6K    p50  0.079   p95  0.143   p99  0.183  ms
+
+
+4         Threads
+5         Connections per thread
+2         Seconds
+
+
+ALL STATS
+============================================================================================================================
+Type         Ops/sec     Hits/sec   Misses/sec    Avg. Latency     p50 Latency     p95 Latency     p99 Latency       KB/sec 
+----------------------------------------------------------------------------------------------------------------------------
+Sets          939.50          ---          ---         0.12993         0.12700         0.18300         0.23900        64.04 
+Gets         9395.00         0.00      9395.00         0.08070         0.07900         0.11900         0.16700       237.68 
+Waits           0.00          ---          ---             ---             ---             ---             ---          --- 
+Totals      10334.50         0.00      9395.00         0.08517         0.07900         0.14300         0.18300       301.72 
+
+
+Request Latency Distribution
+Type     <= msec         Percent
+------------------------------------------------------------------------
+SET       0.071        0.000
+SET       0.095        5.000
+SET       0.103       10.000
+SET       0.103       15.000
+SET       0.111       20.000
+SET       0.111       25.000
+SET       0.119       30.000
+SET       0.119       35.000
+SET       0.119       40.000
+SET       0.127       45.000
+SET       0.127       50.000
+SET       0.127       52.500
+SET       0.127       55.000
+SET       0.135       57.500
+SET       0.135       60.000
+SET       0.135       62.500
+SET       0.135       65.000
+SET       0.135       67.500
+SET       0.143       70.000
+SET       0.143       72.500
+SET       0.143       75.000
+warning: GET miss rate 100.00% above target 1.00% (18790 misses / 18790 ops)
+
+CPU Utilization Summary
+  Total CPU time:   0.524s  (user 0.054s, sys 0.470s)
+  Wall time:        2.022s
+  Cores used:       0.259   (avg 6.4% across 4 worker threads)
+  Peak utilization: 26.4%
+SET       0.151       76.250
+SET       0.151       77.500
+SET       0.151       78.750
+SET       0.151       80.000
+SET       0.151       81.250
+SET       0.159       82.500
+SET       0.159       83.750
+SET       0.159       85.000
+SET       0.159       86.250
+SET       0.159       87.500
+SET       0.167       88.125
+SET       0.167       88.750
+SET       0.167       89.375
+SET       0.167       90.000
+SET       0.167       90.625
+SET       0.175       91.250
+SET       0.175       91.875
+SET       0.175       92.500
+SET       0.175       93.125
+SET       0.183       93.750
+SET       0.183       94.062
+SET       0.183       94.375
+SET       0.183       94.688
+SET       0.183       95.000
+SET       0.191       95.312
+SET       0.191       95.625
+SET       0.191       95.938
+SET       0.199       96.250
+SET       0.199       96.562
+SET       0.199       96.875
+SET       0.207       97.031
+SET       0.207       97.188
+SET       0.207       97.344
+SET       0.215       97.500
+SET       0.215       97.656
+SET       0.215       97.812
+SET       0.215       97.969
+SET       0.223       98.125
+SET       0.223       98.281
+SET       0.231       98.438
+SET       0.231       98.516
+SET       0.231       98.594
+SET       0.239       98.672
+SET       0.239       98.750
+SET       0.239       98.828
+SET       0.239       98.906
+SET       0.239       98.984
+SET       0.239       99.062
+SET       0.239       99.141
+SET       0.247       99.219
+SET       0.247       99.258
+SET       0.247       99.297
+SET       0.255       99.336
+SET       0.255       99.375
+SET       0.255       99.414
+SET       0.255       99.453
+SET       0.263       99.492
+SET       0.263       99.531
+SET       0.263       99.570
+SET       0.271       99.609
+SET       0.279       99.629
+SET       0.279       99.648
+SET       0.279       99.668
+SET       0.279       99.688
+SET       0.279       99.707
+SET       0.279       99.727
+SET       0.287       99.746
+SET       0.287       99.766
+SET       0.287       99.785
+SET       0.295       99.805
+SET       0.295       99.814
+SET       0.295       99.824
+SET       0.295       99.834
+SET       0.311       99.844
+SET       0.311       99.854
+SET       0.311       99.863
+SET       0.311       99.873
+SET       0.311       99.883
+SET       0.311       99.893
+SET       0.767       99.902
+SET       0.767       99.907
+SET       0.767       99.912
+SET       0.767       99.917
+SET       0.767       99.922
+SET       0.767       99.927
+SET       0.767       99.932
+SET       0.767       99.937
+SET       0.767       99.941
+SET       0.767       99.946
+SET       0.879       99.951
+SET       0.879      100.000
+---
+GET       0.047        0.000
+GET       0.063        5.000
+GET       0.063       10.000
+GET       0.063       15.000
+GET       0.071       20.000
+GET       0.071       25.000
+GET       0.071       30.000
+GET       0.071       35.000
+GET       0.071       40.000
+GET       0.079       45.000
+GET       0.079       50.000
+GET       0.079       52.500
+GET       0.079       55.000
+GET       0.079       57.500
+GET       0.087       60.000
+GET       0.087       62.500
+GET       0.087       65.000
+GET       0.087       67.500
+GET       0.087       70.000
+GET       0.087       72.500
+GET       0.095       75.000
+GET       0.095       76.250
+GET       0.095       77.500
+GET       0.095       78.750
+GET       0.095       80.000
+GET       0.095       81.250
+GET       0.095       82.500
+GET       0.103       83.750
+GET       0.103       85.000
+GET       0.103       86.250
+GET       0.103       87.500
+GET       0.103       88.125
+GET       0.103       88.750
+GET       0.103       89.375
+GET       0.111       90.000
+GET       0.111       90.625
+GET       0.111       91.250
+GET       0.111       91.875
+GET       0.111       92.500
+GET       0.119       93.125
+GET       0.119       93.750
+GET       0.119       94.062
+GET       0.119       94.375
+GET       0.119       94.688
+GET       0.119       95.000
+GET       0.127       95.312
+GET       0.127       95.625
+GET       0.127       95.938
+GET       0.127       96.250
+GET       0.135       96.562
+GET       0.135       96.875
+GET       0.135       97.031
+GET       0.135       97.188
+GET       0.143       97.344
+GET       0.143       97.500
+GET       0.143       97.656
+GET       0.143       97.812
+GET       0.143       97.969
+GET       0.151       98.125
+GET       0.151       98.281
+GET       0.151       98.438
+GET       0.151       98.516
+GET       0.159       98.594
+GET       0.159       98.672
+GET       0.159       98.750
+GET       0.159       98.828
+GET       0.159       98.906
+GET       0.167       98.984
+GET       0.167       99.062
+GET       0.167       99.141
+GET       0.175       99.219
+GET       0.175       99.258
+GET       0.175       99.297
+GET       0.175       99.336
+GET       0.175       99.375
+GET       0.175       99.414
+GET       0.175       99.453
+GET       0.183       99.492
+GET       0.183       99.531
+GET       0.183       99.570
+GET       0.183       99.609
+GET       0.183       99.629
+GET       0.191       99.648
+GET       0.191       99.668
+GET       0.191       99.688
+GET       0.191       99.707
+GET       0.199       99.727
+GET       0.199       99.746
+GET       0.199       99.766
+GET       0.199       99.785
+GET       0.207       99.805
+GET       0.207       99.814
+GET       0.207       99.824
+GET       0.215       99.834
+GET       0.215       99.844
+GET       0.215       99.854
+GET       0.215       99.863
+GET       0.223       99.873
+GET       0.223       99.883
+GET       0.223       99.893
+GET       0.231       99.902
+GET       0.231       99.907
+GET       0.231       99.912
+GET       0.239       99.917
+GET       0.247       99.922
+GET       0.255       99.927
+GET       0.263       99.932
+GET       0.279       99.937
+GET       0.279       99.941
+GET       0.287       99.946
+GET       0.295       99.951
+GET       0.303       99.954
+GET       0.303       99.956
+GET       0.319       99.958
+GET       0.319       99.961
+GET       0.327       99.963
+GET       0.327       99.966
+GET       0.343       99.968
+GET       0.343       99.971
+GET       0.343       99.973
+GET       0.575       99.976
+GET       0.575       99.977
+GET       0.575       99.978
+GET       0.583       99.979
+GET       0.583       99.980
+GET       0.583       99.982
+GET       0.583       99.983
+GET       0.607       99.984
+GET       0.607       99.985
+GET       0.607       99.987
+GET       0.607       99.988
+GET       0.607       99.988
+GET       0.607       99.989
+GET       0.615       99.990
+GET       0.615       99.990
+GET       0.615       99.991
+GET       0.615       99.991
+GET       0.615       99.992
+GET       0.615       99.993
+GET       0.615       99.993
+GET       0.615       99.994
+GET       0.615       99.994
+GET       0.615       99.995
+GET       0.623       99.995
+GET       0.623      100.000
+---
+WAIT      0.000      100.000
+# step seconds=1 processes=1 threads=4 clients=5 rate-limiting=200 requested=4000
+# process 0
+Writing results to stdout
+[RUN #1] Preparing benchmark client...
+[RUN #1] Launching threads now...
+[RUN #1 100%   41s] throughput 4,003 (avg: 4,003) ops/sec   117.54KB/sec (avg: 117.54KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1 100%   41s] latency [inst    ] n=4004     p50  0.111   p95  0.207   p99  0.311 
+[RUN #1 100%   41s] latency [win60s  ] n=0        p50    -     p95    -     p99    -   
+[RUN #1 100%   41s] latency [overall ] n=0        p50    -     p95    -     p99    -    ms
+[RUN #1 100%   42s] throughput 4,003 (avg: 4,003) ops/sec   117.54KB/sec (avg: 117.56KB/sec)   miss   -   (avg: 100.00%)
+[RUN #1 100%   42s] latency [inst    ] n=0        p50    -     p95    -     p99    -   
+[RUN #1 100%   42s] latency [win60s  ] n=4004     p50  0.111   p95  0.207   p99  0.311 
+[RUN #1 100%   42s] latency [overall ] n=4004     p50  0.111   p95  0.207   p99  0.311  ms
+
+
+4         Threads
+5         Connections per thread
+1         Seconds
+
+
+ALL STATS
+============================================================================================================================
+Type         Ops/sec     Hits/sec   Misses/sec    Avg. Latency     p50 Latency     p95 Latency     p99 Latency       KB/sec 
+----------------------------------------------------------------------------------------------------------------------------
+Sets          380.00          ---          ---         0.12156         0.11100         0.21500         0.30300        25.88 
+Gets         3624.00         0.00      3624.00         0.11870         0.11100         0.20700         0.31100        91.68 
+Waits           0.00          ---          ---             ---             ---             ---             ---          --- 
+Totals       4004.00         0.00      3624.00         0.11897         0.11100         0.20700         0.31100       117.56 
+
+
+Request Latency Distribution
+Type     <= msec         Percent
+------------------------------------------------------------------------
+SET       0.055        0.000
+SET       0.071        5.000
+SET       0.079       10.000
+SET       0.079       15.000
+SET       0.087       20.000
+SET       0.087       25.000
+SET       0.095       30.000
+SET       0.095       35.000
+SET       0.103       40.000
+SET       0.103       45.000
+SET       0.111       50.000
+SET       0.111       52.500
+SET       0.111       55.000
+SET       0.119       57.500
+SET       0.119       60.000
+SET       0.127       62.500
+warning: GET miss rate 100.00% above target 1.00% (3624 misses / 3624 ops)
+
+CPU Utilization Summary
+  Total CPU time:   0.124s  (user 0.058s, sys 0.066s)
+  Wall time:        1.019s
+  Cores used:       0.122   (avg 3.0% across 4 worker threads)
+  Peak utilization: 11.9%
+SET       0.127       65.000
+SET       0.135       67.500
+SET       0.135       70.000
+SET       0.143       72.500
+SET       0.151       75.000
+SET       0.151       76.250
+SET       0.151       77.500
+SET       0.151       78.750
+SET       0.159       80.000
+SET       0.159       81.250
+SET       0.167       82.500
+SET       0.167       83.750
+SET       0.175       85.000
+SET       0.183       86.250
+SET       0.183       87.500
+SET       0.183       88.125
+SET       0.191       88.750
+SET       0.191       89.375
+SET       0.191       90.000
+SET       0.191       90.625
+SET       0.199       91.250
+SET       0.199       91.875
+SET       0.199       92.500
+SET       0.199       93.125
+SET       0.207       93.750
+SET       0.207       94.062
+SET       0.207       94.375
+SET       0.207       94.688
+SET       0.215       95.000
+SET       0.223       95.312
+SET       0.223       95.625
+SET       0.231       95.938
+SET       0.239       96.250
+SET       0.247       96.562
+SET       0.263       96.875
+SET       0.263       97.031
+SET       0.271       97.188
+SET       0.271       97.344
+SET       0.287       97.500
+SET       0.287       97.656
+SET       0.287       97.812
+SET       0.287       97.969
+SET       0.287       98.125
+SET       0.295       98.281
+SET       0.303       98.438
+SET       0.303       98.516
+SET       0.303       98.594
+SET       0.303       98.672
+SET       0.303       98.750
+SET       0.303       98.828
+SET       0.303       98.906
+SET       0.303       98.984
+SET       0.303       99.062
+SET       0.303       99.141
+SET       0.319       99.219
+SET       0.319       99.258
+SET       0.319       99.297
+SET       0.319       99.336
+SET       0.319       99.375
+SET       0.319       99.414
+SET       0.319       99.453
+SET       0.335       99.492
+SET       0.335       99.531
+SET       0.335       99.570
+SET       0.335       99.609
+SET       0.335       99.629
+SET       0.335       99.648
+SET       0.335       99.668
+SET       0.335       99.688
+SET       0.335       99.707
+SET       0.335       99.727
+SET       0.343       99.746
+SET       0.343      100.000
+---
+GET       0.047        0.000
+GET       0.071        5.000
+GET       0.079       10.000
+GET       0.079       15.000
+GET       0.087       20.000
+GET       0.087       25.000
+GET       0.095       30.000
+GET       0.095       35.000
+GET       0.103       40.000
+GET       0.103       45.000
+GET       0.111       50.000
+GET       0.111       52.500
+GET       0.111       55.000
+GET       0.119       57.500
+GET       0.119       60.000
+GET       0.127       62.500
+GET       0.127       65.000
+GET       0.127       67.500
+GET       0.135       70.000
+GET       0.135       72.500
+GET       0.143       75.000
+GET       0.143       76.250
+GET       0.151       77.500
+GET       0.151       78.750
+GET       0.151       80.000
+GET       0.151       81.250
+GET       0.159       82.500
+GET       0.159       83.750
+GET       0.159       85.000
+GET       0.167       86.250
+GET       0.167       87.500
+GET       0.167       88.125
+GET       0.175       88.750
+GET       0.175       89.375
+GET       0.175       90.000
+GET       0.183       90.625
+GET       0.183       91.250
+GET       0.183       91.875
+GET       0.191       92.500
+GET       0.191       93.125
+GET       0.191       93.750
+GET       0.199       94.062
+GET       0.199       94.375
+GET       0.199       94.688
+GET       0.207       95.000
+GET       0.207       95.312
+GET       0.215       95.625
+GET       0.215       95.938
+GET       0.215       96.250
+GET       0.223       96.562
+GET       0.223       96.875
+GET       0.231       97.031
+GET       0.231       97.188
+GET       0.239       97.344
+GET       0.239       97.500
+GET       0.247       97.656
+GET       0.247       97.812
+GET       0.255       97.969
+GET       0.255       98.125
+GET       0.263       98.281
+GET       0.271       98.438
+GET       0.271       98.516
+GET       0.279       98.594
+GET       0.279       98.672
+GET       0.279       98.750
+GET       0.287       98.828
+GET       0.295       98.906
+GET       0.311       98.984
+GET       0.319       99.062
+GET       0.319       99.141
+GET       0.327       99.219
+GET       0.327       99.258
+GET       0.335       99.297
+GET       0.335       99.336
+GET       0.351       99.375
+GET       0.359       99.414
+GET       0.367       99.453
+GET       0.375       99.492
+GET       0.375       99.531
+GET       0.383       99.570
+GET       0.383       99.609
+GET       0.399       99.629
+GET       0.399       99.648
+GET       0.399       99.668
+GET       0.423       99.688
+GET       0.431       99.707
+GET       0.471       99.727
+GET       0.471       99.746
+GET       0.479       99.766
+GET       0.511       99.785
+GET       0.511       99.805
+GET       0.511       99.814
+GET       0.511       99.824
+GET       0.511       99.834
+GET       0.535       99.844
+GET       0.535       99.854
+GET       0.623       99.863
+GET       0.623       99.873
+GET       0.623       99.883
+GET       0.623       99.893
+GET       0.623       99.902
+GET       0.623       99.907
+GET       0.623       99.912
+GET       0.623       99.917
+GET       0.647       99.922
+GET       0.647       99.927
+GET       0.647       99.932
+GET       0.647       99.937
+GET       0.647       99.941
+GET       0.671       99.946
+GET       0.671       99.951
+GET       0.671       99.954
+GET       0.671       99.956
+GET       0.671       99.958
+GET       0.671       99.961
+GET       0.671       99.963
+GET       0.671       99.966
+GET       0.671       99.968
+GET       0.671       99.971
+GET       0.679       99.973
+GET       0.679      100.000
+---
+WAIT      0.000      100.000
+# step seconds=6 processes=1 threads=4 clients=5 rate-limiting=1000 requested=20000
+# process 0
+Writing results to stdout
+[RUN #1] Preparing benchmark client...
+[RUN #1] Launching threads now...
+[RUN #1  17%   44s] throughput 19,957 (avg: 19,957) ops/sec   582.91KB/sec (avg: 582.91KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  17%   44s] latency [inst    ] n=19.9K    p50  0.087   p95  0.159   p99  0.223 
+[RUN #1  17%   44s] latency [win60s  ] n=0        p50    -     p95    -     p99    -   
+[RUN #1  17%   44s] latency [overall ] n=0        p50    -     p95    -     p99    -    ms
+[RUN #1  33%   45s] throughput 19,986 (avg: 19,971) ops/sec   582.96KB/sec (avg: 582.93KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  33%   45s] latency [inst    ] n=19.0K    p50  0.087   p95  0.151   p99  0.215 
+[RUN #1  33%   45s] latency [win60s  ] n=20.9K    p50  0.087   p95  0.151   p99  0.223 
+[RUN #1  33%   45s] latency [overall ] n=20.9K    p50  0.087   p95  0.151   p99  0.223  ms
+[RUN #1  50%   46s] throughput 20,056 (avg: 20,000) ops/sec   585.55KB/sec (avg: 583.81KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  50%   46s] latency [inst    ] n=19.0K    p50  0.087   p95  0.151   p99  0.199 
+[RUN #1  50%   46s] latency [win60s  ] n=40.9K    p50  0.087   p95  0.151   p99  0.215 
+[RUN #1  50%   46s] latency [overall ] n=40.9K    p50  0.087   p95  0.151   p99  0.215  ms
+[RUN #1  67%   47s] throughput 19,952 (avg: 19,988) ops/sec   582.64KB/sec (avg: 583.52KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  67%   47s] latency [inst    ] n=16.0K    p50  0.087   p95  0.143   p99  0.191 
+[RUN #1  67%   47s] latency [win60s  ] n=63.9K    p50  0.087   p95  0.151   p99  0.207 
+[RUN #1  67%   47s] latency [overall ] n=63.9K    p50  0.087   p95  0.151   p99  0.207  ms
+[RUN #1  83%   48s] throughput 20,028 (avg: 19,996) ops/sec   584.54KB/sec (avg: 583.72KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1  83%   48s] latency [inst    ] n=15.0K    p50  0.087   p95  0.151   p99  0.207 
+[RUN #1  83%   48s] latency [win60s  ] n=85.9K    p50  0.087   p95  0.151   p99  0.207 
+[RUN #1  83%   48s] latency [overall ] n=85.9K    p50  0.087   p95  0.151   p99  0.207  ms
+[RUN #1 100%   49s] throughput 19,955 (avg: 19,989) ops/sec   582.56KB/sec (avg: 583.53KB/sec)   miss 100.00% (avg: 100.00%)
+[RUN #1 100%   49s] latency [inst    ] n=17.0K    p50  0.087   p95  0.143   p99  0.191 
+[RUN #1 100%   49s] latency [win60s  ] n=102.9K   p50  0.087   p95  0.151   p99  0.207 
+[RUN #1 100%   49s] latency [overall ] n=102.9K   p50  0.087   p95  0.151   p99  0.207  ms
+[RUN #1 100%   50s] throughput 19,955 (avg: 19,993) ops/sec   582.56KB/sec (avg: 583.64KB/sec)   miss   -   (avg: 100.00%)
+[RUN #1 100%   50s] latency [inst    ] n=0        p50    -     p95    -     p99    -   
+[RUN #1 100%   50s] latency [win60s  ] n=119.9K   p50  0.087   p95  0.151   p99  0.199 
+[RUN #1 100%   50s] latency [overall ] n=119.9K   p50  0.087   p95  0.151   p99  0.199  ms
+
+
+4         Threads
+5         Connections per thread
+6         Seconds
+
+
+ALL STATS
+============================================================================================================================
+Type         Ops/sec     Hits/sec   Misses/sec    Avg. Latency     p50 Latency     p95 Latency     p99 Latency       KB/sec 
+----------------------------------------------------------------------------------------------------------------------------
+Sets         1819.33          ---          ---         0.09347         0.08700         0.15100         0.20700       124.09 
+Gets        18174.00         0.00     18174.00         0.08946         0.08700         0.15100         0.19900       459.55 
+Waits           0.00          ---          ---             ---             ---             ---             ---          --- 
+Totals      19993.33         0.00     18174.00         0.08982         0.08700         0.15100         0.19900       583.64 
+
+
+Request Latency Distribution
+Type     <= msec         Percent
+------------------------------------------------------------------------
+SET       0.047        0.000
+SET       0.063        5.000
+SET       0.063       10.000
+SET       0.071       15.000
+SET       0.071       20.000
+SET       0.071       25.000
+SET       0.079       30.000
+SET       0.079       35.000
+SET       0.087       40.000
+SET       0.087       45.000
+SET       0.087       50.000
+SET       0.095       52.500
+SET       0.095       55.000
+SET       0.095       57.500
+SET       0.095       60.000
+SET       0.095       62.500
+SET       0.103       65.000
+SET       0.103       67.500
+SET       0.103       70.000
+warning: GET miss rate 100.00% above target 1.00% (109044 misses / 109044 ops)
+
+CPU Utilization Summary
+  Total CPU time:   2.692s  (user 0.656s, sys 2.036s)
+  Wall time:        6.020s
+  Cores used:       0.447   (avg 11.2% across 4 worker threads)
+  Peak utilization: 47.4%
+SET       0.103       72.500
+SET       0.111       75.000
+SET       0.111       76.250
+SET       0.111       77.500
+SET       0.111       78.750
+SET       0.119       80.000
+SET       0.119       81.250
+SET       0.119       82.500
+SET       0.119       83.750
+SET       0.119       85.000
+SET       0.127       86.250
+SET       0.127       87.500
+SET       0.127       88.125
+SET       0.127       88.750
+SET       0.135       89.375
+SET       0.135       90.000
+SET       0.135       90.625
+SET       0.135       91.250
+SET       0.135       91.875
+SET       0.143       92.500
+SET       0.143       93.125
+SET       0.143       93.750
+SET       0.151       94.062
+SET       0.151       94.375
+SET       0.151       94.688
+SET       0.151       95.000
+SET       0.151       95.312
+SET       0.159       95.625
+SET       0.159       95.938
+SET       0.159       96.250
+SET       0.167       96.562
+SET       0.167       96.875
+SET       0.167       97.031
+SET       0.167       97.188
+SET       0.175       97.344
+SET       0.175       97.500
+SET       0.175       97.656
+SET       0.183       97.812
+SET       0.183       97.969
+SET       0.183       98.125
+SET       0.191       98.281
+SET       0.191       98.438
+SET       0.191       98.516
+SET       0.199       98.594
+SET       0.199       98.672
+SET       0.199       98.750
+SET       0.199       98.828
+SET       0.207       98.906
+SET       0.207       98.984
+SET       0.215       99.062
+SET       0.215       99.141
+SET       0.215       99.219
+SET       0.223       99.258
+SET       0.223       99.297
+SET       0.223       99.336
+SET       0.231       99.375
+SET       0.231       99.414
+SET       0.239       99.453
+SET       0.239       99.492
+SET       0.255       99.531
+SET       0.255       99.570
+SET       0.263       99.609
+SET       0.263       99.629
+SET       0.271       99.648
+SET       0.279       99.668
+SET       0.279       99.688
+SET       0.287       99.707
+SET       0.287       99.727
+SET       0.303       99.746
+SET       0.311       99.766
+SET       0.311       99.785
+SET       0.319       99.805
+SET       0.335       99.814
+SET       0.343       99.824
+SET       0.343       99.834
+SET       0.351       99.844
+SET       0.351       99.854
+SET       0.351       99.863
+SET       0.359       99.873
+SET       0.375       99.883
+SET       0.399       99.893
+SET       0.399       99.902
+SET       0.399       99.907
+SET       0.407       99.912
+SET       0.407       99.917
+SET       0.407       99.922
+SET       0.423       99.927
+SET       0.423       99.932
+SET       0.535       99.937
+SET       0.535       99.941
+SET       0.551       99.946
+SET       0.551       99.951
+SET       0.551       99.954
+SET       0.575       99.956
+SET       0.575       99.958
+SET       0.575       99.961
+SET       0.583       99.963
+SET       0.583       99.966
+SET       0.583       99.968
+SET       0.583       99.971
+SET       0.599       99.973
+SET       0.599       99.976
+SET       0.599       99.977
+SET       0.599       99.978
+SET       0.599       99.979
+SET       0.599       99.980
+SET       0.671       99.982
+SET       0.671       99.983
+SET       0.671       99.984
+SET       0.671       99.985
+SET       0.671       99.987
+SET       0.671       99.988
+SET       0.671       99.988
+SET       0.671       99.989
+SET       0.671       99.990
+SET       0.671       99.990
+SET       0.727       99.991
+SET       0.727      100.000
+---
+GET       0.047        0.000
+GET       0.063        5.000
+GET       0.063       10.000
+GET       0.063       15.000
+GET       0.071       20.000
+GET       0.071       25.000
+GET       0.071       30.000
+GET       0.079       35.000
+GET       0.079       40.000
+GET       0.079       45.000
+GET       0.087       50.000
+GET       0.087       52.500
+GET       0.087       55.000
+GET       0.095       57.500
+GET       0.095       60.000
+GET       0.095       62.500
+GET       0.095       65.000
+GET       0.095       67.500
+GET       0.103       70.000
+GET       0.103       72.500
+GET       0.103       75.000
+GET       0.103       76.250
+GET       0.111       77.500
+GET       0.111       78.750
+GET       0.111       80.000
+GET       0.111       81.250
+GET       0.111       82.500
+GET       0.119       83.750
+GET       0.119       85.000
+GET       0.119       86.250
+GET       0.119       87.500
+GET       0.127       88.125
+GET       0.127       88.750
+GET       0.127       89.375
+GET       0.127       90.000
+GET       0.127       90.625
+GET       0.135       91.250
+GET       0.135       91.875
+GET       0.135       92.500
+GET       0.135       93.125
+GET       0.143       93.750
+GET       0.143       94.062
+GET       0.143       94.375
+GET       0.143       94.688
+GET       0.151       95.000
+GET       0.151       95.312
+GET       0.151       95.625
+GET       0.151       95.938
+GET       0.159       96.250
+GET       0.159       96.562
+GET       0.159       96.875
+GET       0.159       97.031
+GET       0.167       97.188
+GET       0.167       97.344
+GET       0.167       97.500
+GET       0.167       97.656
+GET       0.175       97.812
+GET       0.175       97.969
+GET       0.175       98.125
+GET       0.183       98.281
+GET       0.183       98.438
+GET       0.183       98.516
+GET       0.191       98.594
+GET       0.191       98.672
+GET       0.191       98.750
+GET       0.191       98.828
+GET       0.199       98.906
+GET       0.199       98.984
+GET       0.199       99.062
+GET       0.207       99.141
+GET       0.207       99.219
+GET       0.215       99.258
+GET       0.215       99.297
+GET       0.215       99.336
+GET       0.223       99.375
+GET       0.223       99.414
+GET       0.231       99.453
+GET       0.231       99.492
+GET       0.231       99.531
+GET       0.239       99.570
+GET       0.239       99.609
+GET       0.247       99.629
+GET       0.247       99.648
+GET       0.247       99.668
+GET       0.247       99.688
+GET       0.255       99.707
+GET       0.255       99.727
+GET       0.263       99.746
+GET       0.263       99.766
+GET       0.263       99.785
+GET       0.271       99.805
+GET       0.279       99.814
+GET       0.279       99.824
+GET       0.279       99.834
+GET       0.287       99.844
+GET       0.287       99.854
+GET       0.295       99.863
+GET       0.295       99.873
+GET       0.303       99.883
+GET       0.303       99.893
+GET       0.311       99.902
+GET       0.311       99.907
+GET       0.319       99.912
+GET       0.319       99.917
+GET       0.327       99.922
+GET       0.327       99.927
+GET       0.335       99.932
+GET       0.343       99.937
+GET       0.351       99.941
+GET       0.359       99.946
+GET       0.359       99.951
+GET       0.367       99.954
+GET       0.367       99.956
+GET       0.367       99.958
+GET       0.375       99.961
+GET       0.383       99.963
+GET       0.383       99.966
+GET       0.391       99.968
+GET       0.415       99.971
+GET       0.415       99.973
+GET       0.439       99.976
+GET       0.447       99.977
+GET       0.447       99.978
+GET       0.455       99.979
+GET       0.455       99.980
+GET       0.463       99.982
+GET       0.479       99.983
+GET       0.479       99.984
+GET       0.487       99.985
+GET       0.527       99.987
+GET       0.535       99.988
+GET       0.551       99.988
+GET       0.551       99.989
+GET       0.551       99.990
+GET       0.559       99.990
+GET       0.559       99.991
+GET       0.559       99.991
+GET       0.559       99.992
+GET       0.599       99.993
+GET       0.599       99.993
+GET       0.615       99.994
+GET       0.615       99.994
+GET       0.623       99.995
+GET       0.623       99.995
+GET       0.623       99.995
+GET       0.631       99.995
+GET       0.631       99.996
+GET       0.631       99.996
+GET       0.735       99.996
+GET       0.735       99.997
+GET       0.735       99.997
+GET       0.735       99.997
+GET       0.791       99.997
+GET       0.791       99.997
+GET       0.791       99.998
+GET       0.791       99.998
+GET       0.791       99.998
+GET       0.791       99.998
+GET       0.799       99.998
+GET       0.799       99.998
+GET       0.799       99.998
+GET       0.799       99.999
+GET       0.799       99.999
+GET       0.799       99.999
+GET       0.799       99.999
+GET       0.799       99.999
+GET       0.799       99.999
+GET       0.799       99.999
+GET       0.863       99.999
+GET       0.863      100.000
+---
+WAIT      0.000      100.000

@@ -1,0 +1,288 @@
+---
+build-info:
+      compiler: 'gcc 15.2.0'
+      source-date-epoch: 1771607837
+      stdc-version: '199901L'
+      stdc-hosted: '1'
+
+system-info:
+      stress-ng-version: '0.20.01'
+      run-by: 'root'
+      date-yyyy-mm-dd: '2026:11:23'
+      time-hh-mm-ss: '14:55:37'
+      epoch-secs: 1795445737
+      hostname: 'a'
+      sysname: 'Linux'
+      nodename: 'a'
+      release: '7.0.0-44-generic'
+      version: '#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026'
+      machine: 'x86_64'
+      compiler: 'gcc 15.2.0'
+      libc: 'glibc 2.42'
+      uptime: 10737
+      totalram: 96702427136
+      freeram: 86088036352
+      sharedram: 91611136
+      bufferram: 184442880
+      totalswap: 5317324800
+      freeswap: 5317324800
+      pagesize: 4096
+      cpus: 24
+      cpus-online: 12
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 18406554
+      bogo-ops-per-second-usr-sys-time: 303713.641406
+      bogo-ops-per-second-real-time: 286990.617511
+      wall-clock-time: 64.136431
+      user-time: 60.591983
+      system-time: 0.012980
+      cpu-usage-per-instance: 94.493819
+      max-rss: 4564
+      primes-per-second: 291044.091246
+      primes-found: 18406554.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+build-info:
+      compiler: 'gcc 15.2.0'
+      source-date-epoch: 1771607837
+      stdc-version: '199901L'
+      stdc-hosted: '1'
+
+system-info:
+      stress-ng-version: '0.20.01'
+      run-by: 'root'
+      date-yyyy-mm-dd: '2026:11:23'
+      time-hh-mm-ss: '14:55:37'
+      epoch-secs: 1795445737
+      hostname: 'a'
+      sysname: 'Linux'
+      nodename: 'a'
+      release: '7.0.0-44-generic'
+      version: '#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026'
+      machine: 'x86_64'
+      compiler: 'gcc 15.2.0'
+      libc: 'glibc 2.42'
+      uptime: 10737
+      totalram: 96702427136
+      freeram: 86088036352
+      sharedram: 91611136
+      bufferram: 184442880
+      totalswap: 5317324800
+      freeswap: 5317324800
+      pagesize: 4096
+      cpus: 24
+      cpus-online: 12
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 18520828
+      bogo-ops-per-second-usr-sys-time: 305265.421692
+      bogo-ops-per-second-real-time: 289496.175788
+      wall-clock-time: 63.976071
+      user-time: 60.668228
+      system-time: 0.003000
+      cpu-usage-per-instance: 94.834251
+      max-rss: 4632
+      primes-per-second: 293434.404565
+      primes-found: 18520828.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+build-info:
+      compiler: 'gcc 15.2.0'
+      source-date-epoch: 1771607837
+      stdc-version: '199901L'
+      stdc-hosted: '1'
+
+system-info:
+      stress-ng-version: '0.20.01'
+      run-by: 'root'
+      date-yyyy-mm-dd: '2026:11:23'
+      time-hh-mm-ss: '14:55:37'
+      epoch-secs: 1795445737
+      hostname: 'a'
+      sysname: 'Linux'
+      nodename: 'a'
+      release: '7.0.0-44-generic'
+      version: '#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026'
+      machine: 'x86_64'
+      compiler: 'gcc 15.2.0'
+      libc: 'glibc 2.42'
+      uptime: 10737
+      totalram: 96702427136
+      freeram: 86088036352
+      sharedram: 91611136
+      bufferram: 184442880
+      totalswap: 5317324800
+      freeswap: 5317324800
+      pagesize: 4096
+      cpus: 24
+      cpus-online: 12
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 18233898
+      bogo-ops-per-second-usr-sys-time: 301761.711408
+      bogo-ops-per-second-real-time: 285672.999153
+      wall-clock-time: 63.827866
+      user-time: 60.422824
+      system-time: 0.001999
+      cpu-usage-per-instance: 94.668405
+      max-rss: 4552
+      primes-per-second: 289528.522497
+      primes-found: 18233898.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+build-info:
+      compiler: 'gcc 15.2.0'
+      source-date-epoch: 1771607837
+      stdc-version: '199901L'
+      stdc-hosted: '1'
+
+system-info:
+      stress-ng-version: '0.20.01'
+      run-by: 'root'
+      date-yyyy-mm-dd: '2026:11:23'
+      time-hh-mm-ss: '14:55:37'
+      epoch-secs: 1795445737
+      hostname: 'a'
+      sysname: 'Linux'
+      nodename: 'a'
+      release: '7.0.0-44-generic'
+      version: '#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026'
+      machine: 'x86_64'
+      compiler: 'gcc 15.2.0'
+      libc: 'glibc 2.42'
+      uptime: 10737
+      totalram: 96702427136
+      freeram: 86088036352
+      sharedram: 91611136
+      bufferram: 184442880
+      totalswap: 5317324800
+      freeswap: 5317324800
+      pagesize: 4096
+      cpus: 24
+      cpus-online: 12
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 18180993
+      bogo-ops-per-second-usr-sys-time: 304604.876592
+      bogo-ops-per-second-real-time: 285519.179038
+      wall-clock-time: 63.676959
+      user-time: 59.684138
+      system-time: 0.002999
+      cpu-usage-per-instance: 93.734277
+      max-rss: 4448
+      primes-per-second: 289361.222898
+      primes-found: 18180993.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+build-info:
+      compiler: 'gcc 15.2.0'
+      source-date-epoch: 1771607837
+      stdc-version: '199901L'
+      stdc-hosted: '1'
+
+system-info:
+      stress-ng-version: '0.20.01'
+      run-by: 'root'
+      date-yyyy-mm-dd: '2026:11:23'
+      time-hh-mm-ss: '14:55:37'
+      epoch-secs: 1795445737
+      hostname: 'a'
+      sysname: 'Linux'
+      nodename: 'a'
+      release: '7.0.0-44-generic'
+      version: '#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026'
+      machine: 'x86_64'
+      compiler: 'gcc 15.2.0'
+      libc: 'glibc 2.42'
+      uptime: 10737
+      totalram: 96702427136
+      freeram: 86088036352
+      sharedram: 91611136
+      bufferram: 184442880
+      totalswap: 5317324800
+      freeswap: 5317324800
+      pagesize: 4096
+      cpus: 24
+      cpus-online: 12
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 17064391
+      bogo-ops-per-second-usr-sys-time: 303980.310422
+      bogo-ops-per-second-real-time: 268606.463982
+      wall-clock-time: 63.529339
+      user-time: 56.133502
+      system-time: 0.002999
+      cpu-usage-per-instance: 88.363113
+      max-rss: 4584
+      primes-per-second: 272021.915181
+      primes-found: 17064391.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+build-info:
+      compiler: 'gcc 15.2.0'
+      source-date-epoch: 1771607837
+      stdc-version: '199901L'
+      stdc-hosted: '1'
+
+system-info:
+      stress-ng-version: '0.20.01'
+      run-by: 'root'
+      date-yyyy-mm-dd: '2026:11:23'
+      time-hh-mm-ss: '14:55:37'
+      epoch-secs: 1795445737
+      hostname: 'a'
+      sysname: 'Linux'
+      nodename: 'a'
+      release: '7.0.0-44-generic'
+      version: '#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026'
+      machine: 'x86_64'
+      compiler: 'gcc 15.2.0'
+      libc: 'glibc 2.42'
+      uptime: 10737
+      totalram: 96702427136
+      freeram: 86088036352
+      sharedram: 91611136
+      bufferram: 184442880
+      totalswap: 5317324800
+      freeswap: 5317324800
+      pagesize: 4096
+      cpus: 24
+      cpus-online: 12
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 17038007
+      bogo-ops-per-second-usr-sys-time: 307940.149820
+      bogo-ops-per-second-real-time: 268835.496055
+      wall-clock-time: 63.377074
+      user-time: 55.321957
+      system-time: 0.006999
+      cpu-usage-per-instance: 87.301216
+      max-rss: 4792
+      primes-per-second: 272230.459531
+      primes-found: 17038007.000000
+      digits-in-largest-prime: 9.000000
+
+...

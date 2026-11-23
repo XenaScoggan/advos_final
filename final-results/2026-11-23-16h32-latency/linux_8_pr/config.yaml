@@ -1,0 +1,66 @@
+experiment:
+  name: EEVDF scheduler with 8 cores (PageRank sideload)
+  cores: 8
+  sched: linux
+  slo-us: 1000
+  scenario: increasing
+  config:
+    batch-background-jobs:
+      enabled: true
+      cooldown-ms: 2000
+    minimum-cores:
+    - p99-above-ms: 0
+      cores: 2
+    - p99-above-ms: 500
+      cores: 4
+    shedding:
+      cooldown-ms: 3000
+      stop-at-p99-above-ms: 600
+    rise:
+      add-core-every-x-ms: 100
+memcached:
+  user: memcache
+  port: 11211
+  memory-limit: 1024
+  threads: 8
+memtier_benchmark:
+  server: 192.168.100.2
+  port: 11211
+  protocol: memcache_text
+  threads: 4
+  clients: 5
+  ratio: '1:10'
+  realtime-latencies: true
+  print-percentiles: 50,95,99
+gapbs:
+  enabled: true
+  workload: pr
+  options: -g 20 -i 20 -t 0.0001
+stress-ng:
+  enabled: false
+perf-memcached:
+  event:
+  - task-clock
+  - context-switches
+  - cpu-migrations
+  - page-faults
+perf-sideload:
+  event:
+  - task-clock
+  - context-switches
+  - cpu-migrations
+  - page-faults
+  - cycles
+  - instructions
+  - l2_cache_accesses_from_dc_misses
+  - l2_cache_misses_from_dc_misses
+scenario:
+  name: constant
+  memtier_rate:
+  - start_rate: 2000.0
+    end_rate: 2000.0
+    duration_ms: 5000
+  - start_rate: 2000.0
+    end_rate: 300000.0
+    duration_ms: 30000
+  max_ops_per_memtier: 60000
