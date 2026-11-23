@@ -1,9 +1,9 @@
 extends:
   - ../templates/base.yaml
-  - ../templates/pr.yaml
+  - ../templates/prime.yaml
 
 experiment:
-  name: "Dyn-1 scheduler ablation: full scheduler (PageRank sideload)"
+  name: "Dyn-1 scheduler ablation: full scheduler (Prime sideload)"
   cores: 8
   sched: dyn-1
   config:

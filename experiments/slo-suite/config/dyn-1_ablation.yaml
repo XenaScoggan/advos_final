@@ -1,0 +1,10 @@
+experiments:
+  cores: 8
+  slo-us: 1000
+
+jobs:
+  - ../slo-aware/config/dyn-1-ablation/floor-1.yaml
+  - ../slo-aware/config/dyn-1-ablation/full_dyn-1.yaml
+  - ../slo-aware/config/dyn-1-ablation/no-batching.yaml
+  - ../slo-aware/config/dyn-1-ablation/no-shed-cooldown.yaml
+  - ../slo-aware/config/dyn-1-ablation/rise-every-200ms.yaml
