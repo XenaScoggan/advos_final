@@ -128,13 +128,6 @@ static void write_limit(struct scx_dyn1 *skel) {
                       BPF_ANY);
 }
 
-static void write_floor(struct scx_dyn1 *skel) {
-  __u32 key = 0;
-
-  bpf_map_update_elem(bpf_map__fd(skel->maps.slo_floor), &key, &slo_floor,
-                      BPF_ANY);
-}
-
 /* Cores not given to memcached. The runner stops the spare GAPBS processes. */
 static void publish_side(void) {
   char temporary[4096];
@@ -266,11 +259,11 @@ int main(int argc, char **argv) {
     }
   }
 
+  policy_init(floor_set, floor_cores);
   skel->rodata->batch_on = batch_enabled;
   skel->rodata->batch_ns = (__u64)batch_ms * 1000000ULL;
+  skel->rodata->slo_floor = slo_floor;
   SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
-  policy_init(floor_set, floor_cores);
-  write_floor(skel);
   write_limit(skel);
   publish_side();
   if (verify_only) {

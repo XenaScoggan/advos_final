@@ -37,7 +37,6 @@ extern "C" {
     unsigned seam_limit_map(void);
     unsigned seam_floor_map(void);
     unsigned seam_limit_writes(void);
-    unsigned seam_floor_writes(void);
     unsigned seam_loads(void);
     unsigned seam_attaches(void);
     unsigned seam_link_destroys(void);

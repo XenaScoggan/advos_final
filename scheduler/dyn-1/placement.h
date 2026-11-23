@@ -10,6 +10,10 @@
 
 #include "shared.h"
 
+/* Minimum memcached cores. Userspace sets this once, before load. Zero does
+ * not raise the limit. */
+DYN1_RODATA volatile u32 slo_floor;
+
 // labels one CPU as either memcached's (CLASS_SLO) or sideload's (CLASS_SIDE)
 static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
                                   u32 want, u32 *given) {
@@ -51,7 +55,7 @@ static __noinline void assign_cores(void) {
   const struct cpumask *online;
   // [0, nr)
   u32 nr = scx_bpf_nr_cpu_ids();
-  u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit, *floor;
+  u32 online_nr = 0, want, given = 0, cpu, zero = 0, *limit;
 
   if (nr > MAX_CPUS)
     nr = MAX_CPUS;
@@ -68,9 +72,8 @@ static __noinline void assign_cores(void) {
 
   // A missing map keeps every online CPU. Zero is zero cores.
   want = !limit ? online_nr : *limit;
-  floor = bpf_map_lookup_elem(&slo_floor, &zero);
-  if (floor && want < *floor)
-    want = *floor;
+  if (slo_floor && want < slo_floor)
+    want = slo_floor;
   if (want > online_nr)
     want = online_nr;
 

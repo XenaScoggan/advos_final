@@ -19,10 +19,9 @@ TEST_P(Dyn1Startup, FloorIsAQuarterHalfIsHalfAndTheLimitStartsAtTheFloor) {
   EXPECT_EQ(s.floor, c.floor);
   EXPECT_EQ(s.half, c.half);
   EXPECT_EQ(s.limit, c.floor) << "starts at the floor so the side load has cores before the first p99";
-  // the BPF program reads these two maps: both must have been written exactly once, before attach
+  // floor is fixed in rodata before load; the limit map is written once at start
   EXPECT_EQ(seam_floor_map(), c.floor);
   EXPECT_EQ(seam_limit_map(), c.floor);
-  EXPECT_EQ(seam_floor_writes(), 1u);
   EXPECT_EQ(seam_limit_writes(), 1u);
   // -s: cores left to the side load = cap - limit. The runner starts that many GAPBS
   // processes from experiment.config.floor (a quarter of -c when it is omitted).

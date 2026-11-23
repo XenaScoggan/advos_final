@@ -3,6 +3,11 @@
 
 #include <scx/common.bpf.h>
 
+/* Host tests define this empty so they can change a value the kernel treats as constant. */
+#ifndef DYN1_RODATA
+#define DYN1_RODATA const
+#endif
+
 #define MAX_CPUS 64
 #define DYN_SLICE_NS 1000000ULL
 
@@ -60,22 +65,14 @@ struct {
   __uint(max_entries, STAT_NR);
 } stats SEC(".maps");
 
-/* Absolute online-CPU count for memcached. Zero means every online CPU. */
+/* Absolute online-CPU count for memcached. Userspace updates it while the
+ * scheduler runs. Zero gives memcached no cores. */
 struct {
   __uint(type, BPF_MAP_TYPE_ARRAY);
   __type(key, u32);
   __type(value, u32);
   __uint(max_entries, 1);
 } slo_limit SEC(".maps");
-
-/* minimum number of cores for memcached at all times.
- * Userspace writes it once, before attach. */
-struct {
-  __uint(type, BPF_MAP_TYPE_ARRAY);
-  __type(key, u32);
-  __type(value, u32);
-  __uint(max_entries, 1);
-} slo_floor SEC(".maps");
 
 /* Last time a side core stopped to run its pinned kernel threads. */
 struct {

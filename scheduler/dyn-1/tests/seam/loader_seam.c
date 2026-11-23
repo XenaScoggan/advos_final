@@ -9,10 +9,10 @@
 #include "loader_seam.h"
 
 /* ---- fake world -------------------------------------------------------------------------------- */
-enum { FD_LIMIT = 1, FD_FLOOR, FD_RUNNABLE, FD_CPU_CLASS, FD_STATS };
+enum { FD_LIMIT = 1, FD_RUNNABLE, FD_CPU_CLASS, FD_STATS };
 #define FAKE_MAX_CPUS 64
 #define FAKE_PERCPU 16
-static unsigned fake_limit, fake_floor, fake_limit_writes, fake_floor_writes;
+static unsigned fake_limit, fake_limit_writes;
 static unsigned fake_runnable[3], fake_cpu_class[FAKE_MAX_CPUS];
 static unsigned long long fake_stats[4][FAKE_PERCPU];
 static int fake_possible_cpus = 8, fake_iterations, fake_iter_done;
@@ -29,7 +29,6 @@ int seam_loop_should_exit(void) { return fake_iter_done++ >= fake_iterations; }
 int seam_map_update(int fd, const void* key, const void* value) {
     (void)key;
     if (fd == FD_LIMIT) { fake_limit = *(const unsigned *)value; fake_limit_writes++; return 0; }
-    if (fd == FD_FLOOR) { fake_floor = *(const unsigned *)value; fake_floor_writes++; return 0; }
     return -1;
 }
 
@@ -64,12 +63,12 @@ static int seam_usleep(unsigned usec) { (void)usec; fake_sleeps++; return 0; }
 
 /* the skeleton: one fake object with the five maps */
 static struct scx_dyn1_ops fake_ops;
-static struct scx_dyn1__rodata fake_rodata = {1, 200000000ULL};
-static struct bpf_map fake_map[5] = {{FD_LIMIT}, {FD_FLOOR}, {FD_RUNNABLE}, {FD_CPU_CLASS}, {FD_STATS}};
+static struct scx_dyn1__rodata fake_rodata = {1, 200000000ULL, 0};
+static struct bpf_map fake_map[4] = {{FD_LIMIT}, {FD_RUNNABLE}, {FD_CPU_CLASS}, {FD_STATS}};
 static struct scx_dyn1 fake_skel = {
     .rodata = &fake_rodata,
     .struct_ops = {&fake_ops},
-    .maps = {&fake_map[0], &fake_map[1], &fake_map[2], &fake_map[3], &fake_map[4]},
+    .maps = {&fake_map[0], &fake_map[1], &fake_map[2], &fake_map[3]},
 };
 struct scx_dyn1 *scx_dyn1__open(void) { return &fake_skel; }
 void scx_dyn1__destroy(struct scx_dyn1 *skel) { (void)skel; }
@@ -82,7 +81,8 @@ void seam_reset(void) {
   memset(p99_window, 0, sizeof p99_window); p99_window_len = 0;
   slo_limit = slo_cap = slo_floor = slo_half = 0;
   exit_requested = 0;
-  fake_limit = fake_floor = fake_limit_writes = fake_floor_writes = 0;
+  fake_limit = fake_limit_writes = 0;
+  fake_rodata.slo_floor = 0;
   memset(fake_runnable, 0, sizeof fake_runnable);
   memset(fake_cpu_class, 0, sizeof fake_cpu_class);
   memset(fake_stats, 0, sizeof fake_stats);
@@ -114,9 +114,8 @@ void seam_set_stat(unsigned idx, unsigned cpu, unsigned long long value) {
   if (idx < 4 && cpu < FAKE_PERCPU) fake_stats[idx][cpu] = value;
 }
 unsigned seam_limit_map(void) { return fake_limit; }
-unsigned seam_floor_map(void) { return fake_floor; }
+unsigned seam_floor_map(void) { return fake_rodata.slo_floor; }
 unsigned seam_limit_writes(void) { return fake_limit_writes; }
-unsigned seam_floor_writes(void) { return fake_floor_writes; }
 unsigned seam_loads(void) { return fake_loads; }
 unsigned seam_attaches(void) { return fake_attaches; }
 unsigned seam_link_destroys(void) { return fake_destroys; }

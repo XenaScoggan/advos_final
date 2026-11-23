@@ -13,15 +13,9 @@
 
 /* experiment.config.batch-background-jobs. Userspace sets both before load.
  * batch_on == 0 leaves a pinned task on the local queue. batch_ns is
- * cooldown-ms in nanoseconds; zero yields on the next enqueue.
- * The host tests drop the const so a case can change the value. */
-// const volatile globals, so the BPF compile puts them in the object's
-// read-only section and records those names.
-#ifndef DYN1_BATCH_MUTABLE
-#define DYN1_BATCH_MUTABLE const
-#endif
-DYN1_BATCH_MUTABLE volatile u32 batch_on = 1;
-DYN1_BATCH_MUTABLE volatile u64 batch_ns = 200000000ULL;
+ * cooldown-ms in nanoseconds; zero yields on the next enqueue. */
+DYN1_RODATA volatile u32 batch_on = 1;
+DYN1_RODATA volatile u64 batch_ns = 200000000ULL;
 
 #define DSQ_KTHREAD_BASE 64
 
