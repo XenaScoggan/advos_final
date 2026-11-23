@@ -5,12 +5,22 @@ from pathlib import Path
 
 def floor_cores(config, cores: int) -> int:
     """Minimum memcached cores. A missing config means a quarter. At least 1."""
-    floor = config.floor
+    floor = config.dyn1.floor
     if floor is None:
         floor = cores // 4
     if floor < 1:
         floor = 1
     return min(floor, cores)
+
+
+def batch_cooldown_ms(config) -> int:
+    """batch-background-jobs.cooldown-ms. Missing means the 200 ms default."""
+    ms = config.dyn1.batch_cooldown_ms
+    if ms is None:
+        ms = 200
+    if ms < 0:
+        ms = 0
+    return ms
 
 
 def extra_args(config, cores: int, out: Path) -> list[str]:
@@ -22,6 +32,10 @@ def extra_args(config, cores: int, out: Path) -> list[str]:
         str(cores),
         "-F",
         str(floor),
+        "-b",
+        "1" if config.dyn1.batch_enabled else "0",
+        "-B",
+        str(batch_cooldown_ms(config)),
         "-s",
         str(out / "side-cores"),
     ]

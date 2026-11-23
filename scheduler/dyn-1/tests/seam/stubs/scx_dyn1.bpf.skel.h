@@ -5,7 +5,9 @@
 #include <bpf/bpf.h>
 
 struct scx_dyn1_ops { __u64 hotplug_seq; };
+struct scx_dyn1__rodata { __u32 batch_on; __u64 batch_ns; };
 struct scx_dyn1 {
+    struct scx_dyn1__rodata *rodata;
     struct { struct scx_dyn1_ops* dyn_ops; } struct_ops;
     struct {
         struct bpf_map *slo_limit, *slo_floor, *runnable, *cpu_class, *stats;

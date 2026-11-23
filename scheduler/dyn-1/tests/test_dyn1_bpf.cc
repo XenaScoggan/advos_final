@@ -330,6 +330,19 @@ TEST_F(Dyn1Bpf, APinnedTaskOnASideCoreWaitsInThatCoresBatch) {
   EXPECT_EQ(bseam_dsq_len(SEAM_DSQ_KTHREAD(5)), 1u);
 }
 
+TEST_F(Dyn1Bpf, WithBatchingOffAPinnedTaskOnASideCoreRunsOnItsNextSlice) {
+  task_struct *kw = task("ksoftirqd/5", 5, cpus({5})), *pr = task("pr", 5);
+  bseam_set_batch(0, kBatch);
+  bseam_runnable(kw);
+  bseam_enqueue(kw, SEAM_ENQ_WAKEUP);
+  EXPECT_EQ(inserts().back().dsq, SEAM_DSQ_LOCAL_ON | 5);
+  EXPECT_EQ(local(5), (std::vector<task_struct *>{kw}));
+  bseam_runnable(pr);
+  bseam_set_now(10 * kBatch);
+  bseam_enqueue(pr, 0);
+  EXPECT_EQ(inserts().back().dsq, SEAM_DSQ_LOCAL);
+}
+
 // Every KTHREAD_BATCH_NS the GAPBS thread on a side core gives its core up once, so the batch can run.
 TEST_F(Dyn1Bpf, ASideCoreHandsItsBatchedKthreadsTheCoreEveryTwoHundredMilliseconds) {
   task_struct *pr = task("pr", 5), *kw = task("ksoftirqd/5", 5, cpus({5}));

@@ -64,8 +64,10 @@ static int seam_usleep(unsigned usec) { (void)usec; fake_sleeps++; return 0; }
 
 /* the skeleton: one fake object with the five maps */
 static struct scx_dyn1_ops fake_ops;
+static struct scx_dyn1__rodata fake_rodata = {1, 200000000ULL};
 static struct bpf_map fake_map[5] = {{FD_LIMIT}, {FD_FLOOR}, {FD_RUNNABLE}, {FD_CPU_CLASS}, {FD_STATS}};
 static struct scx_dyn1 fake_skel = {
+    .rodata = &fake_rodata,
     .struct_ops = {&fake_ops},
     .maps = {&fake_map[0], &fake_map[1], &fake_map[2], &fake_map[3], &fake_map[4]},
 };
