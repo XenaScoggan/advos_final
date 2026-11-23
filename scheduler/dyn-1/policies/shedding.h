@@ -44,11 +44,14 @@ static inline bool shedding_p99_allows(__u32 p99_us, __u32 slo_us) {
 
 static inline void shedding_note_growth(void) { last_shed_ms = mono_ms(); }
 
-/* One shed step. A limit that grew since `previous` restarts the cooldown. */
+/* One shed step. A limit that grew since `previous` restarts the cooldown
+ * before any core is given back. */
 static inline __u32 shedding_apply(__u32 limit, __u32 p99_us, __u32 slo_us,
                                    __u32 previous) {
   __u32 low = minimum_for(p99_us, slo_us);
 
+  if (limit > previous)
+    last_shed_ms = mono_ms();
   if (shedding_p99_allows(p99_us, slo_us) && limit > low) {
     __u64 now = mono_ms();
 
@@ -57,8 +60,6 @@ static inline __u32 shedding_apply(__u32 limit, __u32 p99_us, __u32 slo_us,
       last_shed_ms = now;
     }
   }
-  if (limit > previous)
-    last_shed_ms = mono_ms();
   return limit;
 }
 

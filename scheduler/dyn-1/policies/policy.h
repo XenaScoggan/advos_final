@@ -58,11 +58,11 @@ static inline void policy_on_feedback(__u32 seq, __u32 p99_us, __u32 slo_us) {
       add = room;
     slo_limit += add;
   }
+  if (slo_limit > previous)
+    shedding_note_growth();
   if (add == 0)
     slo_limit = shedding_apply(slo_limit, feedback_p99_us, feedback_slo_us,
                                previous);
-  else if (slo_limit > previous)
-    shedding_note_growth();
 }
 
 #endif
