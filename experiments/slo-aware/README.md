@@ -56,6 +56,7 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 
 - policy: grid search policy knobs?
     - re-org scheduler code into policies (each in a file)
+    - tracking stats of calls to each policy
     - suite: add yaml w/ specific yamls in config (no gen fresh yamls)
 
 ```bash

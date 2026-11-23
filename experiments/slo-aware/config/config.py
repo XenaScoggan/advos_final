@@ -3,7 +3,6 @@ import shlex
 from pathlib import Path
 
 import yaml
-
 from config.scenario import load as load_scenario
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -28,6 +27,9 @@ def load(path):
     config.name = path.stem
     config.document = data
     return config
+
+
+# SEPARTE CONFIG FOR DYN-1
 
 
 class Config:
