@@ -10,6 +10,10 @@ experiment:
   config:
     # Minimum cores memcached keeps. At least 1.
     floor: 2
+    shedding:
+      cooldown-ms: 3000
+    rise:
+      add-core-every-x-ms: 100
 
 # keys are memcached options without the leading dashes
 # anything from `memcached --help` can go here
