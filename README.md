@@ -24,7 +24,7 @@ qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
 
 # takes a few mins
 ./setup/vm/setup-vm.sh
-# continue the Ubuntu setup process as usual (remember the username and password you type in)
+# continue the Ubuntu setup process as usual (remember the username and password you type in) + install openssh-server
 # when it asks for a reboot, ctrl-a then x to exit (QEMU line in setup/vm/setup-vm.sh still has -cdrom and -boot d, so a reboot will likely start the installer again)
 ```
 5. now run the VM (you only do step 1-4 once per new experiment):

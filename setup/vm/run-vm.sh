@@ -39,6 +39,10 @@ sudo chmod a+rw /dev/vhost-net
     exit 1
 ) &
 
+# free port 11211 on the host so that QEMU can bind to it
+sudo systemctl stop memcached.service 2>/dev/null || true
+sudo fuser -k 11211/tcp >/dev/null 2>&1 || true
+
 qemu-system-x86_64 \
     -accel kvm \
     -machine q35 \
