@@ -21,7 +21,7 @@ from runner.memcached import Memcached
 from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
-from runner.sched_load import SchedLoad, is_dynamic
+from runner.scheduler.sched_load import SchedLoad, hooks
 from runner.stress_ng import StressNg
 from runner.vm import disable_smt, online_cpus, setup_receive
 
@@ -108,8 +108,9 @@ class Experiment:
         self.config.dump(out / "config.yaml")
 
         feedback = out / "slo-feedback"
-        side = out / "side-cores" if is_dynamic(self.sched) else None
-        self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores, side)
+        hook = hooks(self.sched)
+        extra = hook.extra_args(self.config, self.cores, out) if hook else []
+        self.sched_load.start(out, self.sched, mon_cpus, extra)
         side_on = self.config.gapbs_enabled or self.config.stress_enabled
         if self.sched == "linux-static":
             groups = [("advos-memcached", memcached_cpus)]
@@ -126,19 +127,15 @@ class Experiment:
 
         if self.sched == "linux-static":
             side_workers = len(side_cpus.split(","))
-        elif is_dynamic(self.sched):
-            # One process per core the side load can receive.
-            side_workers = max(self.cores - max(self.cores // 4, 1), 1)
+        elif hook:
+            side_workers = hook.side_workers(self.config, self.cores)
         else:
             side_workers = max(self.cores // 2, 1)
-        side_file = side if is_dynamic(self.sched) else None
+        side_file = side if self.sched == "dyn-1" else None
         side_group = "advos-side" if self.sched == "linux-static" else "advos-test"
+        side_unit = hook.side_unit() if hook else "threads"
         if self.config.gapbs_enabled:
-            gapbs_label = (
-                f"{side_workers} processes"
-                if is_dynamic(self.sched)
-                else f"{side_workers} threads"
-            )
+            gapbs_label = f"{side_workers} {side_unit}"
             print(
                 f"🔄 sideload {self.config.gapbs_workload} on {side_cpus} "
                 f"({gapbs_label})"
@@ -205,10 +202,13 @@ class Experiment:
         )
         self.perf.stop()
         self.mpstat.stop()
+        # Spare workers are SIGSTOPped, and dyn-1 may be using every core for
+        # memcached. Detach first so those workers can run and write counters.
+        self.sched_load.stop()
         self.gapbs.stop()
         self.stress.stop()
 
-        print("✅ done memtier, plotting mpstat...")
+        print("✅ done memtier, plotting metrics...")
         plot_mpstat(out / "mpstat.txt", out / "mpstat.png", test, self.config.label)
         plot_cpu_util(out / "mpstat.txt", out / "cpu-util.png", self.config.label)
         plot_perf(perf_logs, out / "perf-stat.png", self.config.label)

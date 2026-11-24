@@ -36,8 +36,11 @@ def main():
     parser.add_argument("--config", type=Path, default=HERE / "config" / "default.yaml")
     args = parser.parse_args()
 
-    spec = _spec(args.config)
-    configs = _generate(spec, HERE / "tmp_configs")
+    data = yaml.safe_load(args.config.read_text()) or {}
+    if data.get("jobs") is not None:
+        configs = _jobs(args.config, data["jobs"])
+    else:
+        configs = _generate(_spec(args.config), HERE / "tmp_configs")
     stamp = datetime.now().strftime("%Y-%m-%d-%Hh%M")
     results = HERE / "results" / stamp
     print(f"running {len(configs)} experiments into {results}")
@@ -54,6 +57,29 @@ def main():
             ],
             check=True,
         )
+
+
+def _jobs(suite_config, jobs):
+    """Run yaml files as written. Relative paths start at the slo-suite directory."""
+    if not isinstance(jobs, list) or not jobs:
+        raise SystemExit("jobs must be a non-empty list of yaml paths")
+    paths = []
+    seen = set()
+    for item in jobs:
+        raw = Path(str(item).strip())
+        path = raw if raw.is_absolute() else (HERE / raw).resolve()
+        if not path.is_file():
+            path = (suite_config.parent / raw).resolve()
+        if path.suffix not in (".yaml", ".yml") or not path.is_file():
+            raise SystemExit(f"missing job config {raw}")
+        if path in seen:
+            continue
+        seen.add(path)
+        paths.append(path)
+    stems = [path.stem for path in paths]
+    if len(stems) != len(set(stems)):
+        raise SystemExit("job configs must have distinct file names")
+    return paths
 
 
 def _spec(path):

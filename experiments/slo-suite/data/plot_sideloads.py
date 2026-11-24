@@ -66,9 +66,9 @@ def _bars(results, runs, value, ylabel, title, filename):
         )
         axis.bar_label(
             bars,
-            labels=["" if height is None else f"{height:g}" for height in heights],
-            padding=2,
-            fontsize=8,
+            labels=["" if height is None else f"{height:.2f}" for height in heights],
+            padding=4,
+            fontsize=14,
         )
     finite = [
         height

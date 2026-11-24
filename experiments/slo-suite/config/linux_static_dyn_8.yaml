@@ -10,8 +10,10 @@ schedulers:
 sideloads:
   # Streaming, bandwidth-bound
   - pr
+  - cc_sv
   # compute-bound
   - prime
+  - matrixprod
 
 memcached:
   threads: 8

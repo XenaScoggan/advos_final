@@ -47,7 +47,7 @@ $(VMLINUX_H):
 $(VMLINUX_LOCAL): $(VMLINUX_H) patch_vmlinux.py | kernel-headers $(OUT)
 	python3 patch_vmlinux.py $(VMLINUX_H) $@
 
-$(BPF_OBJ): scx_dyn1.bpf.c $(VMLINUX_LOCAL) | $(OUT)
+$(BPF_OBJ): scx_dyn1.bpf.c shared.h batching.h placement.h $(VMLINUX_LOCAL) | $(OUT)
 	$(CLANG) $(BPF_CFLAGS) -c $< -o $@
 
 $(SKEL): $(BPF_OBJ) | kernel-headers
@@ -56,7 +56,7 @@ $(SKEL): $(BPF_OBJ) | kernel-headers
 	$(BPFTOOL) gen object $(OUT)/scx_dyn1.bpf.linked3.o $(OUT)/scx_dyn1.bpf.linked2.o
 	$(BPFTOOL) gen skeleton $(OUT)/scx_dyn1.bpf.linked3.o name scx_dyn1 > $@
 
-$(BIN): scx_dyn1.c $(SKEL) | kernel-headers
+$(BIN): scx_dyn1.c policies/policy.h policies/minimum_cores.h policies/shedding.h policies/rise.h $(SKEL) | kernel-headers
 	$(CC) $(CFLAGS) -o $@ scx_dyn1.c $(LIBBPF) $(LDFLAGS)
 
 $(OUT):

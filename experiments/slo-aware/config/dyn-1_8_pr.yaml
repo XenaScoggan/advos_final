@@ -3,3 +3,5 @@ extends: linux_8_pr.yaml
 experiment:
   name: Dyn-1 scheduler with 8 cores (PageRank sideload)
   sched: dyn-1
+  config:
+    floor: 2

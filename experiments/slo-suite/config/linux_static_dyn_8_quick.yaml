@@ -1,0 +1,20 @@
+experiments:
+  cores: 8
+  slo-us: 1000
+
+schedulers:
+  - linux
+  - linux-static
+  - dyn-1
+
+sideloads:
+  # Streaming, bandwidth-bound
+  - pr
+  # compute-bound
+  - prime
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4

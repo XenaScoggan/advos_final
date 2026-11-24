@@ -39,6 +39,10 @@ sudo chmod a+rw /dev/vhost-net
     exit 1
 ) &
 
+# free port 11211 on the host so that QEMU can bind to it
+sudo systemctl stop memcached.service 2>/dev/null || true
+sudo fuser -k 11211/tcp >/dev/null 2>&1 || true
+
 qemu-system-x86_64 \
     -accel kvm \
     -machine q35 \
@@ -46,7 +50,7 @@ qemu-system-x86_64 \
     -smp ${CPUS},sockets=1,cores=${CORES},threads=${THREADS} \
     -m ${MEM_GB}G \
     -drive file="$HOME/code/ubuntu-disk.qcow2",format=qcow2,if=virtio \
-    -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 \
+    -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:11211-:11211 \
     -device virtio-net-pci,netdev=net0,mac=52:54:00:12:34:56 \
     -netdev tap,id=net1,ifname="$TAP",script=no,downscript=no,queues=4,vhost=on \
     -device virtio-net-pci,netdev=net1,mac=52:54:00:12:34:57,mq=on,rss=on,hash=on,vectors=10 \

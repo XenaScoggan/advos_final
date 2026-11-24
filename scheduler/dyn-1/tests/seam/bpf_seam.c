@@ -99,6 +99,7 @@ s32 scx_bpf_create_dsq(u64 dsq_id, s32 node) {
 }
 
 /* ---- the real scheduler, verbatim ---- */
+#define DYN1_RODATA
 #include "../../scx_dyn1.bpf.c"
 
 /* ---- seam API ---- */
@@ -107,7 +108,9 @@ s32 scx_bpf_create_dsq(u64 dsq_id, s32 node) {
 void bseam_reset(unsigned nr, uint64_t online) {
   for (unsigned i = 0; i < nr_maps; i++) free(maps[i].data);
   nr_maps = 0;
-  REG(runnable); REG(cpu_class); REG(kthread_last); REG(stats); REG(slo_limit); REG(slo_floor);
+  REG(runnable); REG(cpu_class); REG(kthread_last); REG(stats); REG(slo_limit);
+  memset(batch_arm, 0, sizeof batch_arm);
+  bseam_set_batch(1, 200000000ULL);
   nr_cpu_ids_v = nr; online_mask.bits = online; idle_mask.bits = 0;
   cpumask_balance = 0; now_ns = 0; select_dfl_calls = 0; nr_log = 0; ctx_cpu = 0;
   memset(kicks, 0, sizeof kicks);
@@ -118,10 +121,14 @@ void bseam_set_online(uint64_t m) { online_mask.bits = m; }
 void bseam_set_idle(uint64_t m) { idle_mask.bits = m; }
 uint64_t bseam_idle(void) { return idle_mask.bits; }
 void bseam_set_now(uint64_t ns) { now_ns = ns; }
+void bseam_set_batch(u32 on, u64 ns) {
+  batch_on = on;
+  batch_ns = ns;
+}
 void bseam_set_maps(uint32_t lim, uint32_t flo) {
   u32 zero = 0;
   *(u32 *)bpf_map_lookup_elem(&slo_limit, &zero) = lim;
-  *(u32 *)bpf_map_lookup_elem(&slo_floor, &zero) = flo;
+  slo_floor = flo;
 }
 void bseam_task_init(struct task_struct *p, int id, const char *comm, int32_t cpu, uint64_t allowed) {
   memset(p, 0, sizeof *p);

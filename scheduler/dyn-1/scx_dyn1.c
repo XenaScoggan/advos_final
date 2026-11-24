@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <unistd.h>
 
 #include <bpf/bpf.h>
@@ -16,7 +15,7 @@
 
 #define MAX_CPUS 64
 #define CLASS_NR 3
-#define STAT_NR 4
+#define STAT_NR 6
 
 static const char help_fmt[] =
     "Bare-bones SLO / side-load scheduler.\n"
@@ -28,16 +27,27 @@ static const char help_fmt[] =
     "given to memcached. N starts at a quarter of the test set so the side "
     "load\n"
     "has cores before the first p99 sample. Offline SMT siblings are skipped.\n"
-    "Memcached keeps at least a quarter of -c, and at least half once p99 is\n"
-    "at or above half the SLO.\n"
+    "Memcached keeps at least -F cores (a quarter of -c when -F is omitted),\n"
+    "and at least half once p99 is at or above half the SLO. -M replaces both\n"
+    "with a list of p99 levels.\n"
     "\n"
-    "Usage: %s [-nv] [-c N] [-f FILE] [-s FILE]\n"
+    "Usage: %s [-nv] [-c N] [-F N] [-M LIST] [-C MS] [-S US] [-R US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
     "\n"
-    "  -c N          Test set size. Memcached starts at N/4, never drops "
-    "below\n"
-    "                it, returns to at least N/2 when p99 is at least half "
-    "the\n"
-    "                SLO, and may grow to N\n"
+    "  -c N          Test set size. Memcached starts at the floor, never "
+    "drops\n"
+    "                below it, and may grow to N. Without -M it returns to at\n"
+    "                least N/2 when p99 is at least half the SLO\n"
+    "  -F N          Floor when -M is omitted. At least 1\n"
+    "  -M LIST       Minimum cores by p99, as above:cores pairs separated by\n"
+    "                commas. 0:2,500:4 keeps 2 cores, and 4 once p99 is at\n"
+    "                least 500. Replaces -F and the half-SLO step\n"
+    "  -C MS         Shedding cooldown in ms (default 3000)\n"
+    "  -S US         Stop shedding when p99 is at or above this. Default is\n"
+    "                60%% of the SLO\n"
+    "  -R US         Add one core per this much p99 rise. Default is 10%% of\n"
+    "                the SLO. A rise of 200 with -R 100 adds 2 cores\n"
+    "  -b 0|1        Batch pinned background jobs on side cores (default 1)\n"
+    "  -B MS         Background-job batch cooldown in ms (default 200)\n"
     "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
     "count\n"
     "  -s FILE       Write the cores left for the side load when that count\n"
@@ -50,20 +60,9 @@ static bool verbose;
 static bool verify_only;
 static const char *feedback_path;
 static const char *side_path;
-static __u32 feedback_seq;
-static __u32 feedback_p99_us;
-static __u32 feedback_slo_us;
-/* The previous one-second p99. A rise since that sample adds cores. */
-static __u32 p99_window[1];
-static __u32 p99_window_len;
-static __u32 slo_limit;
-static __u32 slo_cap;
-static __u32 slo_floor;
-/* p99 at or above half the SLO jumps the limit up to here. */
-static __u32 slo_half;
-/* Monotonic ms of the last core change that starts the shed cooldown. */
-static __u64 last_shed_ms;
 static volatile int exit_requested;
+
+#include "policies/policy.h"
 
 static __u32 count_online(void) {
   FILE *file = fopen("/sys/devices/system/cpu/online", "r");
@@ -137,13 +136,6 @@ static void write_limit(struct scx_dyn1 *skel) {
                       BPF_ANY);
 }
 
-static void write_floor(struct scx_dyn1 *skel) {
-  __u32 key = 0;
-
-  bpf_map_update_elem(bpf_map__fd(skel->maps.slo_floor), &key, &slo_floor,
-                      BPF_ANY);
-}
-
 /* Cores not given to memcached. The runner stops the spare GAPBS processes. */
 static void publish_side(void) {
   char temporary[4096];
@@ -166,20 +158,10 @@ static void publish_side(void) {
   rename(temporary, side_path);
 }
 
-static __u64 mono_ms(void) {
-  struct timespec now;
-
-  clock_gettime(CLOCK_MONOTONIC, &now);
-  return (__u64)now.tv_sec * 1000 + now.tv_nsec / 1000000;
-}
-
-/* Called every 100 ms. A new memtier line refreshes p99 and can add several
- * cores for a fast rise. Until the next line, the same p99 keeps stepping one
- * core per call. Giving a core to the side load waits out the cooldown, and
- * taking a core back restarts that wait. */
+/* Called every 100 ms. */
 static void read_feedback(struct scx_dyn1 *skel) {
   FILE *file;
-  __u32 seq, p99_us, slo_us, ago, step, add, previous;
+  __u32 seq, p99_us, slo_us, previous;
 
   if (!feedback_path)
     return;
@@ -194,54 +176,8 @@ static void read_feedback(struct scx_dyn1 *skel) {
   if (seq == 0 || slo_us == 0)
     return;
 
-  add = 0;
   previous = slo_limit;
-  if (seq != feedback_seq) {
-    feedback_seq = seq;
-    feedback_p99_us = p99_us;
-    feedback_slo_us = slo_us;
-
-    /* Each 10% of the SLO in the rise since the previous second is one more core. */
-    ago = p99_window_len == 1 ? p99_window[0] : 0;
-    if (ago != 0 && p99_us > ago) {
-      step = slo_us / 10;
-      if (step == 0)
-        step = 1;
-      add = (p99_us - ago) / step;
-    }
-    p99_window[0] = p99_us;
-    p99_window_len = 1;
-  }
-
-  if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
-    add = 1;
-  /* One step, not one core per tick. Below this, shedding may continue. */
-  if (feedback_p99_us >= feedback_slo_us / 2 && slo_limit < slo_half)
-    slo_limit = slo_half;
-  if (add > 0) {
-    if (slo_limit < slo_cap) {
-      __u32 room = slo_cap - slo_limit;
-
-      if (add > room)
-        add = room;
-      slo_limit += add;
-    }
-  } else if (feedback_p99_us < feedback_slo_us - (feedback_slo_us * 2) / 5 &&
-             slo_limit > slo_floor) {
-    /* At or above half the SLO, do not shed through the half-core line. */
-    __u32 low = feedback_p99_us >= feedback_slo_us / 2 ? slo_half : slo_floor;
-
-    if (slo_limit > low) {
-      __u64 now = mono_ms();
-
-      if (last_shed_ms == 0 || now - last_shed_ms >= 3000) {
-        slo_limit--;
-        last_shed_ms = now;
-      }
-    }
-  }
-  if (slo_limit > previous)
-    last_shed_ms = mono_ms();
+  policy_on_feedback(seq, p99_us, slo_us);
   if (previous != slo_limit)
     publish_side();
   write_limit(skel);
@@ -270,11 +206,42 @@ static void report(struct scx_dyn1 *skel) {
   }
   printf("slo_runnable=%u side_runnable=%u other_runnable=%u "
          "slo_cpus=%s slo_limit=%u p99_us=%u slo_us=%u "
-         "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu dt_ms=100\n",
+         "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu "
+         "batch_switches=%llu batch_jobs=%llu dt_ms=100\n",
          runnable[1], runnable[2], runnable[0], len ? slo : "-", slo_limit,
          feedback_p99_us, feedback_slo_us, totals[1], totals[2], totals[0],
-         totals[3]);
+         totals[3], totals[4], totals[5]);
   fflush(stdout);
+}
+
+/* "0:2,500:4" — p99 at or above the first number keeps at least that many cores. */
+static void minimum_parse(const char *spec) {
+  const char *cursor = spec;
+
+  if (!cursor)
+    return;
+  while (*cursor) {
+    char *end;
+    long above, cores;
+
+    while (*cursor == ',')
+      cursor++;
+    if (!*cursor)
+      break;
+    above = strtol(cursor, &end, 10);
+    if (end == cursor || *end != ':')
+      break;
+    cursor = end + 1;
+    cores = strtol(cursor, &end, 10);
+    if (end == cursor)
+      break;
+    if (above < 0)
+      above = 0;
+    if (cores < 0)
+      cores = 0;
+    minimum_add((__u32)above, (__u32)cores);
+    cursor = end;
+  }
 }
 
 int main(int argc, char **argv) {
@@ -282,6 +249,15 @@ int main(int argc, char **argv) {
   struct bpf_link *link = NULL;
   __u64 exit_code;
   int option;
+  __u32 floor_cores = 0;
+  bool floor_set = false;
+  __u32 batch_ms = 200;
+  __u32 batch_enabled = 1;
+  __u32 shed_cooldown_ms = 3000;
+  __u32 shed_stop_above_us = 0;
+  bool shed_stop_set = false;
+  __u32 rise_every_us = 0;
+  bool rise_set = false;
 
   libbpf_set_print(libbpf_print_fn);
   signal(SIGINT, signal_handler);
@@ -290,7 +266,7 @@ int main(int argc, char **argv) {
   optind = 1;
   slo_cap = count_online();
   skel = open_scheduler();
-  while ((option = getopt(argc, argv, "nvhf:c:s:")) != -1) {
+  while ((option = getopt(argc, argv, "nvhC:S:R:M:b:B:F:f:c:s:")) != -1) {
     __u32 managed;
 
     switch (option) {
@@ -298,6 +274,30 @@ int main(int argc, char **argv) {
       managed = atoi(optarg);
       if (managed > 0 && (slo_cap == 0 || managed < slo_cap))
         slo_cap = managed;
+      break;
+    case 'F':
+      floor_set = true;
+      floor_cores = atoi(optarg);
+      break;
+    case 'M':
+      minimum_parse(optarg);
+      break;
+    case 'b':
+      batch_enabled = atoi(optarg) ? 1 : 0;
+      break;
+    case 'B':
+      batch_ms = atoi(optarg);
+      break;
+    case 'C':
+      shed_cooldown_ms = atoi(optarg);
+      break;
+    case 'S':
+      shed_stop_set = true;
+      shed_stop_above_us = atoi(optarg);
+      break;
+    case 'R':
+      rise_set = true;
+      rise_every_us = atoi(optarg);
       break;
     case 'f':
       feedback_path = optarg;
@@ -317,18 +317,12 @@ int main(int argc, char **argv) {
     }
   }
 
+  policy_init(floor_set, floor_cores, shed_cooldown_ms, shed_stop_set,
+              shed_stop_above_us, rise_set, rise_every_us);
+  skel->rodata->batch_on = batch_enabled;
+  skel->rodata->batch_ns = (__u64)batch_ms * 1000000ULL;
+  skel->rodata->slo_floor = slo_floor;
   SCX_OPS_LOAD(skel, dyn_ops, scx_dyn1, uei);
-  /* Quarter is the floor. Half is the immediate step when p99 reaches half
-   * the SLO. A limit of zero means every online CPU, so a tiny set stays at
-   * one. */
-  slo_floor = slo_cap / 4;
-  if (slo_floor < 1)
-    slo_floor = 1;
-  slo_half = slo_cap / 2;
-  if (slo_half < slo_floor)
-    slo_half = slo_floor;
-  slo_limit = slo_floor;
-  write_floor(skel);
   write_limit(skel);
   publish_side();
   if (verify_only) {
