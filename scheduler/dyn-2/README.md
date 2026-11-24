@@ -1,57 +1,114 @@
 # dyn-2
 
-Dynamic sched_ext scheduler for memcached (SLO) vs. GAPBS / stress-ng (side load).
+Dynamic sched_ext scheduler for memcached (SLO) next to a GAPBS / stress-ng side load. It keeps dyn-1's
+mechanisms (classes by comm, the first N online CPUs are memcached's, pinned background jobs batched on side
+cores) and changes how N is chosen and what memcached's idle cores do.
 
 ```bash
 make -C scheduler/dyn-2
-sudo scheduler/dyn-2/build/scx_dyn-2 -c 8 -f FEEDBACK -s SIDE_FILE
-tests/run.sh dyn-2            # host tests (add GTEST_SRC=... if GoogleTest cannot be downloaded)
-tests/run.sh dyn-2 live       # in the VM, as root, after make
+sudo scheduler/dyn-2/build/scx_dyn-2 -c 8 -F 2 -f FEEDBACK
+GTEST_SRC=... tests/run.sh dyn-2          # host tests (GTEST_SRC only if GoogleTest cannot be downloaded)
+tests/run.sh dyn-2 live                   # in the VM, as root, after make
 ```
 
-## Design (target)
+## Design
 
-| Part | dyn-1 | dyn-2 |
+| | dyn-1 | dyn-2 |
 | --- | --- | --- |
-| Signal | memtier p99 from the host, 1 s windows, polled every 100 ms | memcached run-queue delay + core utilisation, measured in BPF |
-| Controller | userspace thresholds (50/60/80 %, +1 per 10 % rise, 3 s shed cooldown) | `include/dyn2_controller.h` from a 1 ms `bpf_timer`: grow fast, shrink after 50 calm ms |
-| p99 file (`-f`) | the only input | safety net: p99 >= SLO takes every core, >= 80 % blocks shrinking |
-| Idle memcached cores | stay idle (floor of c/4 reserved) | lent to the side load with a short slice, preempted when memcached wakes |
+| Signal | memtier p99, measured on the host, 1 s windows | memcached's **queueing delay** (runnable → running) and **core utilisation**, measured in BPF |
+| Who decides N | userspace loader, every 100 ms, threshold rules | **the kernel**, from a `bpf_timer` every 1 ms (`controller.h`) |
+| p99 file (`-f`) | the only input | safety net: p99 ≥ SLO takes every core, p99 ≥ 80 % of it blocks giving cores back |
+| Idle memcached cores | stay idle | **lent** to the side load with a 200 µs slice, **reclaimed** by preemption when memcached waits (`borrowing.h`) |
+| Spare side processes | SIGSTOPped by the runner | all keep running (borrowing on); stopped as in dyn-1 (borrowing off) |
 
-## Status
+### Step 3: the controller (`controller.h`, `include/dyn2_controller.h`)
 
-| Step | State |
+Every period the timer callback turns the period's sums into a signal and takes one step:
+
+| Rule | Behaviour |
 | --- | --- |
-| 1. Skeleton: dyn-1 copied and renamed, runner accepts any `dyn-*` | done: behaviour identical to dyn-1 |
-| 2. Measure queueing delay and utilisation, print them in the report line | todo |
-| 3. In-kernel controller (`include/dyn2_controller.h` + `bpf_timer`) | header + 27 host tests done; not wired into `scx_dyn2.bpf.c` yet |
-| Tests | 142 host tests pass (`tests/run.sh dyn-2`), under ASan + UBSan |
-| 4. Borrowing with preemption (`include/dyn2_placement.h`) | todo |
+| grow fast | delay > 50 µs, or utilisation > 80 % → add one core per 50 µs of delay (at least one), this period |
+| shrink slowly | delay < 10 µs **and** utilisation < 40 % for 50 periods in a row → give back one core |
+| hold | anything in between resets the calm count |
+| safety net | p99 ≥ SLO → every core; p99 ≥ 80 % of SLO → never shrink |
+| bounds | floor ≤ N ≤ min(-c, online CPUs) |
+
+Delay is measured from `runnable` (wake-up) or `enqueue` / still-runnable `stopping` (put back after a
+slice or a preemption) to `running`. Busy time is `running` → `stopping`. Only memcached tasks are measured.
+Every number and decision is in `include/dyn2_controller.h`, plain C shared with the host tests.
+
+### Step 4: borrowing (`borrowing.h`)
+
+- **lend**: a memcached core with nothing of its own and no unclassified task takes one task from the side
+  queue, while the controller says memcached is comfortable (`lend_ok`: delay ≤ 50 µs, utilisation ≤ 80 %,
+  p99 < 80 % of the SLO). The borrower's slice is cut to `-W` (200 µs).
+- **wake**: a side task queued while no side core is idle wakes an idle memcached core to borrow it.
+- **reclaim**: a memcached task woken (or pushed off a core that stopped being memcached's) while no memcached
+  core is idle preempts one borrower (`SCX_KICK_PREEMPT`); that core is marked leaving so the next wake-up
+  picks another one. A memcached task whose slice just ended on its own core does not preempt anyone.
+- Memcached never runs on a side core. With `-w 0` nothing here happens and dyn-2 partitions like dyn-1.
+- An idle memcached core is also woken for a queued memcached task (dyn-1 relies on `select_cpu` for that,
+  which misses a task requeued after its core was taken away).
+
+## Options
+
+| Flag | Default | Meaning | experiment yaml (`experiment.config...`) |
+| --- | --- | --- | --- |
+| `-c N` | online CPUs | test-set size, the most memcached can get | `experiment.cores` |
+| `-F N` | 1 (runner: a quarter of `-c`) | fewest memcached cores | `dyn-2.floor` |
+| `-f FILE` | none | memtier `seq p99_us slo_us`, for the safety net | always passed by the runner |
+| `-s FILE` | none | side-cores file, rewritten when N changes | passed only with borrowing off |
+| `-w 0\|1` | 1 | borrowing | `dyn-2.borrowing.enabled` |
+| `-W US` | 200 | borrow slice | `dyn-2.borrowing.slice-us` |
+| `-P US` | 1000 | controller period (≥ 100) | `dyn-2.controller.period-us` |
+| `-D US` / `-d US` | 50 / 10 | delay to grow / below which cores may be given back | `dyn-2.controller.delay-high-us` / `delay-low-us` |
+| `-U PCT` / `-u PCT` | 80 / 40 | utilisation to grow / below which cores may be given back | `dyn-2.controller.util-high-pct` / `util-low-pct` |
+| `-K MS` | 50 | calm time before one core is given back | `dyn-2.controller.calm-ms` |
+| `-b 0\|1`, `-B MS` | 1, 200 | batching of pinned background jobs, as dyn-1 | top-level `batch-background-jobs` (shared with dyn-1) |
+
+## Report line (every 100 ms)
+
+`slo_runnable= side_runnable= other_runnable= slo_cpus= slo_limit= p99_us= slo_us= delay_us= util_pct= lend=
+periods= enq_slo= enq_side= enq_other= local= batch_switches= batch_jobs= borrows= preempts= dt_ms=100`
+
+`slo_cpus` / `slo_limit` / `dt_ms` are what `plot_cpus.py` reads, so the CPU plots work as for dyn-1.
+`delay_us`, `util_pct` and `lend` are the controller's last period; `borrows` / `preempts` are totals.
 
 ## Files
 
 | File | Role |
 | --- | --- |
-| `scx_dyn2.bpf.c` | the scheduler (step 1: dyn-1's code) |
-| `scx_dyn2.c` | loader: `-c`, `-f`, `-s`, `-n`, report line `slo_cpus= slo_limit=` read by `plot_cpus.py` |
-| `include/dyn2_controller.h` | controller step, plain C, shared by the BPF code and the tests |
-| `tests/test_controller.cc` | every rule of the new controller + a randomized invariant check (27 tests) |
-| `tests/test_dyn2_bpf.cc`, `tests/test_dyn2_loader.cc` | ported from dyn-1: the real `scx_dyn2.bpf.c` / `scx_dyn2.c` compiled against fakes in `tests/seam/` |
-| `tests/test_dyn2_legacy_controller.cc` | ported from dyn-1: the userspace threshold controller. **Delete at step 3**, when the controller moves into the kernel |
-| `tests/seam/`, `tests/tests.cmake`, `tests/dyn2_loader_fixture.h` | the fake kernel / libbpf and the build glue (no policy in them: keep them, extend them) |
-| `tests/slo_traits.h` | opts into the common live contracts C1/C2 (flip `partition_cores` at step 4) |
+| `scx_dyn2.bpf.c` | the scheduler: dyn-1's callbacks plus the controller and borrowing hooks |
+| `shared.h` | maps, classes, stats (dyn-1's plus `cpu_running`, `slo_guard`, `ctrl_report`) |
+| `placement.h` | the first N online CPUs are memcached's (dyn-1's, called only when N changes) |
+| `batching.h` | dyn-1's background-job batching, unchanged |
+| `controller.h` | step 3 glue: measurement, `bpf_timer`, applying the decision |
+| `borrowing.h` | step 4: lend, wake, reclaim |
+| `include/dyn2_controller.h` | every controller decision, plain C |
+| `include/dyn2_abi.h` | map value types shared by the BPF side and the loader |
+| `scx_dyn2.c` | loader: options → rodata, `-f` → `slo_guard`, `slo_limit` → `-s` file, report line |
 
-### Differences from dyn-1's copy of the seam
+## Tests (187 host tests, ASan + UBSan)
 
-- The loader seam has a fake `CLOCK_MONOTONIC` (one tick = 100 ms), so the 3 s shed cooldown can be tested;
-  `seam_reset()` also resets `last_shed_ms`. dyn-1's tests predate the cooldown and expected one shed per tick:
-  5 of them fail on dyn-1 itself. Here they check the cooldown (and were checked against two mutants of it).
-- `seam_note_attach()` counted nothing (`fake_attaches;`), and `loader_seam.h` tested `_cplusplus` instead of
-  `__cplusplus`. Both fixed.
+| File | What |
+| --- | --- |
+| `test_controller.cc` | `include/dyn2_controller.h`: every rule, window → signal, lending, a randomized invariant check |
+| `test_dyn2_bpf.cc` | dyn-1's BPF tests, ported, with borrowing **off**: dyn-2 must place and queue tasks like dyn-1 |
+| `test_dyn2_ctrl_bpf.cc` | step 3 in the real `.bpf.c`: timer, delay / utilisation measurement, the decision applied |
+| `test_dyn2_borrow_bpf.cc` | step 4 in the real `.bpf.c`: lend, wake, reclaim, off, and a randomized invariant check |
+| `test_dyn2_loader.cc` | the real loader: options, safety-net forwarding, side file, report line, lifecycle |
+| `slo_traits.h` | opts into the shared live contracts: `partitions_cores = false` (borrowing), `dynamic = false` |
 
-### When the seam must grow
+`tests/seam/` is dyn-1's fake kernel, extended with a fake `bpf_timer` (`bseam_fire_timer()` runs one period),
+`p->scx.slice`, the new maps and rodata, and 8-byte-aligned task storage.
 
-- Step 3: `bpf_timer_init` / `bpf_timer_set_callback` / `bpf_timer_start` in `seam/bpf_stubs/scx/common.bpf.h`
-  and `seam/bpf_seam.c`, plus a way for a test to fire the timer.
-- Step 4: any new map (the fake map table holds 16) and the borrow path's kfuncs. Rewrite the tests that assert
-  strict partitioning (`AMemcachedCoreNeverPullsGapbsEvenWhenItHasNothingElse`, the never-share property).
+## Not verified here
+
+The host tests run the real sources against a fake kernel, and the BPF object compiles with clang's BPF
+backend, but nothing here ran the in-kernel verifier. Check on the VM, with `make` and the live tests:
+
+- the verifier accepts the timer callback calling `assign_cores()` (`scx_bpf_get_online_cpumask`,
+  `scx_bpf_kick_cpu` from timer context; `scx_central` does the same kind of calls);
+- writing `p->scx.slice` from `running` (sched_ext allows BPF writes to `slice`);
+- the controller thresholds: starting points, to tune on the `changing` scenario with the
+  `delay_us` / `util_pct` report fields next to memtier's p99.
