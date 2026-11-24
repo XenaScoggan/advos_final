@@ -43,34 +43,27 @@ class Dyn2Loader : public ::testing::Test {
     argv_.push_back(nullptr);
     return seam_main(static_cast<int>(args_.size()), argv_.data());
   }
-  // A loader started the way the runner does it: -c <cores> -f <feedback> -s <side>, but verify-only so
-  // that it returns right after its initial setup and the tests then drive read_feedback() by hand.
-  void start(unsigned cores) {
+  // A loader started the way the runner does it without borrowing (-c -F -f -s), verify-only so that it
+  // returns right after its setup and the tests then drive the loop body by hand.
+  void start(unsigned cores, unsigned floor = 2, std::vector<std::string> extra = {}) {
     set_online("0-" + std::to_string(cores - 1));
-    ASSERT_EQ(run({"-n", "-c", std::to_string(cores), "-f", feedback_, "-s", side_}), 0);
+    std::vector<std::string> args = {"-n", "-c", std::to_string(cores), "-F", std::to_string(floor),
+                                     "-f", feedback_, "-s", side_};
+    args.insert(args.end(), extra.begin(), extra.end());
+    ASSERT_EQ(run(args), 0);
     ASSERT_EQ(state().cap, cores);
-    baseline_limit_writes_ = seam_limit_writes();
   }
   void feed(unsigned seq, unsigned p99_us, unsigned slo_us = kSlo) {
     ASSERT_TRUE(live::write_feedback(feedback_, seq, p99_us, slo_us));
   }
-  void tick(int n = 1) { for (int i = 0; i < n; i++) seam_read_feedback(); }
-  unsigned limit() const { return state().limit; }
+  void poll(int n = 1) { for (int i = 0; i < n; i++) seam_poll(); }
   seam_loader_state state() const { seam_loader_state s; seam_state_get(&s); return s; }
-  // limit after each of n ticks of the current feedback
-  std::vector<unsigned> ticks(int n) {
-    std::vector<unsigned> v;
-    for (int i = 0; i < n; i++) { tick(); v.push_back(limit()); }
-    return v;
-  }
-  // Drive the limit up to the cap with sustained violation.
-  void fill_to_cap() { feed(1000, 3 * kSlo); tick(20); ASSERT_EQ(limit(), state().cap); }
+  seam_rodata rodata() const { seam_rodata r; seam_rodata_get(&r); return r; }
   std::string slurp(const std::string &p) const { return live::read_file(p); }
   bool exists(const std::string &p) const { struct stat sb; return stat(p.c_str(), &sb) == 0; }
 
   std::vector<std::string> args_;
   std::vector<char *> argv_;
   std::string dir_, online_, feedback_, side_;
-  unsigned baseline_limit_writes_ = 0;
 };
 #endif

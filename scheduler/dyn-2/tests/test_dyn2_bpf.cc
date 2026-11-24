@@ -1,7 +1,9 @@
 // dyn-2's BPF scheduler (scx_dyn2.bpf.c) run on the host against a fake sched_ext kernel (seam/bpf_seam.c).
-// These tests pin down the in-kernel half of the design: who is who, which CPUs memcached owns, and that
-// a memcached core never runs GAPBS and a GAPBS core never runs memcached. Everything here runs the real
-// BPF source; only the kernel underneath is fake (single-threaded, no preemption, no verifier).
+// Ported from dyn-1's test_dyn1_bpf.cc, with borrowing OFF: then dyn-2 must place and queue tasks exactly
+// like dyn-1 (who is who, which CPUs memcached owns, that the two classes never share a core). The core
+// count here is set the way the in-kernel controller sets it: write slo_limit, then assign_cores().
+// The controller itself and borrowing are tested in test_dyn2_ctrl_bpf.cc and test_dyn2_borrow_bpf.cc.
+// Everything runs the real BPF source; only the kernel underneath is fake (single-threaded, no verifier).
 #include <gtest/gtest.h>
 #include <random>
 #include <set>
@@ -39,13 +41,19 @@ namespace {
 
 class Dyn2Bpf : public ::testing::Test {
  protected:
-  // An 8-CPU machine, all online; the loader wrote limit = floor = 2 (what `-c 8` gives at start).
+  // An 8-CPU machine, all online, floor 2; the controller starts memcached at the floor.
   void SetUp() override { boot(8, first(8), 2, 2); }
+  // Attach with `floor`, then let "the controller" move memcached to `limit` cores.
   void boot(unsigned nr, uint64_t online, uint32_t limit, uint32_t floor) {
     bseam_reset(nr, online);
-    bseam_set_maps(limit, floor);
+    bseam_set_borrow(0, 200000ULL);   // dyn-1 parity
+    floor_ = floor;
+    bseam_set_maps(0, floor);
     ASSERT_EQ(bseam_init(), 0);
+    if (limit != bseam_limit()) set_limit(limit);
   }
+  void set_limit(uint32_t limit) { bseam_set_maps(limit, floor_); bseam_assign_cores(); }
+  uint32_t floor_ = 1;
   task_struct *task(const char *comm, int32_t cpu = 0, uint64_t allowed = first(8)) {
     tasks_.emplace_back(new task_struct);
     task_struct *p = tasks_.back().get();
@@ -95,7 +103,7 @@ TEST_F(Dyn2Bpf, InitRefusesMoreThanSixtyFourCpus) {
   EXPECT_EQ(bseam_init(), -E2BIG);
 }
 
-TEST_F(Dyn2Bpf, InitAlreadyAppliesTheLimitTheLoaderWrote) {
+TEST_F(Dyn2Bpf, InitStartsMemcachedAtTheFloor) {
   EXPECT_EQ(slo_cpus(8), (std::vector<int>{0, 1}));
   for (unsigned c = 2; c < 8; c++) EXPECT_EQ(bseam_cpu_class(c), (uint32_t)SEAM_CLASS_SIDE) << c;
 }
@@ -128,10 +136,10 @@ TEST_F(Dyn2Bpf, ALimitAboveTheOnlineCountGivesMemcachedEveryOnlineCpu) {
   EXPECT_EQ(slo_cpus(8).size(), 8u);
 }
 
-TEST_F(Dyn2Bpf, ALimitOfZeroMeansEveryOnlineCpu) {
+TEST_F(Dyn2Bpf, ALimitOfZeroGivesMemcachedNoCores) {
   bseam_set_maps(0, 0);
   bseam_assign_cores();
-  EXPECT_EQ(slo_cpus(8).size(), 8u);
+  EXPECT_TRUE(slo_cpus(8).empty());
 }
 
 TEST_F(Dyn2Bpf, OnlyTheCpusThatChangedOwnerArePreempted) {
@@ -330,6 +338,19 @@ TEST_F(Dyn2Bpf, APinnedTaskOnASideCoreWaitsInThatCoresBatch) {
   EXPECT_EQ(bseam_dsq_len(SEAM_DSQ_KTHREAD(5)), 1u);
 }
 
+TEST_F(Dyn2Bpf, WithBatchingOffAPinnedTaskOnASideCoreRunsOnItsNextSlice) {
+  task_struct *kw = task("ksoftirqd/5", 5, cpus({5})), *pr = task("pr", 5);
+  bseam_set_batch(0, kBatch);
+  bseam_runnable(kw);
+  bseam_enqueue(kw, SEAM_ENQ_WAKEUP);
+  EXPECT_EQ(inserts().back().dsq, SEAM_DSQ_LOCAL_ON | 5);
+  EXPECT_EQ(local(5), (std::vector<task_struct *>{kw}));
+  bseam_runnable(pr);
+  bseam_set_now(10 * kBatch);
+  bseam_enqueue(pr, 0);
+  EXPECT_EQ(inserts().back().dsq, SEAM_DSQ_LOCAL);
+}
+
 // Every KTHREAD_BATCH_NS the GAPBS thread on a side core gives its core up once, so the batch can run.
 TEST_F(Dyn2Bpf, ASideCoreHandsItsBatchedKthreadsTheCoreEveryTwoHundredMilliseconds) {
   task_struct *pr = task("pr", 5), *kw = task("ksoftirqd/5", 5, cpus({5}));
@@ -395,6 +416,63 @@ TEST_F(Dyn2Bpf, ASideCoreRunsItsDueKthreadBatchBeforeGapbs) {
   for (int i = 0; i < 8; i++) EXPECT_EQ(l[i], kws[i]);
   EXPECT_EQ(l[8], pr);
   EXPECT_EQ(bseam_dsq_len(SEAM_DSQ_KTHREAD(5)), 2u);
+}
+
+TEST_F(Dyn2Bpf, BatchCountersCountEachYieldAndEachKthreadThatRuns) {
+  task_struct *kw = task("ksoftirqd/5", 5, cpus({5}));
+  task_struct *mc_kw = task("kworker/1:0", 1, cpus({1}));
+  bseam_runnable(kw);
+  bseam_enqueue(kw, SEAM_ENQ_WAKEUP);
+  EXPECT_EQ(bseam_stat(4), 0u) << "queued, but the core has not switched to it yet";
+  EXPECT_EQ(bseam_stat(5), 0u);
+  bseam_dispatch(5);
+  EXPECT_EQ(bseam_stat(4), 1u) << "this dispatch ran the batch";
+  EXPECT_EQ(bseam_stat(5), 1u);
+  bseam_dispatch(5);
+  EXPECT_EQ(bseam_stat(4), 1u) << "an empty batch is not another switch";
+  EXPECT_EQ(bseam_stat(5), 1u);
+  bseam_runnable(mc_kw);
+  bseam_enqueue(mc_kw, SEAM_ENQ_WAKEUP);
+  bseam_dispatch(1);
+  EXPECT_EQ(bseam_stat(4), 1u);
+  EXPECT_EQ(bseam_stat(5), 1u) << "a memcached core does not batch";
+}
+
+TEST_F(Dyn2Bpf, ASideCoreHoldsTheBatchUntilThePeriodElapses) {
+  task_struct *first = task("ksoftirqd/5", 5, cpus({5}));
+  task_struct *second = task("kworker/5:1", 5, cpus({5}));
+  bseam_runnable(first);
+  bseam_enqueue(first, SEAM_ENQ_WAKEUP);
+  bseam_set_now(1 * kMs);
+  bseam_dispatch(5);
+  EXPECT_EQ(bseam_stat(4), 1u);
+  EXPECT_EQ(bseam_stat(5), 1u);
+  bseam_set_now(2 * kMs);
+  bseam_runnable(second);
+  bseam_enqueue(second, SEAM_ENQ_WAKEUP);
+  bseam_dispatch(5);
+  EXPECT_EQ(bseam_dsq_len(SEAM_DSQ_KTHREAD(5)), 1u) << "still inside 200 ms";
+  EXPECT_EQ(bseam_stat(4), 1u);
+  EXPECT_EQ(bseam_stat(5), 1u);
+  bseam_set_now(1 * kMs + kBatch);
+  bseam_dispatch(5);
+  EXPECT_EQ(bseam_stat(4), 2u);
+  EXPECT_EQ(bseam_stat(5), 2u);
+}
+
+TEST_F(Dyn2Bpf, WithBatchingOffEachSideCoreJobIsItsOwnSwitch) {
+  task_struct *kw = task("ksoftirqd/5", 5, cpus({5}));
+  task_struct *mc_kw = task("kworker/1:0", 1, cpus({1}));
+  bseam_set_batch(0, kBatch);
+  bseam_runnable(kw);
+  bseam_enqueue(kw, SEAM_ENQ_WAKEUP);
+  bseam_enqueue(kw, SEAM_ENQ_WAKEUP);
+  EXPECT_EQ(bseam_stat(4), 2u);
+  EXPECT_EQ(bseam_stat(5), 2u);
+  bseam_runnable(mc_kw);
+  bseam_enqueue(mc_kw, SEAM_ENQ_WAKEUP);
+  EXPECT_EQ(bseam_stat(4), 2u) << "a memcached core is not part of this count";
+  EXPECT_EQ(bseam_stat(5), 2u);
 }
 
 TEST_F(Dyn2Bpf, AKthreadBatchIsOnlyEverRunByItsOwnCpu) {

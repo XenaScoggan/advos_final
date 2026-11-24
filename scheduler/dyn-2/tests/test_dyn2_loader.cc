@@ -1,45 +1,83 @@
-// dyn-2 loader: start-up (floor / half / initial limit), options, the -s side-cores file, the
-// one-line report, and the main loop. All of it runs the REAL scx_dyn2.c on the host.
+// dyn-2's userspace loader (scx_dyn2.c). It decides nothing: options go to rodata before load, the memtier
+// sample goes to the kernel's safety net, the kernel's core count comes back out as the side-cores file and
+// the report line.
 #include "dyn2_loader_fixture.h"
 
-// ---------------------------------------------------------------------- start-up arithmetic
-struct StartCase { const char *online; int c; unsigned cap, floor, half; };
-class Dyn2Startup : public Dyn2Loader, public ::testing::WithParamInterface<StartCase> {};
-
-// README: "N starts at a quarter of the test set (-c / 4)", at least 1; "if p99 >= 50% of the SLO, at
-// least half of the test set"; -c can only lower the test set, never raise it above the online CPUs.
-TEST_P(Dyn2Startup, FloorIsAQuarterHalfIsHalfAndTheLimitStartsAtTheFloor) {
-  const StartCase c = GetParam();
-  set_online(c.online);
-  std::vector<std::string> opts{"-n", "-s", side_};
-  if (c.c >= 0) { opts.push_back("-c"); opts.push_back(std::to_string(c.c)); }
-  ASSERT_EQ(run(opts), 0);
-  auto s = state();
-  EXPECT_EQ(s.cap, c.cap) << c.online << " -c " << c.c;
-  EXPECT_EQ(s.floor, c.floor);
-  EXPECT_EQ(s.half, c.half);
-  EXPECT_EQ(s.limit, c.floor) << "starts at the floor so the side load has cores before the first p99";
-  // the BPF program reads these two maps: both must have been written exactly once, before attach
-  EXPECT_EQ(seam_floor_map(), c.floor);
-  EXPECT_EQ(seam_limit_map(), c.floor);
-  EXPECT_EQ(seam_floor_writes(), 1u);
-  EXPECT_EQ(seam_limit_writes(), 1u);
-  // -s: cores left to the side load = cap - limit. The runner starts that many GAPBS processes
-  // (experiments/slo-aware/runner/experiment.py: cores - max(cores // 4, 1)).
-  EXPECT_EQ(slurp(side_), std::to_string(c.cap - c.floor));
+namespace {
+std::string capture_report() {
+  testing::internal::CaptureStdout();
+  seam_report();
+  return testing::internal::GetCapturedStdout();
 }
-INSTANTIATE_TEST_SUITE_P(Sets, Dyn2Startup, ::testing::Values(
-    StartCase{"0-15", -1, 16, 4, 8},      // no -c: every online CPU
-    StartCase{"0-15", 8, 8, 2, 4},        // README example: -c 8 -> at least 2 cores for memcached
-    StartCase{"0-7", 16, 8, 2, 4},        // -c above the online count is ignored
-    StartCase{"0-7", 0, 8, 2, 4},         // -c 0 is ignored
-    StartCase{"0-7", 4, 4, 1, 2},
-    StartCase{"0-3", 3, 3, 1, 1},         // quarter would be 0: the floor is at least 1
-    StartCase{"0-1", 2, 2, 1, 1},
-    StartCase{"0", 1, 1, 1, 1},
-    StartCase{"0-63", -1, 64, 16, 32},
-    StartCase{"0-3,8-11", -1, 8, 2, 4},   // online list with a gap
-    StartCase{"0,2,4,6", -1, 4, 1, 2}));  // SMT siblings offline: cores 0,2,4,6
+constexpr unsigned long long kUs = 1000ULL, kMs = 1000000ULL;
+}  // namespace
+
+// ---------------------------------------------------------------------- options -> rodata
+TEST_F(Dyn2Loader, DefaultsAreTheDocumentedOnes) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n"}), 0);
+  auto r = rodata();
+  EXPECT_EQ(r.slo_cap, 8u) << "every online CPU";
+  EXPECT_EQ(r.slo_floor, 1u);
+  EXPECT_EQ(r.borrow_on, 1u);
+  EXPECT_EQ(r.borrow_slice_ns, 200 * kUs);
+  EXPECT_EQ(r.batch_on, 1u);
+  EXPECT_EQ(r.batch_ns, 200 * kMs);
+  EXPECT_EQ(r.period_ns, 1 * kMs);
+  EXPECT_EQ(r.delay_hi_ns, 50 * kUs);
+  EXPECT_EQ(r.delay_lo_ns, 10 * kUs);
+  EXPECT_EQ(r.util_hi, 80u);
+  EXPECT_EQ(r.util_lo, 40u);
+  EXPECT_EQ(r.calm_periods, 50u) << "50 ms of 1 ms periods";
+}
+
+TEST_F(Dyn2Loader, EveryOptionReachesTheKernel) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-c", "4", "-F", "2", "-w", "0", "-W", "300", "-b", "0", "-B", "500", "-P", "500",
+                 "-D", "80", "-d", "20", "-U", "70", "-u", "30", "-K", "100"}),
+            0);
+  auto r = rodata();
+  EXPECT_EQ(r.slo_cap, 4u);
+  EXPECT_EQ(r.slo_floor, 2u);
+  EXPECT_EQ(r.borrow_on, 0u);
+  EXPECT_EQ(r.borrow_slice_ns, 300 * kUs);
+  EXPECT_EQ(r.batch_on, 0u);
+  EXPECT_EQ(r.batch_ns, 500 * kMs);
+  EXPECT_EQ(r.period_ns, 500 * kUs);
+  EXPECT_EQ(r.delay_hi_ns, 80 * kUs);
+  EXPECT_EQ(r.delay_lo_ns, 20 * kUs);
+  EXPECT_EQ(r.util_hi, 70u);
+  EXPECT_EQ(r.util_lo, 30u);
+  EXPECT_EQ(r.calm_periods, 200u) << "100 ms of 500 us periods";
+}
+
+TEST_F(Dyn2Loader, ATestSetLargerThanTheMachineIsTheMachine) {
+  set_online("0-3");
+  ASSERT_EQ(run({"-n", "-c", "16"}), 0);
+  EXPECT_EQ(rodata().slo_cap, 4u);
+}
+
+TEST_F(Dyn2Loader, TheFloorIsBetweenOneAndTheTestSet) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-c", "4", "-F", "0"}), 0);
+  EXPECT_EQ(rodata().slo_floor, 1u);
+  seam_reset(); seam_set_online_file(online_.c_str());
+  ASSERT_EQ(run({"-n", "-c", "4", "-F", "9"}), 0);
+  EXPECT_EQ(rodata().slo_floor, 4u);
+}
+
+TEST_F(Dyn2Loader, TooShortPeriodsAndSlicesAreRaised) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-P", "1", "-W", "1"}), 0);
+  EXPECT_EQ(rodata().period_ns, 100 * kUs);
+  EXPECT_EQ(rodata().borrow_slice_ns, 10 * kUs);
+}
+
+TEST_F(Dyn2Loader, ACalmTimeShorterThanOnePeriodIsOnePeriod) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-P", "2000", "-K", "1"}), 0);
+  EXPECT_EQ(rodata().calm_periods, 1u);
+}
 
 TEST_F(Dyn2Loader, OnlineCountFallsBackWhenTheSysfsFileIsMissingOrEmpty) {
   seam_set_online_file("/nonexistent/online");
@@ -52,40 +90,93 @@ TEST_F(Dyn2Loader, OnlineCountFallsBackWhenTheSysfsFileIsMissingOrEmpty) {
   EXPECT_EQ(state().cap, 1u) << "empty file: at least one CPU";
 }
 
-TEST_F(Dyn2Loader, NoSideFileWithoutDashS) {
-  set_online("0-7");
-  ASSERT_EQ(run({"-n", "-c", "8"}), 0);
-  EXPECT_FALSE(exists(side_));
-  EXPECT_FALSE(exists(side_ + ".tmp"));
+// ---------------------------------------------------------------------- -f: the safety net
+TEST_F(Dyn2Loader, ANewMemtierSampleIsForwardedToTheKernel) {
+  start(8);
+  feed(1, 850, 1000);
+  poll();
+  EXPECT_EQ(seam_guard_p99(), 850u);
+  EXPECT_EQ(seam_guard_slo(), 1000u);
+  EXPECT_EQ(seam_guard_writes(), 1u);
 }
 
-// ---------------------------------------------------------------------- the -s side-cores file
-TEST_F(Dyn2Loader, SideFileIsRewrittenOnlyWhenTheLimitChanges) {
-  start(8);                                   // limit 2 -> 6 cores for the side load
+TEST_F(Dyn2Loader, TheSameSampleIsForwardedOnce) {
+  start(8);
+  feed(1, 850);
+  poll(5);
+  EXPECT_EQ(seam_guard_writes(), 1u);
+  feed(2, 300);
+  poll();
+  EXPECT_EQ(seam_guard_writes(), 2u);
+  EXPECT_EQ(seam_guard_p99(), 300u);
+}
+
+TEST_F(Dyn2Loader, UnusableLinesAreIgnored) {
+  start(8);
+  for (std::string bad : {"", "garbage\n", "1 2\n", "0 500 1000\n", "3 500 0\n"}) {
+    live::write_file(feedback_, bad);
+    poll();
+  }
+  EXPECT_EQ(seam_guard_writes(), 0u);
+  EXPECT_EQ(state().feedback_seq, 0u);
+}
+
+TEST_F(Dyn2Loader, WithoutAFeedbackFileTheKernelGetsNoSample) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-c", "8"}), 0);
+  feed(1, 900);
+  poll(3);
+  EXPECT_EQ(seam_guard_writes(), 0u);
+}
+
+// ---------------------------------------------------------------------- -s: the side-cores file
+TEST_F(Dyn2Loader, TheSideFileStartsAtTheFloor) {
+  start(8, 2);
   EXPECT_EQ(slurp(side_), "6");
-  ::unlink(side_.c_str());
-  feed(1, 100);                               // slack at the floor: nothing changes
-  tick(3);
-  EXPECT_FALSE(exists(side_)) << "the file must not be touched while the limit is unchanged";
-  feed(2, 400);                               // +300 us since last second: +3 cores -> 5
-  tick();
-  EXPECT_EQ(limit(), 5u);
+}
+
+TEST_F(Dyn2Loader, TheSideFileFollowsTheKernelsDecision) {
+  start(8, 2);
+  seam_set_kernel_limit(2);
+  poll();
+  seam_set_kernel_limit(5);
+  poll();
+  EXPECT_EQ(state().limit, 5u);
   EXPECT_EQ(slurp(side_), "3");
-  feed(3, 900);                               // +500 us: the rest of the test set
-  tick();
-  EXPECT_EQ(limit(), 8u);
+  seam_set_kernel_limit(8);
+  poll();
   EXPECT_EQ(slurp(side_), "0");
 }
 
-TEST_F(Dyn2Loader, SideFileIsPublishedAtomically) {
+TEST_F(Dyn2Loader, TheSideFileIsRewrittenOnlyWhenTheCountChanges) {
+  start(8, 2);
+  seam_set_kernel_limit(2);
+  poll();
+  ::unlink(side_.c_str());
+  poll(5);
+  EXPECT_FALSE(exists(side_)) << "the file must not be touched while the count is unchanged";
+  seam_set_kernel_limit(3);
+  poll();
+  EXPECT_EQ(slurp(side_), "5");
+}
+
+TEST_F(Dyn2Loader, TheSideFileIsPublishedAtomically) {
   start(8);
-  feed(1, 900);
-  tick(4);
+  for (unsigned n = 2; n <= 8; n++) { seam_set_kernel_limit(n); poll(); }
   EXPECT_FALSE(exists(side_ + ".tmp")) << "written to .tmp then renamed: no temporary file may remain";
   EXPECT_TRUE(exists(side_));
 }
 
-// ---------------------------------------------------------------------- options
+TEST_F(Dyn2Loader, NoSideFileWithoutDashS) {
+  set_online("0-7");
+  ASSERT_EQ(run({"-n", "-c", "8"}), 0);
+  seam_set_kernel_limit(5);
+  poll();
+  EXPECT_FALSE(exists(side_));
+  EXPECT_FALSE(exists(side_ + ".tmp"));
+}
+
+// ---------------------------------------------------------------------- lifecycle
 TEST_F(Dyn2Loader, VerifyOnlyLoadsButNeverAttachesNorLoops) {
   set_online("0-7");
   testing::internal::CaptureStdout();
@@ -101,7 +192,7 @@ TEST_F(Dyn2Loader, HelpListsEveryOptionAndExitsSuccessfully) {
   testing::internal::CaptureStderr();
   EXPECT_EQ(run({"-h"}), 0);
   std::string help = testing::internal::GetCapturedStderr();
-  for (char f : {'n', 'v', 'c', 'f', 's', 'h'})
+  for (char f : {'n', 'v', 'c', 'F', 'f', 's', 'w', 'W', 'b', 'B', 'P', 'D', 'd', 'U', 'u', 'K', 'h'})
     EXPECT_TRUE(live::help_mentions_flag(help, f)) << "-" << f << " is not documented in:\n" << help;
   EXPECT_EQ(seam_loads(), 0u) << "-h must not load anything";
 }
@@ -114,10 +205,10 @@ TEST_F(Dyn2Loader, UnknownOptionFailsWithTheUsage) {
   EXPECT_EQ(seam_attaches(), 0u);
 }
 
-// ---------------------------------------------------------------------- the main loop
-TEST_F(Dyn2Loader, LoopReadsFeedbackAndReportsEveryHundredMilliseconds) {
+TEST_F(Dyn2Loader, TheLoopPollsAndReportsEveryHundredMilliseconds) {
   set_online("0-7");
-  feed(1, 900);                               // sustained violation from the very first tick
+  feed(1, 900);
+  seam_set_kernel_limit(6);
   seam_set_loop_iterations(3);
   testing::internal::CaptureStdout();
   ASSERT_EQ(run({"-c", "8", "-f", feedback_, "-s", side_}), 0);
@@ -128,38 +219,37 @@ TEST_F(Dyn2Loader, LoopReadsFeedbackAndReportsEveryHundredMilliseconds) {
   size_t reports = 0;
   for (size_t p = out.find("slo_limit="); p != std::string::npos; p = out.find("slo_limit=", p + 1)) reports++;
   EXPECT_EQ(reports, 4u) << "3 iterations + the final report after detaching\n" << out;
-  EXPECT_EQ(limit(), 7u) << "2 -> half (4) + 1 = 5, then +1 per tick: 6, 7";
-  EXPECT_NE(out.find("slo_limit=7 p99_us=900 slo_us=1000"), std::string::npos) << out;
+  EXPECT_EQ(seam_guard_p99(), 900u);
+  EXPECT_EQ(slurp(side_), "2");
+  EXPECT_NE(out.find("slo_limit=6 p99_us=900 slo_us=1000"), std::string::npos) << out;
 }
 
 // ---------------------------------------------------------------------- the report line
-namespace {
-std::string capture_report() {
-  testing::internal::CaptureStdout();
-  seam_report();
-  return testing::internal::GetCapturedStdout();
-}
-}  // namespace
-
 TEST_F(Dyn2Loader, ReportIsOneLineWithTheDocumentedKeysInOrder) {
   start(8);
   std::string line = capture_report();
   std::regex format("^slo_runnable=\\d+ side_runnable=\\d+ other_runnable=\\d+ slo_cpus=\\S+ slo_limit=\\d+ "
-                    "p99_us=\\d+ slo_us=\\d+ enq_slo=\\d+ enq_side=\\d+ enq_other=\\d+ local=\\d+ dt_ms=100\\n$");
+                    "p99_us=\\d+ slo_us=\\d+ delay_us=\\d+ util_pct=\\d+ lend=\\d+ periods=\\d+ "
+                    "enq_slo=\\d+ enq_side=\\d+ enq_other=\\d+ local=\\d+ "
+                    "batch_switches=\\d+ batch_jobs=\\d+ borrows=\\d+ preempts=\\d+ dt_ms=100\\n$");
   EXPECT_TRUE(std::regex_match(line, format)) << line;
 }
 
 TEST_F(Dyn2Loader, ReportValuesComeFromTheMapsAndTheFeedback) {
   start(8);
-  seam_set_runnable(1, 3);                    // runnable[CLASS_SLO]
-  seam_set_runnable(2, 5);                    // runnable[CLASS_SIDE]
-  seam_set_runnable(0, 7);                    // runnable[CLASS_OTHER]
+  seam_set_runnable(1, 3);
+  seam_set_runnable(2, 5);
+  seam_set_runnable(0, 7);
   seam_set_stat(1, 0, 10); seam_set_stat(1, 3, 5);      // per-CPU counters are summed
   seam_set_stat(2, 1, 20);
   seam_set_stat(0, 2, 30);
   seam_set_stat(3, 0, 40);
+  seam_set_stat(6, 0, 11); seam_set_stat(6, 1, 1);      // borrows
+  seam_set_stat(7, 2, 4);                               // preempts
+  seam_set_kernel_limit(4);
+  seam_set_ctrl_report(37500, 64, 1, 1234);
   feed(1, 450, 900);
-  tick();
+  poll();
   auto kv = live::parse_report(capture_report());
   EXPECT_EQ(kv["slo_runnable"], "3");
   EXPECT_EQ(kv["side_runnable"], "5");
@@ -168,9 +258,15 @@ TEST_F(Dyn2Loader, ReportValuesComeFromTheMapsAndTheFeedback) {
   EXPECT_EQ(kv["enq_side"], "20");
   EXPECT_EQ(kv["enq_other"], "30");
   EXPECT_EQ(kv["local"], "40");
-  EXPECT_EQ(kv["slo_limit"], std::to_string(limit()));
+  EXPECT_EQ(kv["borrows"], "12");
+  EXPECT_EQ(kv["preempts"], "4");
+  EXPECT_EQ(kv["slo_limit"], "4") << "the kernel's count, not the loader's";
   EXPECT_EQ(kv["p99_us"], "450");
   EXPECT_EQ(kv["slo_us"], "900");
+  EXPECT_EQ(kv["delay_us"], "37") << "ns -> us, truncated";
+  EXPECT_EQ(kv["util_pct"], "64");
+  EXPECT_EQ(kv["lend"], "1");
+  EXPECT_EQ(kv["periods"], "1234");
 }
 
 TEST_F(Dyn2Loader, SloCpusListsTheMemcachedCoresAscendingAndDashWhenNone) {
@@ -181,7 +277,7 @@ TEST_F(Dyn2Loader, SloCpusListsTheMemcachedCoresAscendingAndDashWhenNone) {
   EXPECT_EQ(live::parse_report(capture_report())["slo_cpus"], "0,1,5");
 }
 
-// The plot script parses this line with two regexes. If either side drifts, plots silently break.
+// The plot script parses this line with regexes. If either side drifts, plots silently break.
 TEST_F(Dyn2Loader, ReportMatchesWhatPlotCpusPyParses) {
   start(8);
   for (unsigned cpu : {0u, 2u, 4u}) seam_set_cpu_class(cpu, 1);
