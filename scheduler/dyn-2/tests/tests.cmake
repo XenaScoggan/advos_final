@@ -6,7 +6,7 @@ set(DYN2_TESTS "${SCHED_DIR}/tests")
 function(dyn2_seam name source stubs)
   add_library(${name} STATIC "${source}")
   set_target_properties(${name} PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
-  target_include_directories(${name} PRIVATE "${stubs}" "${DYN2_TESTS}/seam")
+  target_include_directories(${name} PRIVATE "${stubs}" "${DYN2_TESTS}/seam" "${SCHED_DIR}/include")
   # the scheduler's sources are written for clang/BPF and libbpf: keep their warnings out of this build
   target_compile_options(${name} PRIVATE -w -fsanitize=address,undefined)
 endfunction()
