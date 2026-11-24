@@ -11,6 +11,7 @@
 
 typedef uint8_t u8;   typedef uint16_t u16;   typedef uint32_t u32; typedef uint64_t u64;
 typedef int8_t s8;    typedef int16_t s16;    typedef int32_t s32;  typedef int64_t s64;
+#include <linux/types.h> /* __u32 / __u64, as vmlinux.h provides them to the BPF build */
 
 #define SEC(name)
 #define __always_inline inline
@@ -28,6 +29,10 @@ enum { BPF_MAP_TYPE_ARRAY = 2, BPF_MAP_TYPE_PERCPU_ARRAY = 6, BPF_MAP_TYPE_TASK_
 #define SCX_ENQ_WAKEUP SEAM_ENQ_WAKEUP
 #define SCX_KICK_IDLE (1ULL << 0)
 #define SCX_KICK_PREEMPT (1ULL << 1)
+#define CLOCK_MONOTONIC 1
+
+/* bpf_timer: the fake keeps the callback so a test can fire one period (bseam_fire_timer) */
+struct bpf_timer { uint64_t opaque[2]; };
 
 struct scx_exit_info { int kind; };
 struct scx_init_task_args { int fork; };
@@ -61,5 +66,8 @@ s32 scx_bpf_dsq_nr_queued(u64 dsq_id);
 bool scx_bpf_dsq_move_to_local(u64 dsq_id, u64 flags);
 s32 scx_bpf_create_dsq(u64 dsq_id, s32 node);
 void scx_bpf_kick_cpu(s32 cpu, u64 flags);
+long bpf_timer_init(struct bpf_timer *timer, void *map, u64 flags);
+long bpf_timer_set_callback(struct bpf_timer *timer, int (*cb)(void *map, int *key, struct bpf_timer *timer));
+long bpf_timer_start(struct bpf_timer *timer, u64 nsecs, u64 flags);
 
 #endif
