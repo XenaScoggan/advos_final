@@ -1,93 +1,96 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Userspace loader for dyn-2 (step 1: dyn-1's loader and controller, renamed). */
+/*
+ * Userspace loader for dyn-2. Unlike dyn-1's loader, it decides nothing: the core count is chosen
+ * in the kernel every millisecond (controller.h). Every 100 ms the loader
+ *   - forwards the latest memtier sample from -f to the kernel's safety net (slo_guard map),
+ *   - rewrites the -s side-cores file when the kernel changed the core count,
+ *   - prints one report line (slo_cpus= slo_limit= ... dt_ms=100), as plot_cpus.py expects.
+ */
 #include <assert.h>
 #include <libgen.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <unistd.h>
 
 #include <bpf/bpf.h>
 #include <scx/common.h>
 
+#include "dyn2_abi.h"
 #include "scx_dyn2.bpf.skel.h"
 
 #define MAX_CPUS 64
 #define CLASS_NR 3
-#define STAT_NR 4
+#define STAT_NR 8
 
 static const char help_fmt[] =
-  "Bare-bones SLO / side-load scheduler.\n"
+    "SLO / side-load scheduler with an in-kernel core controller and core lending.\n"
     "\n"
-    "Memcached (comm memcached or mc-*) and GAPBS (comm pr, pr_spmv, bc, bfs, "
-    "cc,\n"
+    "Memcached (comm memcached or mc-*) and GAPBS (comm pr, pr_spmv, bc, bfs, cc,\n"
     "cc_sv, sssp, tc) or stress-ng (comm stress-ng, stress-ng-matri,\n"
-    "stress-ng-prime) are kept on separate cores. The first N online CPUs are\n"
-    "given to memcached. N starts at a quarter of the test set so the side "
-    "load\n"
-    "has cores before the first p99 sample. Offline SMT siblings are skipped.\n"
-    "Memcached keeps at least a quarter of -c, and at least half once p99 is\n"
-    "at or above half the SLO.\n"
+    "stress-ng-prime) get separate cores. The first N online CPUs are memcached's.\n"
+    "The kernel picks N every period from memcached's queueing delay and core\n"
+    "utilisation. Idle memcached cores are lent to the side load and taken back\n"
+    "when memcached needs them.\n"
     "\n"
-    "Usage: %s [-nv] [-c N] [-f FILE] [-s FILE]\n"
+    "Usage: %s [-nv] [-c N] [-F N] [-f FILE] [-s FILE] [-w 0|1] [-W US] [-b 0|1]\n"
+    "       [-B MS] [-P US] [-D US] [-d US] [-U PCT] [-u PCT] [-K MS]\n"
     "\n"
-    "  -c N          Test set size. Memcached starts at N/4, never drops "
-    "below\n"
-    "                it, returns to at least N/2 when p99 is at least half "
-    "the\n"
-    "                SLO, and may grow to N\n"
-    "  -f FILE       Read \"seq p99_us slo_us\" and step the Memcached core "
-    "count\n"
+    "  -c N          Test set size: memcached may grow to N cores\n"
+    "  -F N          Fewest memcached cores (default 1)\n"
+    "  -f FILE       Read \"seq p99_us slo_us\": p99 at the SLO takes every core,\n"
+    "                at 80%% of it blocks giving cores back\n"
     "  -s FILE       Write the cores left for the side load when that count\n"
     "                changes\n"
+    "  -w 0|1        Lend idle memcached cores to the side load (default 1)\n"
+    "  -W US         Longest a borrower keeps a memcached core (default 200)\n"
+    "  -b 0|1        Batch pinned background jobs on side cores (default 1)\n"
+    "  -B MS         Background-job batch cooldown in ms (default 200)\n"
+    "  -P US         Controller period (default 1000)\n"
+    "  -D US         Queueing delay that adds cores (default 50)\n"
+    "  -d US         Queueing delay below which cores may be given back (default 10)\n"
+    "  -U PCT        Memcached core utilisation that adds a core (default 80)\n"
+    "  -u PCT        Utilisation below which cores may be given back (default 40)\n"
+    "  -K MS         Calm time before one core is given back (default 50)\n"
     "  -n            Verify BPF programs without attaching the scheduler\n"
     "  -v            Print libbpf debug messages\n"
     "  -h            Display this help and exit\n";
 
 static bool verbose;
 static bool verify_only;
-static const char* feedback_path;
-static const char* side_path;
+static const char *feedback_path;
+static const char *side_path;
+static volatile int exit_requested;
+
+/* What the loader last saw. */
+static __u32 slo_cap;
+static __u32 slo_limit;
+static __u32 published_limit = (__u32)-1;
 static __u32 feedback_seq;
 static __u32 feedback_p99_us;
 static __u32 feedback_slo_us;
-/* The previous one-second p99. A rise since that sample adds cores. */
-static __u32 p99_window[1];
-static __u32 p99_window_len;
-static __u32 slo_limit;
-static __u32 slo_cap;
-static __u32 slo_floor;
-/* p99 at or above half the SLO jumps the limit up to here. */
-static __u32 slo_half;
-/* Monotonic ms of the last core change that starts the shed cooldown. */
-static __u64 last_shed_ms;
-static volatile int exit_requested;
 
-static __u32 count_online(void)
-{
-  FILE* file = fopen("/sys/device/system/cpu/online", "r");
+static __u32 count_online(void) {
+  FILE *file = fopen("/sys/devices/system/cpu/online", "r");
   __u32 count = 0, start, end;
   int separator;
 
-  if (!file) return MAX_CPUS;
-  while (fscanf(file, "%u", &start) == 1) 
-  {
+  if (!file)
+    return MAX_CPUS;
+  while (fscanf(file, "%u", &start) == 1) {
     separator = fgetc(file);
-    if (separator == '-')
-    {
-      if (fscanf(file, "%ud", &end) != 1 || end < start) break;
+    if (separator == '-') {
+      if (fscanf(file, "%u", &end) != 1 || end < start)
+        break;
       count += end - start + 1;
       separator = fgetc(file);
-    }
-    else
-    {
+    } else {
       count++;
     }
-    if (separator != ',') break;
+    if (separator != ',')
+      break;
   }
-
   fclose(file);
   return count ? count : 1;
 }
@@ -122,7 +125,6 @@ static void read_stats(struct scx_dyn2 *skel, __u64 *totals) {
   }
 }
 
-// opens the BPF skeleton without loading it yet
 static struct scx_dyn2 *open_scheduler(void) {
   struct scx_dyn2 *skel = scx_dyn2__open();
 
@@ -132,22 +134,16 @@ static struct scx_dyn2 *open_scheduler(void) {
   return skel;
 }
 
-// writes slo_limit into key 0 of the slo_limit
-static void write_limit(struct scx_dyn2 *skel) {
-  __u32 key = 0;
+/* The core count the kernel chose last period. */
+static __u32 read_limit(struct scx_dyn2 *skel) {
+  __u32 key = 0, value = 0;
 
-  bpf_map_update_elem(bpf_map__fd(skel->maps.slo_limit), &key, &slo_limit,
-                      BPF_ANY);
+  if (bpf_map_lookup_elem(bpf_map__fd(skel->maps.slo_limit), &key, &value) < 0)
+    return slo_limit;
+  return value;
 }
 
-static void write_floor(struct scx_dyn2 *skel) {
-  __u32 key = 0;
-
-  bpf_map_update_elem(bpf_map__fd(skel->maps.slo_floor), &key, &slo_floor,
-                      BPF_ANY);
-}
-
-/* Cores not given to memcached. The runner stops the spare GAPBS processes. */
+/* Cores not given to memcached. The runner stops the spare side processes. */
 static void publish_side(void) {
   char temporary[4096];
   FILE *file;
@@ -166,23 +162,15 @@ static void publish_side(void) {
   fprintf(file, "%u\n", side);
   if (fclose(file) != 0)
     return;
-  rename(temporary, side_path);
+  if (rename(temporary, side_path) == 0)
+    published_limit = slo_limit;
 }
 
-static __u64 mono_ms(void) {
-  struct timespec now;
-
-  clock_gettime(CLOCK_MONOTONIC, &now);
-  return (__u64)now.tv_sec * 1000 + now.tv_nsec / 1000000;
-}
-
-/* Called every 100 ms. A new memtier line refreshes p99 and can add several
- * cores for a fast rise. Until the next line, the same p99 keeps stepping one
- * core per call. Giving a core to the side load waits out the cooldown, and
- * taking a core back restarts that wait. */
+/* Forward the latest memtier sample to the kernel's safety net. */
 static void read_feedback(struct scx_dyn2 *skel) {
+  struct slo_guard_val guard;
   FILE *file;
-  __u32 seq, p99_us, slo_us, ago, step, add, previous;
+  __u32 seq, p99_us, slo_us, key = 0;
 
   if (!feedback_path)
     return;
@@ -194,72 +182,36 @@ static void read_feedback(struct scx_dyn2 *skel) {
     return;
   }
   fclose(file);
-  if (seq == 0 || slo_us == 0)
+  if (seq == 0 || slo_us == 0 || seq == feedback_seq)
     return;
+  feedback_seq = seq;
+  feedback_p99_us = p99_us;
+  feedback_slo_us = slo_us;
+  guard.p99_us = p99_us;
+  guard.slo_us = slo_us;
+  bpf_map_update_elem(bpf_map__fd(skel->maps.slo_guard), &key, &guard, BPF_ANY);
+}
 
-  add = 0;
-  previous = slo_limit;
-  if (seq != feedback_seq) {
-    feedback_seq = seq;
-    feedback_p99_us = p99_us;
-    feedback_slo_us = slo_us;
-
-    /* Each 10% of the SLO in the rise since the previous second is one more core. */
-    ago = p99_window_len == 1 ? p99_window[0] : 0;
-    if (ago != 0 && p99_us > ago) {
-      step = slo_us / 10;
-      if (step == 0)
-        step = 1;
-      add = (p99_us - ago) / step;
-    }
-    p99_window[0] = p99_us;
-    p99_window_len = 1;
-  }
-
-  if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
-    add = 1;
-  /* One step, not one core per tick. Below this, shedding may continue. */
-  if (feedback_p99_us >= feedback_slo_us / 2 && slo_limit < slo_half)
-    slo_limit = slo_half;
-  if (add > 0) {
-    if (slo_limit < slo_cap) {
-      __u32 room = slo_cap - slo_limit;
-
-      if (add > room)
-        add = room;
-      slo_limit += add;
-    }
-  } else if (feedback_p99_us < feedback_slo_us - (feedback_slo_us * 2) / 5 &&
-             slo_limit > slo_floor) {
-    /* At or above half the SLO, do not shed through the half-core line. */
-    __u32 low = feedback_p99_us >= feedback_slo_us / 2 ? slo_half : slo_floor;
-
-    if (slo_limit > low) {
-      __u64 now = mono_ms();
-
-      if (last_shed_ms == 0 || now - last_shed_ms >= 3000) {
-        slo_limit--;
-        last_shed_ms = now;
-      }
-    }
-  }
-  if (slo_limit > previous)
-    last_shed_ms = mono_ms();
-  if (previous != slo_limit)
+/* One loop iteration: feedback in, kernel's decision out. */
+static void poll_kernel(struct scx_dyn2 *skel) {
+  read_feedback(skel);
+  slo_limit = read_limit(skel);
+  if (slo_limit != published_limit)
     publish_side();
-  write_limit(skel);
 }
 
 static void report(struct scx_dyn2 *skel) {
   __u32 runnable[CLASS_NR] = {0};
-  __u32 class, cpu;
+  __u32 class, cpu, key = 0;
   __u64 totals[STAT_NR];
+  struct ctrl_report_val ctrl = {0};
   char slo[MAX_CPUS * 4] = {0};
   int len = 0;
 
   for (class = 0; class < CLASS_NR; ++class)
     bpf_map_lookup_elem(bpf_map__fd(skel->maps.runnable), &class,
                         &runnable[class]);
+  bpf_map_lookup_elem(bpf_map__fd(skel->maps.ctrl_report), &key, &ctrl);
   read_stats(skel, totals);
   for (cpu = 0; cpu < MAX_CPUS; ++cpu) {
     __u32 owner = 0;
@@ -273,10 +225,14 @@ static void report(struct scx_dyn2 *skel) {
   }
   printf("slo_runnable=%u side_runnable=%u other_runnable=%u "
          "slo_cpus=%s slo_limit=%u p99_us=%u slo_us=%u "
-         "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu dt_ms=100\n",
+         "delay_us=%llu util_pct=%u lend=%u periods=%llu "
+         "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu "
+         "batch_switches=%llu batch_jobs=%llu borrows=%llu preempts=%llu dt_ms=100\n",
          runnable[1], runnable[2], runnable[0], len ? slo : "-", slo_limit,
-         feedback_p99_us, feedback_slo_us, totals[1], totals[2], totals[0],
-         totals[3]);
+         feedback_p99_us, feedback_slo_us,
+         (unsigned long long)(ctrl.delay_avg_ns / 1000), ctrl.util_pct, ctrl.lend,
+         (unsigned long long)ctrl.periods, totals[1], totals[2], totals[0], totals[3],
+         totals[4], totals[5], totals[6], totals[7]);
   fflush(stdout);
 }
 
@@ -285,28 +241,68 @@ int main(int argc, char **argv) {
   struct bpf_link *link = NULL;
   __u64 exit_code;
   int option;
+  __u32 online;
+  __u32 floor_cores = 1;
+  __u32 borrow = 1, borrow_us = 200;
+  __u32 batch_enabled = 1, batch_ms = 200;
+  __u32 period_us = 1000, delay_hi_us = 50, delay_lo_us = 10;
+  __u32 util_hi = 80, util_lo = 40, calm_ms = 50;
 
   libbpf_set_print(libbpf_print_fn);
   signal(SIGINT, signal_handler);
   signal(SIGTERM, signal_handler);
 
   optind = 1;
-  slo_cap = count_online();
+  online = count_online();
+  slo_cap = online;
   skel = open_scheduler();
-  while ((option = getopt(argc, argv, "nvhf:c:s:")) != -1) {
+  while ((option = getopt(argc, argv, "nvhc:F:f:s:w:W:b:B:P:D:d:U:u:K:")) != -1) {
     __u32 managed;
 
     switch (option) {
     case 'c':
       managed = atoi(optarg);
-      if (managed > 0 && (slo_cap == 0 || managed < slo_cap))
+      if (managed > 0 && managed < slo_cap)
         slo_cap = managed;
+      break;
+    case 'F':
+      floor_cores = atoi(optarg);
       break;
     case 'f':
       feedback_path = optarg;
       break;
     case 's':
       side_path = optarg;
+      break;
+    case 'w':
+      borrow = atoi(optarg) ? 1 : 0;
+      break;
+    case 'W':
+      borrow_us = atoi(optarg);
+      break;
+    case 'b':
+      batch_enabled = atoi(optarg) ? 1 : 0;
+      break;
+    case 'B':
+      batch_ms = atoi(optarg);
+      break;
+    case 'P':
+      period_us = atoi(optarg);
+      break;
+    case 'D':
+      delay_hi_us = atoi(optarg);
+      break;
+    case 'd':
+      delay_lo_us = atoi(optarg);
+      break;
+    case 'U':
+      util_hi = atoi(optarg);
+      break;
+    case 'u':
+      util_lo = atoi(optarg);
+      break;
+    case 'K':
+      calm_ms = atoi(optarg);
       break;
     case 'n':
       verify_only = true;
@@ -320,19 +316,32 @@ int main(int argc, char **argv) {
     }
   }
 
+  if (floor_cores < 1)
+    floor_cores = 1;
+  if (floor_cores > slo_cap)
+    floor_cores = slo_cap;
+  if (period_us < 100)
+    period_us = 100;
+  if (borrow_us < 10)
+    borrow_us = 10;
+  slo_limit = floor_cores;
+
+  skel->rodata->slo_floor = floor_cores;
+  skel->rodata->slo_cap = slo_cap;
+  skel->rodata->borrow_on = borrow;
+  skel->rodata->borrow_slice_ns = (__u64)borrow_us * 1000ULL;
+  skel->rodata->batch_on = batch_enabled;
+  skel->rodata->batch_ns = (__u64)batch_ms * 1000000ULL;
+  skel->rodata->ctrl_period_ns = (__u64)period_us * 1000ULL;
+  skel->rodata->ctrl_delay_hi_ns = (__u64)delay_hi_us * 1000ULL;
+  skel->rodata->ctrl_delay_lo_ns = (__u64)delay_lo_us * 1000ULL;
+  skel->rodata->ctrl_util_hi_pct = util_hi;
+  skel->rodata->ctrl_util_lo_pct = util_lo;
+  /* calm time -> whole controller periods, at least one */
+  skel->rodata->ctrl_calm_periods =
+      calm_ms * 1000 / period_us ? calm_ms * 1000 / period_us : 1;
+
   SCX_OPS_LOAD(skel, dyn_ops, scx_dyn2, uei);
-  /* Quarter is the floor. Half is the immediate step when p99 reaches half
-   * the SLO. A limit of zero means every online CPU, so a tiny set stays at
-   * one. */
-  slo_floor = slo_cap / 4;
-  if (slo_floor < 1)
-    slo_floor = 1;
-  slo_half = slo_cap / 2;
-  if (slo_half < slo_floor)
-    slo_half = slo_floor;
-  slo_limit = slo_floor;
-  write_floor(skel);
-  write_limit(skel);
   publish_side();
   if (verify_only) {
     printf("BPF scheduler programs verified without attachment\n");
@@ -342,7 +351,7 @@ int main(int argc, char **argv) {
   link = SCX_OPS_ATTACH(skel, dyn_ops, scx_dyn2);
 
   while (!exit_requested && !UEI_EXITED(skel, uei)) {
-    read_feedback(skel);
+    poll_kernel(skel);
     report(skel);
     usleep(100 * 1000);
   }
