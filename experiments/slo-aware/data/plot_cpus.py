@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot how many CPUs dyn-1 has given to memcached, one point per scheduler report."""
+"""Plot how many CPUs a dynamic scheduler (dyn-1, dyn-2) has given to memcached, one point per report."""
 
 import re
 import sys
@@ -43,6 +43,15 @@ def parse_cpus(path):
     return seconds, counts, p99s
 
 
+def has_cpu_reports(path):
+    """True when `path` is a scheduler log with at least one slo_cpus= report line."""
+    path = Path(path)
+    if not path.is_file():
+        return False
+    with path.open(errors="replace") as log:
+        return any(_CPUS.search(line) for line in log)
+
+
 def constant_series(count, end):
     """A linux-static run keeps the same memcached CPUs for the whole test."""
     return [0, end], [count, count]
@@ -65,7 +74,7 @@ def _clip(seconds, counts, end):
         kept_seconds.append(second)
         kept_counts.append(count)
     if not kept_seconds:
-        raise SystemExit("dyn-1 CPU reports do not overlap the memtier run")
+        raise SystemExit("scheduler CPU reports do not overlap the memtier run")
     return kept_seconds, kept_counts
 
 
@@ -86,7 +95,7 @@ def align_to_memtier(seconds, counts, p99s, memtier_seconds, memtier_p99, end):
 
 
 def align_to_end(seconds, counts, end):
-    """Move dyn-1's reports so the last one sits on memtier's last second."""
+    """Move the scheduler's reports so the last one sits on memtier's last second."""
     return _clip([second + (end - seconds[-1]) for second in seconds], counts, end)
 
 
@@ -115,7 +124,9 @@ def plot(path, dest, label="", count=None, until=None, seconds=None, counts=None
 
 def main():
     if len(sys.argv) not in (3, 4):
-        raise SystemExit(f"usage: {sys.argv[0]} scx_dyn-1.txt memcached-cpus.png [label]")
+        raise SystemExit(
+            f"usage: {sys.argv[0]} scx_<sched>.txt memcached-cpus.png [label]"
+        )
     label = sys.argv[3] if len(sys.argv) == 4 else ""
     plot(Path(sys.argv[1]), Path(sys.argv[2]), label)
 

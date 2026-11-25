@@ -4,6 +4,7 @@ from pathlib import Path
 
 from config.config import Config
 from data.plot_cpu_util_heatmap import plot as plot_cpu_util
+from data.plot_cpus import has_cpu_reports
 from data.plot_cpus import plot as plot_cpus
 from data.plot_gapbs import plot as plot_gapbs
 from data.plot_memcached import plot as plot_memcached
@@ -131,7 +132,7 @@ class Experiment:
             side_workers = hook.side_workers(self.config, self.cores)
         else:
             side_workers = max(self.cores // 2, 1)
-        side_file = side if self.sched == "dyn-1" else None
+        side_file = hook.side_path(out) if hook else None
         side_group = "advos-side" if self.sched == "linux-static" else "advos-test"
         side_unit = hook.side_unit() if hook else "threads"
         if self.config.gapbs_enabled:
@@ -202,8 +203,8 @@ class Experiment:
         )
         self.perf.stop()
         self.mpstat.stop()
-        # Spare workers are SIGSTOPped, and dyn-1 may be using every core for
-        # memcached. Detach first so those workers can run and write counters.
+        # Spare workers are SIGSTOPped, and a dynamic scheduler may be using every
+        # core for memcached. Detach first so those workers can run and write counters.
         self.sched_load.stop()
         self.gapbs.stop()
         self.stress.stop()
@@ -233,9 +234,10 @@ class Experiment:
         )
         end = parse_throughput(out / "memtier.txt")[0][-1]
         cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
-        if is_dynamic(self.sched):
+        report = out / f"scx_{self.sched}.txt"
+        if self.sched != "linux-static" and has_cpu_reports(report):
             plot_cpus(
-                out / f"scx_{self.sched}.txt",
+                report,
                 out / "memcached-cpus.png",
                 self.config.label,
                 seconds=cpu[0],

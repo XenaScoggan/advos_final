@@ -2,7 +2,7 @@
 
 Cpuset stops everyone you did not launch from using the test cores. taskset only limits the one process it wraps.
 
-- linux/dyn-1: memcached and GAPBS in one partition
+- linux, dyn-1, dyn-2: memcached and the side load in one partition
 - linux-static: 2 partitions, one for each workload
 
 The partition type is "root": other userspace and unbound kernel work
