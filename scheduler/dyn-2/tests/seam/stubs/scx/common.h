@@ -7,6 +7,14 @@
 #include <linux/types.h>
 #include <bpf/bpf.h>
 
+/* The real header provides the kernel-style typedefs too (dyn2_controller.h uses them). */
+typedef __u8 u8;
+typedef __u16 u16;
+typedef __u32 u32;
+typedef __u64 u64;
+typedef __s32 s32;
+typedef __s64 s64;
+
 #define SCX_BUG_ON(cond, fmt, ...)                                     \
   do {                                                                 \
     if (cond) { fprintf(stderr, fmt "\n", ##__VA_ARGS__); abort(); }   \

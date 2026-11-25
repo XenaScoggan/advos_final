@@ -18,6 +18,8 @@
 #include <scx/common.h>
 
 #include "dyn2_abi.h"
+/* The skeleton embeds the BPF globals ctrl and ctrl_cfg, so their types must be known here. */
+#include "dyn2_controller.h"
 #include "scx_dyn2.bpf.skel.h"
 
 #define MAX_CPUS 64
