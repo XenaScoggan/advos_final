@@ -69,8 +69,9 @@ perf-memcached:
     - cpu-migrations
     - page-faults
 
-# The sideload barely switches, so it also gets cycles, instructions,
-# and the L2 events. An L2 miss here is a request that leaves for L3 and DRAM.
+# The sideload barely switches, so it also gets cycles, instructions and
+# cache events. Events this machine's perf cannot count are left out at run
+# time with a warning (runner/perf.py), so one list serves every node type.
 perf-sideload:
   event:
     - task-clock
@@ -78,9 +79,13 @@ perf-sideload:
     - cpu-migrations
     - page-faults
     # hardware counters: (EXPENSIVE, on every switch the kernel has to save those registers)
-    # On this EPYC an L2 miss is the request that leaves for L3 and DRAM.
-    # LLC-load-misses is not a counter here.
     - cycles
     - instructions
+    # Generic cache events, on AMD and Intel. On Intel, cache-misses are
+    # last-level cache misses: requests that go to DRAM.
+    - cache-references
+    - cache-misses
+    # AMD EPYC only: an L2 miss is the request that leaves for L3 and DRAM.
+    # LLC-load-misses is not a counter there. Left out on Intel nodes.
     - l2_cache_accesses_from_dc_misses
     - l2_cache_misses_from_dc_misses
