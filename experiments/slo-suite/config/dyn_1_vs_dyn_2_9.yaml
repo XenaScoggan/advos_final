@@ -1,0 +1,24 @@
+# dyn-2 against dyn-1 and the static split, on the two kinds of sideload borrowing cares about:
+# bandwidth-bound (a borrower pollutes caches and memory bandwidth) and compute-bound (it barely does).
+experiments:
+  cores: 8
+  slo-us: 1000
+
+schedulers:
+  - linux-static
+  - dyn-1
+  - dyn-2
+
+sideloads:
+  # Streaming, bandwidth-bound
+  - pr
+  - cc_sv
+  # compute-bound
+  - prime
+  - matrixprod
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4
