@@ -8,6 +8,7 @@ LABELS = (
     ("linux", "#1f77b4"),
     ("linux-static", "#ff7f0e"),
     ("dyn-1", "#2ca02c"),
+    ("dyn-2", "#d62728"),
 )
 
 
