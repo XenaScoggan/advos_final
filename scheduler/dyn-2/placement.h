@@ -41,30 +41,35 @@ static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
     scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
 }
 
-/* Online CPUs this scheduler can use (at most MAX_CPUS). */
+/* Online CPUs this scheduler can use (at most MAX_CPUS).
+ * No loop here: a counter carried through a bpf_for loop and compared afterwards stays precise,
+ * so the verifier cannot merge the loop's iterations and walks it thousands of times deep
+ * ("The sequence of 8193 jumps is too complex", -E2BIG at load). */
 static __noinline u32 count_online(void) {
   const struct cpumask *online;
-  u32 nr = scx_bpf_nr_cpu_ids(), cpu, count = 0;
+  u32 count;
 
-  if (nr > MAX_CPUS)
-    nr = MAX_CPUS;
   online = scx_bpf_get_online_cpumask();
-  bpf_for(cpu, 0, MAX_CPUS) {
-    if (cpu >= nr)
-      break;
-    if (bpf_cpumask_test_cpu(cpu, online))
-      count++;
-  }
+  count = bpf_cpumask_weight(online);
   scx_bpf_put_cpumask(online);
-  return count;
+  return count > MAX_CPUS ? MAX_CPUS : count;
 }
+
+/* assign_cores() callers. Each has its own counter below: init and the timer callback may
+ * overlap for the first period. */
+#define ASSIGN_FROM_INIT 0
+#define ASSIGN_FROM_TIMER 1
+/* How many memcached cores assign_cores() has handed out so far. Kept in .bss, not on the
+ * stack, for the same verifier reason as count_online(): a value loaded from a map is not
+ * tracked across iterations, so the bpf_for loop below converges at once. */
+DYN2_GLOBAL u32 assign_given[2];
 
 /* The first `slo_limit` online CPUs are memcached's, never fewer than the floor nor more than
  * are online. A missing map gives memcached every online CPU. */
-static __noinline void assign_cores(void) {
+static __noinline void assign_cores(u32 from) {
   const struct cpumask *online;
   u32 nr = scx_bpf_nr_cpu_ids();
-  u32 online_nr, want, given = 0, cpu, zero = 0, *limit;
+  u32 online_nr, want, cpu, zero = 0, *limit, *given;
 
   if (nr > MAX_CPUS)
     nr = MAX_CPUS;
@@ -76,11 +81,13 @@ static __noinline void assign_cores(void) {
   if (want > online_nr)
     want = online_nr;
 
+  given = &assign_given[from & 1];
+  *given = 0;
   online = scx_bpf_get_online_cpumask();
   bpf_for(cpu, 0, MAX_CPUS) {
     if (cpu >= nr)
       break;
-    assign_cpu(cpu, online, want, &given);
+    assign_cpu(cpu, online, want, given);
   }
   scx_bpf_put_cpumask(online);
 }

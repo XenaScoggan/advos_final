@@ -358,7 +358,7 @@ s32 BPF_STRUCT_OPS_SLEEPABLE(dyn_init) {
   ret = ctrl_init();
   if (ret)
     return ret;
-  assign_cores();
+  assign_cores(ASSIGN_FROM_INIT);
   return 0;
 }
 

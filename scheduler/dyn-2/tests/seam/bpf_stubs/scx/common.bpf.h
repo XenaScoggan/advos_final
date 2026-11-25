@@ -58,6 +58,7 @@ const struct cpumask *scx_bpf_get_online_cpumask(void);
 const struct cpumask *scx_bpf_get_idle_cpumask(void);
 void scx_bpf_put_cpumask(const struct cpumask *mask);
 bool bpf_cpumask_test_cpu(u32 cpu, const struct cpumask *mask);
+u32 bpf_cpumask_weight(const struct cpumask *mask);
 bool scx_bpf_test_and_clear_cpu_idle(s32 cpu);
 s32 scx_bpf_task_cpu(const struct task_struct *p);
 s32 scx_bpf_select_cpu_dfl(struct task_struct *p, s32 prev_cpu, u64 wake_flags, bool *is_idle);

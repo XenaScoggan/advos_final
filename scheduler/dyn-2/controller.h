@@ -129,7 +129,7 @@ static __noinline u32 ctrl_tick(void) {
     report->periods++;
   }
   if (n != prev)
-    assign_cores();
+    assign_cores(ASSIGN_FROM_TIMER);
   return n;
 }
 

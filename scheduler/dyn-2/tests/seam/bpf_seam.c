@@ -51,6 +51,7 @@ const struct cpumask *scx_bpf_get_online_cpumask(void) { cpumask_balance++; retu
 const struct cpumask *scx_bpf_get_idle_cpumask(void) { cpumask_balance++; return &idle_mask; }
 void scx_bpf_put_cpumask(const struct cpumask *mask) { (void)mask; cpumask_balance--; }
 bool bpf_cpumask_test_cpu(u32 cpu, const struct cpumask *mask) { return cpu < 64 && (mask->bits >> cpu & 1); }
+u32 bpf_cpumask_weight(const struct cpumask *mask) { return (u32)__builtin_popcountll(mask->bits); }
 bool scx_bpf_test_and_clear_cpu_idle(s32 cpu) {
   if (cpu < 0 || cpu >= 64 || !(idle_mask.bits >> cpu & 1)) return false;
   idle_mask.bits &= ~(1ULL << cpu);
@@ -139,6 +140,7 @@ void bseam_reset(unsigned nr, uint64_t online) {
   REG(runnable); REG(cpu_class); REG(cpu_running); REG(kthread_last); REG(stats); REG(slo_limit);
   REG(slo_guard); REG(ctrl_report); REG(ctrl_timer);
   memset(batch_arm, 0, sizeof batch_arm);
+  memset(assign_given, 0, sizeof assign_given);
   bseam_set_batch(1, 200000000ULL);
   /* the controller's own state and the rodata defaults, as at load */
   memset(&ctrl, 0, sizeof ctrl); memset(&ctrl_cfg, 0, sizeof ctrl_cfg);
@@ -196,7 +198,7 @@ void bseam_rename(struct task_struct *p, const char *comm) { memset(p->comm, 0, 
 void bseam_dsq_push(uint64_t dsq, struct task_struct *p) { struct fake_q *q = user_q(dsq); if (q) q_push(q, p); }
 
 uint32_t bseam_classify(struct task_struct *p) { return classify(p); }
-void bseam_assign_cores(void) { assign_cores(); }
+void bseam_assign_cores(void) { assign_cores(ASSIGN_FROM_INIT); }
 int32_t bseam_init(void) { return dyn_init(); }
 int32_t bseam_init_task(struct task_struct *p) { struct scx_init_task_args a = {0}; ctx_cpu = p->cpu; return dyn_init_task(p, &a); }
 void bseam_runnable(struct task_struct *p) { ctx_cpu = p->cpu; dyn_runnable(p, 0); }
