@@ -47,12 +47,12 @@ struct {
 } ctrl_timer SEC(".maps");
 
 /* The current period's sums, added to from any CPU. */
-static u64 win_delay_sum, win_delay_cnt, win_busy_ns;
+DYN2_GLOBAL u64 win_delay_sum, win_delay_cnt, win_busy_ns;
 /* Only the timer callback writes these. */
-static struct dyn2_ctrl ctrl;
-static struct dyn2_ctrl_cfg ctrl_cfg;
+DYN2_GLOBAL struct dyn2_ctrl ctrl;
+DYN2_GLOBAL struct dyn2_ctrl_cfg ctrl_cfg;
 /* May idle memcached cores be lent to the side load right now (borrowing.h reads it). */
-static u32 lend_ok;
+DYN2_GLOBAL u32 lend_ok;
 
 static __always_inline u64 ctrl_now(void) {
   u64 now = bpf_ktime_get_ns();

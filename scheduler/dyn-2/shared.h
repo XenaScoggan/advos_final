@@ -14,6 +14,18 @@
 
 #include "dyn2_abi.h"
 
+/* Mutable file-scope globals. On BPF they must not be static: clang splits a static
+ * struct global into per-field pieces (ctrl_cfg.0, ...) but still writes the whole
+ * struct type into the .bss BTF, and the kernel rejects that BTF ("Invalid size").
+ * Non-static globals are kept whole. The host seam keeps them static. */
+#ifndef DYN2_GLOBAL
+#if defined(__bpf__)
+#define DYN2_GLOBAL
+#else
+#define DYN2_GLOBAL static
+#endif
+#endif
+
 /* Host tests define this empty so they can change a value the kernel treats as constant. */
 #ifndef DYN2_RODATA
 #define DYN2_RODATA const

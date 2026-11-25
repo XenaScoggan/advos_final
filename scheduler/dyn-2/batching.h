@@ -26,7 +26,7 @@ static __always_inline u64 kthread_dsq(u32 cpu) {
 /* Set when the side thread has yielded and dispatch still has to run the batch.
  * The timestamp in kthread_last is already updated, so the period check alone
  * would skip that run. */
-static u32 batch_arm[MAX_CPUS];
+DYN2_GLOBAL u32 batch_arm[MAX_CPUS];
 
 /* The queue is nonempty and the last run was at least batch_ns ago. */
 static __always_inline bool batch_period_elapsed(u32 cpu) {
