@@ -1,0 +1,9 @@
+extends: full_dyn-2.yaml
+
+# Step 3 alone: in-kernel controller, cores partitioned as in dyn-1 (spare side processes are stopped).
+experiment:
+  name: "Dyn-2 scheduler ablation: no borrowing (PageRank sideload)"
+  config:
+    dyn-2:
+      borrowing:
+        enabled: false
