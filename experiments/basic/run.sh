@@ -5,8 +5,9 @@
 
 set -euo pipefail
 
-if [[ $# -ne 2 || ( "$2" != linux && "$2" != simple ) ]]; then
-	echo "usage: $0 <cores> linux|simple" >&2
+
+if [[ $# -ne 2 || ( "$2" != linux && "$2" != simple && "$2" != custom_static && "$2" != cpuset ) ]]; then
+	echo "usage: $0 <cores> linux|simple|custom_static|cpuset" >&2
 	exit 1
 fi
 
@@ -23,13 +24,16 @@ if (( cores >= online )); then
 fi
 work_cpus="0-$((cores - 1))"
 mon_cpus="${cores}-$((online - 1))"
+all_cpus="0-$((online - 1))"
 work_list=$(seq -s, 0 $((cores - 1)))
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 schbench=$(cd "$root/.." && pwd)/schbench/schbench
 out="$root/experiments/basic/results/$(date +%Hh%M-%d-%m-%Y)-${sched}"
 
-scx="$root/scheduler/simple/build/scx_simple"
+scx=
+[[ "$sched" == simple ]] && scx="$root/scheduler/simple/build/scx_simple"
+[[ "$sched" == custom_static ]] && scx="$root/scheduler/custom_static/build/scx_custom_static"
 
 if [[ ! -x "$schbench" ]]; then
 	echo "missing schbench at $schbench" >&2
@@ -45,6 +49,8 @@ fi
 mkdir -p "$out"
 scx_pid=
 mpstat_pid=
+cg=
+
 
 cleanup() {
 	if [[ -n "$mpstat_pid" ]]; then
@@ -57,15 +63,19 @@ cleanup() {
 		wait "$scx_pid" 2>/dev/null || true
 		scx_pid=
 	fi
+	if [[ -n "$cg" && -d "$cg" ]]; then
+		sudo rmdir "$cg" 2>/dev/null || true
+		cg=
+	fi
 }
 trap cleanup EXIT
 
-if [[ "$sched" == simple ]]; then
+if [[ -n "$scx" ]]; then
 	if [[ ! -x "$scx" ]]; then
-		echo "missing $scx (build it with make -C simple)" >&2
+		echo "missing $scx (build it first)" >&2
 		exit 1
 	fi
-	sudo taskset -c "$mon_cpus" "$scx" >"$out/scx_simple.txt" 2>&1 &
+	sudo taskset -c "$mon_cpus" "$scx" >"$out/scx_${sched}.txt" 2>&1 &
 	scx_pid=$!
 	attached=
 	for _ in $(seq 1 50); do
@@ -76,10 +86,24 @@ if [[ "$sched" == simple ]]; then
 		sleep 0.1
 	done
 	if [[ -z "$attached" ]]; then
-		echo "scx_simple did not attach; see $out/scx_simple.txt" >&2
+		echo "$sched did not attach; see $out/scx_${sched}.txt" >&2
 		exit 1
 	fi
 fi
+
+# How the benchmark is confined: cgroup v2 cpuset for "cpuset", taskset otherwise.
+if [[ "$sched" == cpuset ]]; then
+	cg=/sys/fs/cgroup/run_cpuset_$$
+	sudo sh -c "echo +cpuset > /sys/fs/cgroup/cgroup.subtree_control"
+	sudo mkdir "$cg"
+	sudo sh -c "echo $work_cpus > $cg/cpuset.cpus"
+	pin=(sudo sh -c 'echo $$ > "$1/cgroup.procs"; shift; exec taskset -c "'"$all_cpus"'" "$@"' _ "$cg")
+	stress_pin=()
+else
+	pin=(taskset -c "$work_cpus")
+	stress_pin=(--taskset "$work_cpus")
+fi
+
 
 python="$root/.venv/bin/python"
 if [[ ! -x "$python" ]]; then
@@ -107,9 +131,9 @@ run_bench() {
 }
 
 # $1 is 1st arg, $@ is all args
-run_bench stress-ng taskset -c "$work_cpus" \
-	stress-ng --cpu "$cores" --taskset "$work_cpus" --timeout 10s --metrics-brief
-run_bench schbench taskset -c "$work_cpus" \
+run_bench stress-ng "${pin[@]}" \
+	stress-ng --cpu "$cores" "${stress_pin[@]}" --timeout 10s --metrics-brief
+run_bench schbench "${pin[@]}" \
 	"$schbench" -m 1 -t "$cores" -r 10
 
 "$python" "$root/experiments/basic/summarize.py" "$out"

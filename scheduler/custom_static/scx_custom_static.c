@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #include "scx_custom_static.bpf.skel.h"
+#include<sys/stat.h>
 
 const char help_fmt[] =
     "A static partition sched_ext scheduler.\n"
@@ -19,12 +20,10 @@ const char help_fmt[] =
     "See the top-level comment in .bpf.c for more details.\n"
     "\n"
     "Usage: %s [-f] [-v] [-b CGROUP] [-l N]\n"
-     "\n"
+    "\n"
+    "  -f            Use FIFO scheduling instead of weighted vtime scheduling\n"
     "  -b CGROUP     cgroup dir of the best-effort class (default /sys/fs/cgroup/be)\n"
     "  -l N          CPUs reserved for the latency-critical class\n"
-    "  -v            Print libbpf debug messages\n"
-    "  -h            Display this help and exit\n";
-    "\n"
     "  -v            Print libbpf debug messages\n"
     "  -h            Display this help and exit\n";
 
@@ -57,6 +56,18 @@ static void read_stats(struct scx_custom_static *skel, __u64 *stats) {
     for (cpu = 0; cpu < nr_cpus; cpu++)
       stats[idx] += cnts[idx][cpu];
   }
+}
+
+//the cgroup's directory inode number is its id
+static __u64 cgroup_id(const char *path)
+{
+  struct stat st;
+  
+  if (stat(path, &st)) {
+    perror(path);
+    exit(1);
+  }
+  return st.st_ino;
 }
 
 int main(int argc, char **argv) {
