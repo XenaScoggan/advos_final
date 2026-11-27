@@ -18,7 +18,7 @@ OUT := build
 VMLINUX_LOCAL := $(OUT)/vmlinux.h
 BPF_OBJ := $(OUT)/scx_custom_static.bpf.o
 SKEL := $(OUT)/scx_custom_static.bpf.skel.h
-BIN := $(OUT)/scx_custom_static
+BIN := $(OUT)/scx_heracles
 
 SYS_INCLUDES := $(shell $(CLANG) -v -E - </dev/null 2>&1 \
 	| sed -n '/<...> search starts here:/,/End of search list./{ s| \(/.*\)|-idirafter \1|p }')

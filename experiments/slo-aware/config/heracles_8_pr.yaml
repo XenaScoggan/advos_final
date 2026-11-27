@@ -1,0 +1,7 @@
+extends: linux_8_pr.yaml
+
+experiment:
+  name: Heracles dynamic scheduler, 8 cores
+  sched: heracles
+  memcached-cores: 4
+  

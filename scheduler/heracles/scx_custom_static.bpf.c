@@ -33,6 +33,9 @@ UEI_DEFINE(uei);
 #define TASK_LC 0
 #define TASK_BE 1
 
+//number of buckets to set the histogram in. Number can be changed for more precision
+#define NR_BUCKETS 32
+
 
 //this struct records for each simple_select_cpu or simple_enqueue, respectively how many times a tasks got put on the local DSQ directly or got enqueued in global DSQ.
 struct {
@@ -68,6 +71,15 @@ struct {
   __uint(value_size, sizeof(u64))
   __uint(max_entries, MAX_PROCESSES);
 } last_runnable SEC(".maps");
+
+
+//histogram of latency, gets updated everytime we poll for latency. In the meantime, latency measurements get added to the histogram whenever a task wakes and placed in respective bucket
+struct {
+  __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
+  __uint(key_size, sizeof(u32));
+  __uint(value_size, sizeof(u64))
+  __uint(max_entries, NR_BUCKETS);
+} latency_hist SEC(".maps");
 
 
 
@@ -211,17 +223,39 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
    */
   if (time_before(vtime_now, p->scx.dsq_vtime))
     vtime_now = p->scx.dsq_vtime;
+    
+  //tasks that are be are ignored and never placed in the histogram
+  if (task_is_be(p))
+    return;
+    
   __u32 pid = p->pid;
   __u64 now = bpf_ktime_get_ns();
   
-  start = bpt_map_lookup_elem(&last_runnable, &pid);
+  __u64 *start = bpf_map_lookup_elem(&last_runnable, &pid);
   
   //no errors occurred looking up the start
+  //latency measures time spent runnable but not running (ie. waiting)
   if (start) {
     __u64 latency = now - *start;
     
+    _u32 bucket = 0;
     
+    //count the number of leading zeroes for the 64 bit integer, subtract, and we get our bucket
+    //this is faster than finding an interval- We use 32 because it is a power of 2 so we quickly sort into the interval according to number of bits
+    //https://distlang.com/blog/histogram-bucket-design-for-latency-metrics/ explains why I decided logarithmic sized buckets instead of linear ones
+    if (latency > 0)
+      bucket = 63 - __builtin_clzll(latency);
+    
+    //in case we are above the max bucket we gave for latency
+    if (bucket >= NR_BUCKETS)
+      bucket = NR_BUCKETS - 1;
     //here we should record the latency found
+    
+    //get pointer to the desired bucket, sync_fetch_and_add is bpf function that add 1 to the value pointed to
+    __u64 *count = bpf_map_lookup_elem(&latency_hist, &bucket);
+    
+    if (count)
+      __sync_fetch_and_add(count, 1);
     
     //once we are done, we measured the total difference of the task between being runnable and running (ie. the total time waiting) so it should be deleted as we are now running
     bpf_map_delete_elem(&last_runnable, &pid);
@@ -297,6 +331,9 @@ void BPF_STRUCT_OPS(simple_exit, struct scx_exit_info *ei) {
 
 //we add a runnable structure compared to the simple scheduler, this poles for timestamps and will allow to measure latency
 void BPF_STRUCT_OPS(custom_runnable, struct task_struct *p, u64 enq_flags) {
+  //since we are only polling latency for LC tasks, we do not need the timestamps for be tasks
+  if (task_is_be(p))
+    return;
   __u32 pid = p->pid;
   __u64 now = bpf_ktime_get_ns();
   

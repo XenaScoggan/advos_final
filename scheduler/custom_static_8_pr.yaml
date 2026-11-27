@@ -1,0 +1,8 @@
+extends: linux_8_pr.yaml
+
+experiment:
+  name: Custom static partition scheduler, 8 cores
+  sched: custom_static
+  memcached-cores: 4
+  gapbs-cores: 4
+  
