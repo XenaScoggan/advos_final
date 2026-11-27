@@ -51,11 +51,11 @@ def plot(memtier, dest, slo_us, label="", cpu=None):
 def cpu_series(sched, directory, end, memcached_cores=None):
     """CPUs on the memtier clock. None unless the scheduler pins memcached."""
     directory = Path(directory)
-    if sched == "dyn-1":
-        return align_to_end(*parse_cpus(directory / "scx_dyn-1.txt"), end)
-    if sched == "linux-static":
+    if sched in ("dyn-1", "heracles"):
+        return align_to_end(*parse_cpus(directory / f"scx_{sched}.txt"), end)
+    if sched in ("linux-static", "custom_static"):
         if not isinstance(memcached_cores, int) or isinstance(memcached_cores, bool):
-            raise SystemExit("linux-static overlay needs memcached-cores")
+            raise SystemExit(f"{sched} overlay needs memcached-cores")
         return constant_series(memcached_cores, end)
     return None
 

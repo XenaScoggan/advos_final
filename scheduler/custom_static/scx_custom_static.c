@@ -18,7 +18,12 @@ const char help_fmt[] =
     "\n"
     "See the top-level comment in .bpf.c for more details.\n"
     "\n"
-    "Usage: %s [-f] [-v]\n"
+    "Usage: %s [-f] [-v] [-b CGROUP] [-l N]\n"
+     "\n"
+    "  -b CGROUP     cgroup dir of the best-effort class (default /sys/fs/cgroup/be)\n"
+    "  -l N          CPUs reserved for the latency-critical class\n"
+    "  -v            Print libbpf debug messages\n"
+    "  -h            Display this help and exit\n";
     "\n"
     "  -v            Print libbpf debug messages\n"
     "  -h            Display this help and exit\n";
@@ -62,6 +67,7 @@ int main(int argc, char **argv) {
   
   //we start with a basic value of 2, this may change later, especially in the dynamic case
   __u32 nr_lc_cpus = libbpf_num_possible_cpus() / 2;
+  const char *be_path = "/sys/fs/cgroup/be";
 
   libbpf_set_print(libbpf_print_fn);
   signal(SIGINT, sigint_handler);
@@ -70,10 +76,16 @@ restart:
   optind = 1;
   skel = SCX_OPS_OPEN(custom_static_ops, scx_custom_static);
 
-  while ((opt = getopt(argc, argv, "fvh")) != -1) {
+  while ((opt = getopt(argc, argv, "fvhb:l:")) != -1) {
     switch (opt) {
     case 'f':
       skel->rodata->fifo_sched = true;
+      break;
+    case 'b':
+      be_path = optarg;
+      break;
+    case 'l':
+      nr_lc_cpus = atoi(optarg);
       break;
     case 'v':
       verbose = true;
@@ -86,7 +98,6 @@ restart:
   
   //between OPEN and after LOAD
   //sets the path to recognize a be task as such, loads in the path and the nr of lc_cpus for the bpf program to use
-  const char *be_path = "/sys/fs/cgroup/be";
   skel->rodata->be_cgrp_id = cgroup_id(be_path);
   skel->rodata->nr_lc_cpus = nr_lc_cpus;
 

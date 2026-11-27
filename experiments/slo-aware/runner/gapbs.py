@@ -2,6 +2,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+from runner.cgroups import privileged
 
 GAPBS = Path.home() / "code" / "gapbs"
 # gapbs run has to outlive memtier; the process is killed when the measurement stops.
@@ -71,6 +72,7 @@ class Gapbs:
         options: list[str],
         threads: int,
         side_cores: Path | None = None,
+        cgroup: Path | None = None,
     ):
         binary = GAPBS / workload
         if not binary.is_file():
@@ -88,7 +90,6 @@ class Gapbs:
             path = out / ("gapbs.txt" if count == 1 else f"gapbs-{index}.txt")
             log = open(path, "w")
             command = [
-                "sudo",
                 "taskset",
                 "-c",
                 test_cpus,
@@ -101,6 +102,8 @@ class Gapbs:
                 str(binary),
                 *_with_trials(options),
             ]
+            #now the command is modified by privileged to account for the cgroup
+            command = privileged(command, cgroup)
             # Own process group, same session, so sudo keeps this terminal and
             # the cached ticket. When sudo stops itself because a bfs child was
             # stopped, that stop is not the shell's foreground job.

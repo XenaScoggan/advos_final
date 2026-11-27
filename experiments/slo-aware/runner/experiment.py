@@ -19,10 +19,14 @@ from runner.memcached import Memcached
 from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
-from runner.sched_load import SchedLoad
+from runner.sched_load import SchedLoad, CGROUP_SCHEDS, SIDE_SCHEDS
+from runner.cgroups import Cgroups
 
 HERE = Path(__file__).resolve().parents[1]
 
+PARTITIONED = ("linux-static", "custom_static")
+
+CPU_LOG_SCHEDS = ("dyn-1", "heracles")
 
 def online_cpus():
     cpus = []
@@ -46,6 +50,7 @@ class Experiment:
         self.mpstat = Mpstat()
         self.perf = Perf()
         self.sched_load = SchedLoad()
+        self.cgroups = Cgroups()
 
     def cleanup(self):
         self.memcached.stop()
@@ -53,6 +58,7 @@ class Experiment:
         self.mpstat.stop()
         self.perf.stop()
         self.sched_load.stop()
+        self.cgroups.destroy()
 
     def _validate_cores(self, online):
         if (
@@ -68,9 +74,11 @@ class Experiment:
 
     def _partition(self, test):
         """CPU lists for memcached and gapbs. linux-static gives each its own cores."""
-        if self.sched != "linux-static":
-            shared = ",".join(str(cpu) for cpu in test)
+        shared = ",".join(str(cpu) for cpu in test)
+        #we now check for both static partition. Use tests if not static
+        if self.sched not in PARTITIONED:
             return shared, shared
+        
         memcached_cores = self.config.memcached_cores
         gapbs_cores = self.config.gapbs_cores
         for name, count in (
@@ -84,6 +92,10 @@ class Experiment:
                 f"memcached-cores ({memcached_cores}) + gapbs-cores ({gapbs_cores}) "
                 f"must equal {len(test)} test cores"
             )
+        #split enforced by BPF during custom_static
+        if self.sched == "custom_static":
+            return shared, shared
+            
         memcached = ",".join(str(cpu) for cpu in test[:memcached_cores])
         gapbs = ",".join(str(cpu) for cpu in test[memcached_cores:])
         return memcached, gapbs
@@ -114,11 +126,18 @@ class Experiment:
         self.config.dump(out / "config.yaml")
 
         feedback = out / "slo-feedback"
-        side = out / "side-cores" if self.sched == "dyn-1" else None
-        self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores, side)
+        side = out / "side-cores" if self.sched in SIDE_SCHEDS else None
+        
+        #we create the cgroups before the loader opens, since it must read the BE id
+        lc_cgroup = be_cgroup = None
+        if self.sched in CGROUP_SCHEDS:
+            lc_cgroup, be_cgroup = self.cgroups.create()
         memcached_cpus, gapbs_cpus = self._partition(test)
-
-        self.memcached.start(out, memcached_cpus, self.config.memcached_args)
+        
+        #added partition and cgroup as parameters to the loader
+        self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores, side, be_cgroup, self.config.memcached_cores,)
+        
+        self.memcached.start(out, memcached_cpus, self.config.memcached_args, lc_cgroup)
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
         if self.config.gapbs_enabled:
@@ -126,6 +145,13 @@ class Experiment:
             if self.sched == "linux-static":
                 gapbs_threads = len(gapbs_cpus.split(","))
                 gapbs_label = f"{gapbs_threads} threads"
+            elif self.sched == "custom_static":
+                gapbs_threads = self.config.gapbs_cores
+                gapbs_label = f"{gapbs_threads} threads, BE cgroup"
+            elif self.sched == "heracles":
+            #same number of gapbs threads as in dyn_1: one single-thread process per core
+                gapbs_threads = max(self.cores - max(self.cores // 4, 1), 1)
+                gapbs_label = f"{gapbs_threads} threads, BE cgroup"
             elif self.sched == "dyn-1":
                 # One single-thread process per core the side load can receive.
                 floor = max(self.cores // 4, 1)
@@ -146,6 +172,7 @@ class Experiment:
                 self.config.gapbs_options,
                 gapbs_threads,
                 side_file,
+                be_cgroup,
             )
 
         print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
@@ -190,11 +217,11 @@ class Experiment:
         )
         end = parse_throughput(out / "memtier.txt")[0][-1]
         cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
-        if self.sched == "dyn-1":
+        if self.sched in CPU_LOG_SCHEDS:
             plot_cpus(
-                out / "scx_dyn-1.txt", out / "memcached-cpus.png", self.config.label
+                out / f"scx_{self.sched}.txt", out / "memcached-cpus.png", self.config.label,
             )
-        elif self.sched == "linux-static":
+        elif self.sched in PARTITIONED:
             plot_cpus(
                 None,
                 out / "memcached-cpus.png",
