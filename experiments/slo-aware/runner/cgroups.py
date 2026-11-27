@@ -28,8 +28,8 @@ class Cgroups:
         self._remove()
         for path in (LC, BE):
             subprocess.run(["sudo", "mkdir", str(path),], check =True)
-            self._created = True
-            return LC, BE
+        self._created = True
+        return LC, BE
      def _remove(self):
          for path in (LC, BE):
              if not path.is_dir():

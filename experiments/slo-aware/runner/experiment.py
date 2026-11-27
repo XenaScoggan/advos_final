@@ -256,12 +256,12 @@ class Experiment:
         cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
         if self.sched in CPU_LOG_SCHEDS:
             plot_cpus(
-                out / "scx_dyn-1.txt",
+                out / f"scx_{self.sched}.txt",
                 out / "memcached-cpus.png",
                 self.config.label,
                 seconds=cpu[0],
                 counts=cpu[1],
-                out / f"scx_{self.sched}.txt", out / "memcached-cpus.png", self.config.label,
+                self.config.label,
             )
         elif self.sched in PARTITIONED:
             plot_cpus(

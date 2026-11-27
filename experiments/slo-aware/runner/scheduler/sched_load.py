@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 SCHED_EXT_STATE = Path("/sys/kernel/sched_ext/state")
 
+
 def hooks(sched: str):
     """The runner/scheduler/<sched>.py module, or None when this scheduler has no extra launch rules."""
     if not sched or "/" in sched or sched in (".", ".."):
@@ -21,9 +22,11 @@ def hooks(sched: str):
     spec.loader.exec_module(module)
     return module
 
-CGROUP_SCHEDS = {"custom_static", "heracles"} #-b
+
+CGROUP_SCHEDS = {"custom_static", "heracles"}  # -b
 FEEDBACK_SCHEDS = {"dyn-1", "heracles"}
 SIDE_SCHEDS = {"dyn-1"}
+
 
 class SchedLoad:
     def __init__(self):
@@ -40,7 +43,7 @@ class SchedLoad:
         side: Path | None = None,
         be_cgroup: Path | None = None,
         lc_cpus: int | None = None,
-        extra: list[str] | None = None
+        extra: list[str] | None = None,
     ):
         if sched == "linux" or sched == "linux-static":
             return
@@ -71,13 +74,15 @@ class SchedLoad:
         if sched in SIDE_SCHEDS and side is not None:
             command += ["-s", str(side)]
         if sched in CGROUP_SCHEDS:
-            if be_cgroup is None;
-                raise SystemExit(f"{sched} needs the BE cgroup to exist before it loads")
+            if be_cgroup is None:
+                raise SystemExit(
+                    f"{sched} needs the BE cgroup to exist before it loads"
+                )
             command += ["-b", str(be_cgroup)]
             if lc_cpus:
                 command += ["-l", str(lc_cpus)]
         self._log = open(out / f"scx_{sched}.txt", "w")
-        #add an arguments section so that we can send to it the cgroups of memcached, gapbs, the partition etc..
+        # add an arguments section so that we can send to it the cgroups of memcached, gapbs, the partition etc..
         self.proc = subprocess.Popen(
             command,
             stdin=subprocess.DEVNULL,
