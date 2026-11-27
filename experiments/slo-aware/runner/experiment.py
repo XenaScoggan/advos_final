@@ -32,6 +32,7 @@ PARTITIONED = ("linux-static", "custom_static")
 
 CPU_LOG_SCHEDS = ("dyn-1", "heracles")
 
+
 class Experiment:
     def __init__(self, config: Config):
         self.cores = config.cores
@@ -72,10 +73,10 @@ class Experiment:
     def _partition(self, test):
         """CPU lists for memcached and gapbs. linux-static gives each its own cores."""
         shared = ",".join(str(cpu) for cpu in test)
-        #we now check for both static partition. Use tests if not static
+        # we now check for both static partition. Use tests if not static
         if self.sched not in PARTITIONED:
             return shared, shared
-        
+
         memcached_cores = self.config.memcached_cores
         if self.config.stress_enabled:
             side_name, side_cores = "stress-ng-cores", self.config.stress_cores
@@ -92,10 +93,10 @@ class Experiment:
                 f"memcached-cores ({memcached_cores}) + {side_name} ({side_cores}) "
                 f"must equal {len(test)} test cores"
             )
-        #split enforced by BPF during custom_static
+        # split enforced by BPF during custom_static
         if self.sched == "custom_static":
             return shared, shared
-            
+
         memcached = ",".join(str(cpu) for cpu in test[:memcached_cores])
         side = ",".join(str(cpu) for cpu in test[memcached_cores:])
         return memcached, side
@@ -122,7 +123,22 @@ class Experiment:
         feedback = out / "slo-feedback"
         hook = hooks(self.sched)
         extra = hook.extra_args(self.config, self.cores, out) if hook else []
-        self.sched_load.start(out, self.sched, mon_cpus, feedback, self.cores, side, be_cgroup, self.config.memcached_cores,)
+
+        # we create the cgroups before the loader opens, since it must read the BE id
+        lc_cgroup = be_cgroup = None
+        if self.sched in CGROUP_SCHEDS:
+            lc_cgroup, be_cgroup = self.cgroups.create()
+
+        self.sched_load.start(
+            out,
+            self.sched,
+            mon_cpus,
+            feedback,
+            self.cores,
+            side,
+            be_cgroup,
+            self.config.memcached_cores,
+        )
         side_on = self.config.gapbs_enabled or self.config.stress_enabled
         if self.sched == "linux-static":
             groups = [("advos-memcached", memcached_cpus)]
@@ -135,12 +151,6 @@ class Experiment:
         self.memcached.start(out, memcached_cpus, self.config.memcached_args, lc_cgroup)
         memcached_group = groups[0][0]
         self.cpusets.add(memcached_group, [memcached_pid()])
-        side = out / "side-cores" if self.sched in SIDE_SCHEDS else None
-        
-        #we create the cgroups before the loader opens, since it must read the BE id
-        lc_cgroup = be_cgroup = None
-        if self.sched in CGROUP_SCHEDS:
-            lc_cgroup, be_cgroup = self.cgroups.create()
         memcached_cpus, gapbs_cpus = self._partition(test)
 
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
@@ -261,7 +271,6 @@ class Experiment:
                 self.config.label,
                 seconds=cpu[0],
                 counts=cpu[1],
-                self.config.label,
             )
         elif self.sched in PARTITIONED:
             plot_cpus(
