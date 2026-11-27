@@ -14,6 +14,8 @@ FIELDS = (
     ("cycles", "cycles"),
     ("instructions", "instructions"),
     ("cache-misses", "cache-misses"),
+    ("l2_cache_accesses_from_dc_misses", "L2 accesses from L1 miss"),
+    ("l2_cache_misses_from_dc_misses", "L2 misses"),
 )
 
 

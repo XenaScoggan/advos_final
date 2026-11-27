@@ -1,0 +1,21 @@
+experiments:
+  cores: 8
+  slo-us: 1000
+  scenario: increasing
+
+schedulers:
+  - linux
+  - linux-static
+  - dyn-1
+
+sideloads:
+  # memory-bound
+  - pr
+  # compute-bound
+  - prime
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4

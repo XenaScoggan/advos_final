@@ -2,7 +2,27 @@ experiment:
   name: EEVDF scheduler with 4 cores
   cores: 4
   sched: linux
-  slo-us: 600
+  slo-us: 1000
+  # config/scenarios/<name>.json
+  scenario: changing
+
+  # dyn-1 only
+  config:
+    batch-background-jobs:
+      enabled: true
+      cooldown-ms: 2000
+    # floor: 2
+    minimum-cores:
+      # for floor, must be at least 1, else memcached may not run at all
+      - p99-above-ms: 0
+        cores: 2
+      - p99-above-ms: 500
+        cores: 4
+    shedding:
+      cooldown-ms: 3000
+      stop-at-p99-above-ms: 600
+    rise:
+      add-core-every-x-ms: 100
 
 # keys are memcached options without the leading dashes
 # anything from `memcached --help` can go here
@@ -10,16 +30,17 @@ memcached:
   user: memcache
   port: 11211
   memory-limit: 1024
+  # should be the same as all cores (don't impose hard cap on memcached cores)
   threads: 4
 
 # anything from `~/code/memtier_benchmark/memtier_benchmark  --help` can go here
 memtier_benchmark:
-  server: 127.0.0.1
+  # Host reaches memcached through the 4-queue tap, not the 1-queue user NIC.
+  server: 192.168.100.2
   port: 11211
   protocol: memcache_text
   threads: 2
-  clients: 10
-  test-time: 30
+  clients: 5
   ratio: "1:10"
   realtime-latencies: true
   print-percentiles: "50,95,99"
@@ -30,17 +51,36 @@ memtier_benchmark:
 gapbs:
   enabled: false
 
-# keys are perf stat options without the leading dashes
-# adding new events != getting it plotted/summarized (you need to also write the plot/summarize code)
-perf:
+# CPU-bound sideload. matrixprod runs stress-ng --matrix, prime runs --prime.
+# One worker process per core slot. The runner kills it when memtier finishes.
+stress-ng:
+  enabled: false
+
+# keys are perf stat options without the leading dashes.
+# Hardware counters are saved on every context switch of the measured task.
+
+# memcached switches hundreds of thousands of times, so it stays on software
+# counters.
+perf-memcached:
   event:
     # software counters (counted by kernel)
     - task-clock
     - context-switches
     - cpu-migrations
     - page-faults
+
+# The sideload barely switches, so it also gets cycles, instructions,
+# and the L2 events. An L2 miss here is a request that leaves for L3 and DRAM.
+perf-sideload:
+  event:
+    - task-clock
+    - context-switches
+    - cpu-migrations
+    - page-faults
     # hardware counters: (EXPENSIVE, on every switch the kernel has to save those registers)
-    # - cycles
-    # - instructions
-    # EPYC exposes L2 misses as cache-misses; LLC-load-misses is not supported
-    # - cache-misses
+    # On this EPYC an L2 miss is the request that leaves for L3 and DRAM.
+    # LLC-load-misses is not a counter here.
+    - cycles
+    - instructions
+    - l2_cache_accesses_from_dc_misses
+    - l2_cache_misses_from_dc_misses

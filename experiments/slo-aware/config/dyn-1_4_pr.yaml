@@ -1,0 +1,15 @@
+extends:
+  - templates/base.yaml
+  - templates/pr.yaml
+
+experiment:
+  name: Dyn-1 scheduler with 4 cores (PageRank sideload)
+  sched: dyn-1
+  config:
+    minimum-cores:
+      # for floor, must be at least 1, else memcached may not run at all
+      - p99-above-ms: 0
+        cores: 1
+      - p99-above-ms: 500
+        cores: 2
+    

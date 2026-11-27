@@ -3,6 +3,8 @@ import shlex
 from pathlib import Path
 
 import yaml
+from config.dyn1 import Dyn1
+from config.scenario import load as load_scenario
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -10,12 +12,18 @@ ROOT = Path(__file__).resolve().parents[3]
 def load(path):
     path = Path(path)
     data = _read(path)
+    experiment = data["experiment"]
+    scenario = load_scenario(experiment.get("scenario"))
+    data["scenario"] = scenario
     config = Config(
         data["memtier_benchmark"],
-        data["experiment"],
+        experiment,
         data["memcached"],
-        data["perf"],
+        data["perf-memcached"],
+        data["perf-sideload"],
         data.get("gapbs") or {},
+        data.get("stress-ng") or {},
+        scenario,
     )
     config.name = path.stem
     config.document = data
@@ -24,23 +32,35 @@ def load(path):
 
 class Config:
     def __init__(
-        self, memtier: dict, experiment: dict, memcached: dict, perf: dict, gapbs: dict
+        self,
+        memtier: dict,
+        experiment: dict,
+        memcached: dict,
+        perf_memcached: dict,
+        perf_sideload: dict,
+        gapbs: dict,
+        stress: dict,
+        scenario: dict,
     ):
         self.cores = experiment["cores"]
         self.sched = experiment["sched"]
         self.label = str(experiment.get("name") or "")
         self.memcached_cores = experiment.get("memcached-cores")
         self.gapbs_cores = experiment.get("gapbs-cores")
+        self.stress_cores = experiment.get("stress-ng-cores")
         if "slo-us" not in experiment:
             raise SystemExit("experiment.slo-us is required")
         self.slo_us = int(experiment["slo-us"])
+        self.dyn1 = Dyn1(experiment.get("config"))
+        self.scenario = scenario
         self.memtier_args = option_args(memtier, "memtier_benchmark")
         if not self.memtier_args:
             raise SystemExit("memtier_benchmark config has no options")
         self.memcached_args = option_args(memcached, "memcached")
         if not self.memcached_args:
             raise SystemExit("memcached config has no options")
-        self.perf_args = option_args(perf, "perf")
+        self.perf_memcached_args = option_args(perf_memcached, "perf-memcached")
+        self.perf_sideload_args = option_args(perf_sideload, "perf-sideload")
         self.gapbs_enabled = bool(gapbs.get("enabled", False))
         self.gapbs_workload = str(gapbs.get("workload", ""))
         self.gapbs_options = shlex.split(str(gapbs.get("options") or ""))
@@ -48,6 +68,12 @@ class Config:
             not self.gapbs_workload or "/" in self.gapbs_workload
         ):
             raise SystemExit("gapbs.workload is required when gapbs is enabled")
+        self.stress_enabled = bool(stress.get("enabled", False))
+        self.stress_workload = str(stress.get("workload", ""))
+        if self.stress_enabled and self.stress_workload not in ("matrixprod", "prime"):
+            raise SystemExit("stress-ng.workload must be matrixprod or prime")
+        if self.gapbs_enabled and self.stress_enabled:
+            raise SystemExit("enable gapbs or stress-ng, not both")
         self.cloudlab_username = cloudlab_username()
         self.name = ""
         self.document = {}

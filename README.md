@@ -24,7 +24,7 @@ qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
 
 # takes a few mins
 ./setup/vm/setup-vm.sh
-# continue the Ubuntu setup process as usual (remember the username and password you type in)
+# continue the Ubuntu setup process as usual (remember the username and password you type in) + install openssh-server
 # when it asks for a reboot, ctrl-a then x to exit (QEMU line in setup/vm/setup-vm.sh still has -cdrom and -boot d, so a reboot will likely start the installer again)
 ```
 5. now run the VM (you only do step 1-4 once per new experiment):
@@ -34,7 +34,7 @@ qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
 6. login to the VM with the username and password you typed in during the Ubuntu setup process
 7. on the REMOTE machine (outside the VM), run:
 ```bash
-./setup/init-remote-to-vm.sh <VM username>
+./setup/init-remote-to-vm.sh <VM username> <VM password>
 ```
 8. you can also open a new ssh into using `ssh -p 2222 <username>@localhost`
 9. for IDE users, you can put this on your local machine's `~/.ssh/config` to ssh into the remote node and the VM inside the remote node from your local machine:
@@ -90,6 +90,7 @@ make
 
 
 ## testing schedulers
+Scheduler design and experiment details are in [schedulers.md](./docs/schedulers.md).
 ```bash
 # check if the custom scheduler is loaded, disabled = EEVDF
 cat /sys/kernel/sched_ext/state

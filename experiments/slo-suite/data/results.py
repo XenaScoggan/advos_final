@@ -3,7 +3,18 @@
 import json
 from pathlib import Path
 
-SIDELOADS = ("bc", "bfs", "cc_sv", "cc", "pr_spmv", "pr", "sssp", "tc")
+SIDELOADS = (
+    "bc",
+    "bfs",
+    "cc_sv",
+    "cc",
+    "pr_spmv",
+    "pr",
+    "sssp",
+    "tc",
+    "prime",
+    "matrixprod",
+)
 SCHEDULERS = ("linux", "linux-static", "simple")
 COLORS = {
     "linux": "#1f77b4",
@@ -31,15 +42,25 @@ def load_runs(results):
         config = row.get("config") or {}
         experiment = config.get("experiment") or {}
         gapbs = config.get("gapbs") or {}
+        stress = config.get("stress-ng") or {}
         totals = (row.get("memtier") or {}).get("totals") or {}
         p99_ms = totals.get("p99_latency_ms")
+        if stress.get("enabled"):
+            sideload = stress.get("workload") or path.parent.name
+            kind = "stress-ng"
+        else:
+            sideload = gapbs.get("workload") or path.parent.name
+            kind = "gapbs"
         runs.append(
             {
+                "dir": path.parent,
                 "sched": experiment.get("sched") or path.parent.name,
-                "sideload": gapbs.get("workload") or path.parent.name,
+                "sideload": sideload,
+                "kind": kind,
                 "slo_us": experiment.get("slo-us"),
                 "p99_us": None if p99_ms is None else p99_ms * 1000,
                 "trials_per_second": (row.get("gapbs") or {}).get("trials_per_second"),
+                "bogo_ops_per_s": (row.get("stress-ng") or {}).get("bogo_ops_per_s"),
             }
         )
     if not runs:

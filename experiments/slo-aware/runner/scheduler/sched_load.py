@@ -1,9 +1,26 @@
+import importlib.util
 import subprocess
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 SCHED_EXT_STATE = Path("/sys/kernel/sched_ext/state")
+
+
+def hooks(sched: str):
+    """The runner/scheduler/<sched>.py module, or None when this scheduler has no extra launch rules."""
+    if not sched or "/" in sched or sched in (".", ".."):
+        return None
+    path = Path(__file__).with_name(f"{sched}.py")
+    if not path.is_file():
+        return None
+    name = "slo_sched_" + "".join(ch if ch.isalnum() else "_" for ch in sched)
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class SchedLoad:
@@ -11,7 +28,7 @@ class SchedLoad:
         self.proc = None
         self._log = None
 
-    def start(self, out: Path, sched: str, mon_cpus: str):
+    def start(self, out: Path, sched: str, mon_cpus: str, extra: list[str] | None = None):
         if sched == "linux" or sched == "linux-static":
             return
         if "/" in sched or sched in ("", ".", ".."):
@@ -23,19 +40,30 @@ class SchedLoad:
         if not binary.is_file():
             raise SystemExit(f"missing {binary} after make")
 
-        state = SCHED_EXT_STATE.read_text().strip() if SCHED_EXT_STATE.exists() else "missing"
+        state = (
+            SCHED_EXT_STATE.read_text().strip()
+            if SCHED_EXT_STATE.exists()
+            else "missing"
+        )
         if state != "disabled":
-            raise SystemExit(f"sched_ext state is '{state}'; stop the current scheduler first")
+            raise SystemExit(
+                f"sched_ext state is '{state}'; stop the current scheduler first"
+            )
 
+        command = ["sudo", "taskset", "-c", mon_cpus, str(binary), *(extra or [])]
         self._log = open(out / f"scx_{sched}.txt", "w")
         #add an arguments section so that we can send to it the cgroups of memcached, gapbs, the partition etc..
         self.proc = subprocess.Popen(
-            ["sudo", "taskset", "-c", mon_cpus, str(binary)],
+            command,
+            stdin=subprocess.DEVNULL,
             stdout=self._log,
             stderr=subprocess.STDOUT,
         )
         for _ in range(50):
-            if SCHED_EXT_STATE.exists() and SCHED_EXT_STATE.read_text().strip() == "enabled":
+            if (
+                SCHED_EXT_STATE.exists()
+                and SCHED_EXT_STATE.read_text().strip() == "enabled"
+            ):
                 return
             time.sleep(0.1)
         raise SystemExit(f"scx_{sched} did not attach; see {out / f'scx_{sched}.txt'}")
