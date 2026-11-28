@@ -103,9 +103,9 @@ def cpu_series(sched, directory, end, memcached_cores=None):
         return align_to_memtier(
             seconds, counts, p99s, latency_seconds, latency["p99"], end
         )
-    if sched == "linux-static":
+    if sched in ("linux-static", "custom_static"):
         if not isinstance(memcached_cores, int) or isinstance(memcached_cores, bool):
-            raise SystemExit("linux-static overlay needs memcached-cores")
+            raise SystemExit(f"{sched} overlay needs memcached-cores")
         return constant_series(memcached_cores, end)
     return None
 

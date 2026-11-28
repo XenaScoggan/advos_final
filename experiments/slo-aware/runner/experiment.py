@@ -22,11 +22,16 @@ from runner.memcached import Memcached
 from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
-from runner.scheduler.sched_load import SchedLoad, hooks
+from runner.scheduler.sched_load import SchedLoad, hooks, CGROUP_SCHEDS, SIDE_SCHEDS
 from runner.stress_ng import StressNg
 from runner.vm import disable_smt, online_cpus, setup_receive
+from runner.cgroups import Cgroups
 
 HERE = Path(__file__).resolve().parents[1]
+
+PARTITIONED = ("linux-static", "custom_static")
+
+CPU_LOG_SCHEDS = ("dyn-1", "heracles")
 
 
 class Experiment:
@@ -42,6 +47,7 @@ class Experiment:
         self.perf = Perf()
         self.sched_load = SchedLoad()
         self.cpusets = Cpusets()
+        self.cgroups = Cgroups()
 
     def cleanup(self):
         self.memcached.stop()
@@ -51,6 +57,7 @@ class Experiment:
         self.perf.stop()
         self.sched_load.stop()
         self.cpusets.stop()
+        self.cgroups.destroy()
 
     def _validate_cores(self, online):
         if (
@@ -65,10 +72,12 @@ class Experiment:
             )
 
     def _partition(self, test):
-        """CPU lists for memcached and the sideload. linux-static gives each its own cores."""
-        if self.sched != "linux-static":
-            shared = ",".join(str(cpu) for cpu in test)
+        """CPU lists for memcached and gapbs. linux-static gives each its own cores."""
+        shared = ",".join(str(cpu) for cpu in test)
+        # we now check for both static partition. Use tests if not static
+        if self.sched not in PARTITIONED:
             return shared, shared
+
         memcached_cores = self.config.memcached_cores
         if self.config.stress_enabled:
             side_name, side_cores = "stress-ng-cores", self.config.stress_cores
@@ -85,6 +94,10 @@ class Experiment:
                 f"memcached-cores ({memcached_cores}) + {side_name} ({side_cores}) "
                 f"must equal {len(test)} test cores"
             )
+        # split enforced by BPF during custom_static
+        if self.sched == "custom_static":
+            return shared, shared
+
         memcached = ",".join(str(cpu) for cpu in test[:memcached_cores])
         side = ",".join(str(cpu) for cpu in test[memcached_cores:])
         return memcached, side
@@ -111,7 +124,22 @@ class Experiment:
         feedback = out / "slo-feedback"
         hook = hooks(self.sched)
         extra = hook.extra_args(self.config, self.cores, out) if hook else []
-        self.sched_load.start(out, self.sched, mon_cpus, extra)
+
+        # we create the cgroups before the loader opens, since it must read the BE id
+        lc_cgroup = be_cgroup = None
+        if self.sched in CGROUP_SCHEDS:
+            lc_cgroup, be_cgroup = self.cgroups.create()
+
+        self.sched_load.start(
+            out,
+            self.sched,
+            mon_cpus,
+            feedback,
+            self.cores,
+            side,
+            be_cgroup,
+            self.config.memcached_cores,
+        )
         side_on = self.config.gapbs_enabled or self.config.stress_enabled
         if self.sched == "linux-static":
             groups = [("advos-memcached", memcached_cpus)]
@@ -121,9 +149,11 @@ class Experiment:
             groups = [("advos-test", test_cpus)]
         self.cpusets.prepare(groups)
 
-        self.memcached.start(out, memcached_cpus, self.config.memcached_args)
+        self.memcached.start(out, memcached_cpus, self.config.memcached_args, lc_cgroup)
         memcached_group = groups[0][0]
         self.cpusets.add(memcached_group, [memcached_pid()])
+        memcached_cpus, gapbs_cpus = self._partition(test)
+
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
         if self.sched == "linux-static":
@@ -148,6 +178,7 @@ class Experiment:
                 self.config.gapbs_options,
                 side_workers,
                 side_file,
+                be_cgroup,
             )
             self.cpusets.add(side_group, self.gapbs.pids())
         if self.config.stress_enabled:
@@ -234,16 +265,15 @@ class Experiment:
         )
         end = parse_throughput(out / "memtier.txt")[0][-1]
         cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
-        report = out / f"scx_{self.sched}.txt"
-        if self.sched != "linux-static" and has_cpu_reports(report):
+        if self.sched in CPU_LOG_SCHEDS:
             plot_cpus(
-                report,
+                out / f"scx_{self.sched}.txt",
                 out / "memcached-cpus.png",
                 self.config.label,
                 seconds=cpu[0],
                 counts=cpu[1],
             )
-        elif self.sched == "linux-static":
+        elif self.sched in PARTITIONED:
             plot_cpus(
                 None,
                 out / "memcached-cpus.png",

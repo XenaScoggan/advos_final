@@ -23,13 +23,27 @@ def hooks(sched: str):
     return module
 
 
+CGROUP_SCHEDS = {"custom_static", "heracles"}  # -b
+FEEDBACK_SCHEDS = {"dyn-1", "heracles"}
+SIDE_SCHEDS = {"dyn-1"}
+
+
 class SchedLoad:
     def __init__(self):
         self.proc = None
         self._log = None
 
     def start(
-        self, out: Path, sched: str, mon_cpus: str, extra: list[str] | None = None
+        self,
+        out: Path,
+        sched: str,
+        mon_cpus: str,
+        feedback: Path | None = None,
+        cores: int | None = None,
+        side: Path | None = None,
+        be_cgroup: Path | None = None,
+        lc_cpus: int | None = None,
+        extra: list[str] | None = None,
     ):
         if sched == "linux" or sched == "linux-static":
             return
@@ -53,7 +67,22 @@ class SchedLoad:
             )
 
         command = ["sudo", "taskset", "-c", mon_cpus, str(binary), *(extra or [])]
+        if sched in FEEDBACK_SCHEDS and feedback is not None:
+            command += ["-f", str(feedback)]
+        if sched in CORES_SCHEDS and cores:
+            command += ["-c", str(cores)]
+        if sched in SIDE_SCHEDS and side is not None:
+            command += ["-s", str(side)]
+        if sched in CGROUP_SCHEDS:
+            if be_cgroup is None:
+                raise SystemExit(
+                    f"{sched} needs the BE cgroup to exist before it loads"
+                )
+            command += ["-b", str(be_cgroup)]
+            if lc_cpus:
+                command += ["-l", str(lc_cpus)]
         self._log = open(out / f"scx_{sched}.txt", "w")
+        # add an arguments section so that we can send to it the cgroups of memcached, gapbs, the partition etc..
         self.proc = subprocess.Popen(
             command,
             stdin=subprocess.DEVNULL,
