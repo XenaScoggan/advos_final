@@ -58,3 +58,9 @@ class Cgroups:
                 if done.returncode == 0:
                     break
                 time.sleep(0.1)
+
+    def destroy(self):
+        """Remove the groups made by create(). Safe to call when create() never ran."""
+        if self._created:
+            self._remove()
+            self._created = False
