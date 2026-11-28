@@ -22,7 +22,7 @@ from runner.memcached import Memcached
 from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
-from runner.scheduler.sched_load import SchedLoad, hooks, CGROUP_SCHEDS, SIDE_SCHEDS
+from runner.scheduler.sched_load import SchedLoad, hooks, CGROUP_SCHEDS
 from runner.stress_ng import StressNg
 from runner.vm import disable_smt, online_cpus, setup_receive
 from runner.cgroups import Cgroups
@@ -30,8 +30,6 @@ from runner.cgroups import Cgroups
 HERE = Path(__file__).resolve().parents[1]
 
 PARTITIONED = ("linux-static", "custom_static")
-
-CPU_LOG_SCHEDS = ("dyn-1", "heracles")
 
 
 class Experiment:
@@ -134,11 +132,11 @@ class Experiment:
             out,
             self.sched,
             mon_cpus,
-            feedback,
-            self.cores,
-            side,
-            be_cgroup,
-            self.config.memcached_cores,
+            feedback=feedback,
+            cores=self.cores,
+            be_cgroup=be_cgroup,
+            lc_cpus=self.config.memcached_cores,
+            extra=extra,
         )
         side_on = self.config.gapbs_enabled or self.config.stress_enabled
         if self.sched == "linux-static":
@@ -152,7 +150,6 @@ class Experiment:
         self.memcached.start(out, memcached_cpus, self.config.memcached_args, lc_cgroup)
         memcached_group = groups[0][0]
         self.cpusets.add(memcached_group, [memcached_pid()])
-        memcached_cpus, gapbs_cpus = self._partition(test)
 
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
@@ -265,9 +262,10 @@ class Experiment:
         )
         end = parse_throughput(out / "memtier.txt")[0][-1]
         cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
-        if self.sched in CPU_LOG_SCHEDS:
+        report = out / f"scx_{self.sched}.txt"
+        if self.sched not in PARTITIONED and has_cpu_reports(report):
             plot_cpus(
-                out / f"scx_{self.sched}.txt",
+                report,
                 out / "memcached-cpus.png",
                 self.config.label,
                 seconds=cpu[0],
