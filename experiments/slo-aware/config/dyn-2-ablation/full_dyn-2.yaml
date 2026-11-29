@@ -1,0 +1,28 @@
+extends:
+  - ../templates/base.yaml
+  - ../templates/pr.yaml
+
+# The whole of dyn-2, PageRank sideload (the bandwidth-bound case borrowing is most likely to hurt).
+experiment:
+  name: "Dyn-2 scheduler ablation: full scheduler (PageRank sideload)"
+  cores: 8
+  sched: dyn-2
+  config:
+    dyn-2:
+      floor: 2
+      borrowing:
+        enabled: true
+        slice-us: 200
+      controller:
+        period-us: 1000
+        delay-high-us: 50
+        delay-low-us: 10
+        util-high-pct: 80
+        util-low-pct: 40
+        calm-ms: 50
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4

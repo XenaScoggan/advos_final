@@ -1,0 +1,69 @@
+# Build this out-of-tree scheduler against the course kernel's sched_ext headers.
+LINUX_SRC ?= $(HOME)/code/linux
+SCX_DIR := $(abspath $(LINUX_SRC))/tools/sched_ext
+SCX_INC := $(SCX_DIR)/include
+SCX_BUILD := $(SCX_DIR)/build
+SCX_GENINC := $(SCX_BUILD)/include
+VMLINUX_H := $(SCX_GENINC)/vmlinux.h
+BPFTOOL := $(SCX_BUILD)/sbin/bpftool
+LIBBPF := $(SCX_BUILD)/obj/libbpf/libbpf.a
+
+ARCH := $(shell uname -m | sed 's/x86_64/x86/;s/aarch64/arm64/')
+CLANG ?= clang
+CC ?= gcc
+
+OUT := build
+# The experiment loader runs build/scx_<scheduler directory name>.
+BIN := $(OUT)/scx_dyn-2
+# Running kernel is 7.0; its BTF has no sub_attach/sub_detach/sub_cgroup_id.
+# The 7.1 headers still expect those members so SCX_OPS_OPEN can clear them.
+VMLINUX_LOCAL := $(OUT)/vmlinux.h
+BPF_OBJ := $(OUT)/scx_dyn2.bpf.o
+SKEL := $(OUT)/scx_dyn2.bpf.skel.h
+
+SYS_INCLUDES := $(shell $(CLANG) -v -E - </dev/null 2>&1 \
+	| sed -n '/<...> search starts here:/,/End of search list./{ s| \(/.*\)|-idirafter \1|p }')
+
+BPF_CFLAGS := -g -O2 -target bpf -D__TARGET_ARCH_$(ARCH) -mlittle-endian \
+	-I$(OUT) -Iinclude -I$(SCX_INC) -I$(SCX_INC)/bpf-compat -I$(SCX_GENINC) \
+	-I$(LINUX_SRC)/tools/include/uapi -I$(LINUX_SRC)/include \
+	$(SYS_INCLUDES) \
+	-Wall -Wno-compare-distinct-pointer-types -Wno-microsoft-anon-tag \
+	-fms-extensions -mcpu=v3
+
+CFLAGS := -g -O2 -Wall -I$(SCX_INC) -I$(SCX_GENINC) -I$(OUT) -Iinclude
+LDFLAGS := -lelf -lz -lpthread
+
+.PHONY: all clean kernel-headers
+
+all: $(BIN)
+
+kernel-headers: $(VMLINUX_H)
+
+$(VMLINUX_H):
+	$(MAKE) -C $(SCX_DIR) VMLINUX_BTF=/sys/kernel/btf/vmlinux $@
+
+# sched_ext_ops gained these fields in 7.1, ahead of cpu_online and name.
+$(VMLINUX_LOCAL): $(VMLINUX_H) patch_vmlinux.py | kernel-headers $(OUT)
+	python3 patch_vmlinux.py $(VMLINUX_H) $@
+
+BPF_HEADERS := shared.h batching.h placement.h controller.h borrowing.h \
+	include/dyn2_controller.h include/dyn2_abi.h
+
+$(BPF_OBJ): scx_dyn2.bpf.c $(BPF_HEADERS) $(VMLINUX_LOCAL) | $(OUT)
+	$(CLANG) $(BPF_CFLAGS) -c $< -o $@
+
+$(SKEL): $(BPF_OBJ) | kernel-headers
+	$(BPFTOOL) gen object $(OUT)/scx_dyn2.bpf.linked1.o $<
+	$(BPFTOOL) gen object $(OUT)/scx_dyn2.bpf.linked2.o $(OUT)/scx_dyn2.bpf.linked1.o
+	$(BPFTOOL) gen object $(OUT)/scx_dyn2.bpf.linked3.o $(OUT)/scx_dyn2.bpf.linked2.o
+	$(BPFTOOL) gen skeleton $(OUT)/scx_dyn2.bpf.linked3.o name scx_dyn2 > $@
+
+$(BIN): scx_dyn2.c include/dyn2_abi.h $(SKEL) | kernel-headers
+	$(CC) $(CFLAGS) -o $@ scx_dyn2.c $(LIBBPF) $(LDFLAGS)
+
+$(OUT):
+	mkdir -p $(OUT)
+
+clean:
+	rm -rf $(OUT)

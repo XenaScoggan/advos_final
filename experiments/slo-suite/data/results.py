@@ -15,11 +15,14 @@ SIDELOADS = (
     "prime",
     "matrixprod",
 )
-SCHEDULERS = ("linux", "linux-static", "simple")
+SCHEDULERS = ("linux", "linux-static", "simple", "dyn-1", "dyn-2")
 COLORS = {
     "linux": "#1f77b4",
     "linux-static": "#ff7f0e",
     "simple": "#2ca02c",
+    # same colors as data/plot_label.py's legend
+    "dyn-1": "#2ca02c",
+    "dyn-2": "#d62728",
 }
 
 

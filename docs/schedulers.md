@@ -12,3 +12,4 @@ Unlike the Linux EEVDF scheduler, the cores under test are not shared between th
 ### Other Schedulers
 You can read them in their respective folders in the `scheduler/` folder.
 - [dyn-1](../scheduler/dyn-1/README.md)
+- [dyn-2](../scheduler/dyn-2/README.md)
