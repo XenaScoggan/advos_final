@@ -1,0 +1,9 @@
+extends: full_dyn-2.yaml
+
+# Cores are given back after 500 ms of calm instead of 50 ms.
+experiment:
+  name: "Dyn-2 scheduler ablation: give cores back after 500 ms of calm (PageRank sideload)"
+  config:
+    dyn-2:
+      controller:
+        calm-ms: 500

@@ -23,9 +23,13 @@ def hooks(sched: str):
     return module
 
 
-CGROUP_SCHEDS = {"custom_static", "heracles"}  # -b
-FEEDBACK_SCHEDS = {"dyn-1", "heracles"}
-SIDE_SCHEDS = {"dyn-1"}
+# Launch rules for schedulers without a runner/scheduler/<sched>.py hook. A scheduler with a
+# hook (dyn-1, dyn-2) gets all of its options from hook.extra_args() instead, so none of
+# these is added twice.
+CGROUP_SCHEDS = {"custom_static", "heracles"}  # -b <BE cgroup> [-l <memcached cores>]
+FEEDBACK_SCHEDS = {"heracles"}  # -f <memtier feedback file>
+CORES_SCHEDS = set()  # -c <test cores>
+SIDE_SCHEDS = set()  # -s <side-cores file>
 
 
 class SchedLoad:
@@ -67,12 +71,15 @@ class SchedLoad:
             )
 
         command = ["sudo", "taskset", "-c", mon_cpus, str(binary), *(extra or [])]
-        if sched in FEEDBACK_SCHEDS and feedback is not None:
-            command += ["-f", str(feedback)]
-        if sched in CORES_SCHEDS and cores:
-            command += ["-c", str(cores)]
-        if sched in SIDE_SCHEDS and side is not None:
-            command += ["-s", str(side)]
+        if (
+            not extra
+        ):  # with a hook, extra already holds every option this scheduler takes
+            if sched in FEEDBACK_SCHEDS and feedback is not None:
+                command += ["-f", str(feedback)]
+            if sched in CORES_SCHEDS and cores:
+                command += ["-c", str(cores)]
+            if sched in SIDE_SCHEDS and side is not None:
+                command += ["-s", str(side)]
         if sched in CGROUP_SCHEDS:
             if be_cgroup is None:
                 raise SystemExit(

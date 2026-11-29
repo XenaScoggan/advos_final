@@ -1,0 +1,7 @@
+extends:
+  - templates/base.yaml
+  - templates/pr.yaml
+
+experiment:
+  name: Dyn-2 scheduler with 4 cores (PageRank sideload)
+  sched: dyn-2

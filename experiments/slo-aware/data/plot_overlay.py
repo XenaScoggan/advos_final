@@ -97,7 +97,7 @@ def _mark_first_violation(
 def cpu_series(sched, directory, end, memcached_cores=None):
     """CPUs on the memtier clock. None unless the scheduler pins memcached."""
     directory = Path(directory)
-    if sched in ("dyn-1", "heracles"):
+    if sched.startswith("dyn-"):
         seconds, counts, p99s = parse_cpus(directory / f"scx_{sched}.txt")
         latency_seconds, latency = parse_latency(directory / "memtier.txt")
         return align_to_memtier(

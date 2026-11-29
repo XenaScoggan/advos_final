@@ -1,0 +1,6 @@
+extends: linux_8_prime.yaml
+
+experiment:
+  name: Dyn-2 scheduler with 8 cores (prime sideload)
+  sched: dyn-2
+  scenario: increasing

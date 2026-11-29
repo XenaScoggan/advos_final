@@ -1,0 +1,9 @@
+extends: full_dyn-2.yaml
+
+# Grow only past 100 us of queueing instead of 50 us.
+experiment:
+  name: "Dyn-2 scheduler ablation: grow past 100 us of queueing (PageRank sideload)"
+  config:
+    dyn-2:
+      controller:
+        delay-high-us: 100

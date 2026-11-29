@@ -1,0 +1,9 @@
+extends: full_dyn-2.yaml
+
+# Borrowers keep a memcached core 1 ms instead of 200 us before going back to the side queue.
+experiment:
+  name: "Dyn-2 scheduler ablation: 1 ms borrow slice (PageRank sideload)"
+  config:
+    dyn-2:
+      borrowing:
+        slice-us: 1000

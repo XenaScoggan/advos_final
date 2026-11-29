@@ -176,7 +176,9 @@ class StressNg:
         return parents + workers
 
     def _workers(self, proc):
-        return [pid for pid in self._family(proc) if _comm(pid).startswith("stress-ng-")]
+        return [
+            pid for pid in self._family(proc) if _comm(pid).startswith("stress-ng-")
+        ]
 
     def _request_exit(self, procs):
         """Wake every worker and pull it out of the current prime.
@@ -209,9 +211,7 @@ class StressNg:
         deadline = time.time() + 2
         while time.time() < deadline:
             if all(
-                _task_state(pid) != "T"
-                for pid in pids
-                if Path(f"/proc/{pid}").exists()
+                _task_state(pid) != "T" for pid in pids if Path(f"/proc/{pid}").exists()
             ):
                 return
             time.sleep(0.02)

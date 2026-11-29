@@ -1,0 +1,7 @@
+extends:
+  - full_dyn-2.yaml
+  - ../templates/prime.yaml
+
+# Same scheduler, compute-bound sideload: a borrower that barely touches memory.
+experiment:
+  name: "Dyn-2 scheduler ablation: full scheduler (prime sideload)"

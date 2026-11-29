@@ -1,0 +1,7 @@
+extends: 
+  - linux_8_pr.yaml
+  - templates/bfs.yaml
+
+experiment:
+  name: Dyn-2 scheduler with 8 cores (BFS sideload)
+  sched: dyn-2
