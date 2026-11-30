@@ -31,7 +31,7 @@ static const char help_fmt[] =
     "and at least half once p99 is at or above half the SLO. -M replaces both\n"
     "with a list of p99 levels.\n"
     "\n"
-    "Usage: %s [-nv] [-c N] [-F N] [-M LIST] [-C MS] [-S US] [-R US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
+    "Usage: %s [-nv] [-c N] [-F N] [-M LIST] [-C MS] [-U PCT] [-S US] [-R US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
     "\n"
     "  -c N          Test set size. Memcached starts at the floor, never "
     "drops\n"
@@ -42,6 +42,9 @@ static const char help_fmt[] =
     "                commas. 0:2,500:4 keeps 2 cores, and 4 once p99 is at\n"
     "                least 500. Replaces -F and the half-SLO step\n"
     "  -C MS         Shedding cooldown in ms (default 3000)\n"
+    "  -U PCT        Shed only when the cores left behind would stay at or\n"
+    "                below this busy percent (default 70). The cooldown still\n"
+    "                has to elapse. PCT is 1..99\n"
     "  -S US         Stop shedding when p99 is at or above this. Default is\n"
     "                60%% of the SLO\n"
     "  -R US         Add one core per this much p99 rise. Default is 10%% of\n"
@@ -158,8 +161,106 @@ static void publish_side(void) {
   rename(temporary, side_path);
 }
 
+/* Tick counters from the previous read of /proc/stat, per CPU. */
+static __u64 stat_idle[MAX_CPUS];
+static __u64 stat_total[MAX_CPUS];
+static bool stat_valid[MAX_CPUS];
+static __u32 stat_epoch;
+
+/* Online CPU ids, in the order placement.h hands them to memcached. */
+static __u32 online_ids(__u32 *out, __u32 cap) {
+  FILE *file = fopen("/sys/devices/system/cpu/online", "r");
+  __u32 count = 0, start, end;
+  int separator;
+
+  if (!file)
+    return 0;
+  while (count < cap && fscanf(file, "%u", &start) == 1) {
+    separator = fgetc(file);
+    end = start;
+    if (separator == '-') {
+      if (fscanf(file, "%u", &end) != 1 || end < start)
+        break;
+      separator = fgetc(file);
+    }
+    for (; start <= end && count < cap; ++start)
+      out[count++] = start;
+    if (separator != ',')
+      break;
+  }
+  fclose(file);
+  return count;
+}
+
+/* Idle over the memcached cores since the previous call. The first call only
+ * records a baseline. A core-set change drops baselines so a core that just
+ * joined does not contribute the time it spent elsewhere. */
+static void sample_idle(void) {
+  __u32 online[MAX_CPUS];
+  __u32 count, index, limit;
+  bool chosen[MAX_CPUS] = {0};
+  FILE *file;
+  char line[256];
+  __u64 idle_sum = 0, total_sum = 0;
+  bool any = false;
+
+  if (stat_epoch != idle_epoch) {
+    memset(stat_valid, 0, sizeof(stat_valid));
+    stat_epoch = idle_epoch;
+  }
+  count = online_ids(online, MAX_CPUS);
+  limit = slo_limit < count ? slo_limit : count;
+  for (index = 0; index < limit; ++index) {
+    if (online[index] < MAX_CPUS)
+      chosen[online[index]] = true;
+  }
+  for (index = 0; index < MAX_CPUS; ++index) {
+    if (!chosen[index])
+      stat_valid[index] = false;
+  }
+
+  file = fopen("/proc/stat", "r");
+  if (!file)
+    return;
+  while (fgets(line, sizeof(line), file)) {
+    unsigned cpu;
+    unsigned long long user, nice, system, idle, iowait, irq, soft, steal;
+    __u64 total, idle_ticks, delta;
+
+    /* %u skips spaces, so the aggregate "cpu  ..." line would be read as
+     * cpu 0 and wipe that core's baseline. A per-CPU line has a digit. */
+    if (line[0] != 'c' || line[1] != 'p' || line[2] != 'u' ||
+        line[3] < '0' || line[3] > '9')
+      continue;
+    if (sscanf(line, "cpu%u %llu %llu %llu %llu %llu %llu %llu %llu", &cpu,
+               &user, &nice, &system, &idle, &iowait, &irq, &soft,
+               &steal) != 9)
+      continue;
+    if (cpu >= MAX_CPUS || !chosen[cpu])
+      continue;
+    total = user + nice + system + idle + iowait + irq + soft + steal;
+    idle_ticks = idle;
+    if (stat_valid[cpu] && total >= stat_total[cpu] &&
+        idle_ticks >= stat_idle[cpu]) {
+      delta = total - stat_total[cpu];
+      if (delta > 0) {
+        idle_sum += idle_ticks - stat_idle[cpu];
+        total_sum += delta;
+        any = true;
+      }
+    }
+    stat_total[cpu] = total;
+    stat_idle[cpu] = idle_ticks;
+    stat_valid[cpu] = true;
+  }
+  fclose(file);
+  if (any)
+    idle_note(idle_sum, total_sum);
+}
+
 /* Called every 100 ms. */
 static void read_feedback(struct scx_dyn1 *skel) {
+  sample_idle();
   FILE *file;
   __u32 seq, p99_us, slo_us, previous;
 
@@ -207,10 +308,10 @@ static void report(struct scx_dyn1 *skel) {
   printf("slo_runnable=%u side_runnable=%u other_runnable=%u "
          "slo_cpus=%s slo_limit=%u p99_us=%u slo_us=%u "
          "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu "
-         "batch_switches=%llu batch_jobs=%llu dt_ms=100\n",
+         "batch_switches=%llu batch_jobs=%llu dt_ms=100 idle_pct=%u\n",
          runnable[1], runnable[2], runnable[0], len ? slo : "-", slo_limit,
          feedback_p99_us, feedback_slo_us, totals[1], totals[2], totals[0],
-         totals[3], totals[4], totals[5]);
+         totals[3], totals[4], totals[5], idle_percent());
   fflush(stdout);
 }
 
@@ -258,6 +359,7 @@ int main(int argc, char **argv) {
   bool shed_stop_set = false;
   __u32 rise_every_us = 0;
   bool rise_set = false;
+  __u32 idle_cap_pct = 70;
 
   libbpf_set_print(libbpf_print_fn);
   signal(SIGINT, signal_handler);
@@ -266,7 +368,7 @@ int main(int argc, char **argv) {
   optind = 1;
   slo_cap = count_online();
   skel = open_scheduler();
-  while ((option = getopt(argc, argv, "nvhC:S:R:M:b:B:F:f:c:s:")) != -1) {
+  while ((option = getopt(argc, argv, "nvhC:U:S:R:M:b:B:F:f:c:s:")) != -1) {
     __u32 managed;
 
     switch (option) {
@@ -290,6 +392,9 @@ int main(int argc, char **argv) {
       break;
     case 'C':
       shed_cooldown_ms = atoi(optarg);
+      break;
+    case 'U':
+      idle_cap_pct = atoi(optarg);
       break;
     case 'S':
       shed_stop_set = true;
@@ -318,7 +423,7 @@ int main(int argc, char **argv) {
   }
 
   policy_init(floor_set, floor_cores, shed_cooldown_ms, shed_stop_set,
-              shed_stop_above_us, rise_set, rise_every_us);
+              shed_stop_above_us, idle_cap_pct, rise_set, rise_every_us);
   skel->rodata->batch_on = batch_enabled;
   skel->rodata->batch_ns = (__u64)batch_ms * 1000000ULL;
   skel->rodata->slo_floor = slo_floor;

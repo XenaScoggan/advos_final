@@ -3,7 +3,9 @@
  * Two-class scheduler. Memcached and the GAPBS side load never share a core
  * while the other class has a task that can run there. Cores move as a whole:
  * the first N online CPUs are memcached's (placement.h). Userspace starts N at a quarter of
- * the test set. p99 under 60% of the SLO sheds one core, down to that quarter.
+ * the test set. p99 under 60% of the SLO sheds one core, down to that quarter, and only
+ * when those cores are idle enough that one fewer would stay under the utilization cap.
+ * A shed waits out the cooldown.
  * p99 at or above half the SLO jumps N to at least half and holds it there.
  * p99 at or above 80%, or a fast rise, adds cores up to the whole set.
  * Offline SMT siblings are skipped. This program refuses a limit below the

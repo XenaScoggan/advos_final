@@ -3,8 +3,9 @@
  * How many cores memcached gets. The loader reads a memtier line and calls
  * policy_on_feedback() every 100 ms. A new seq can add several cores for a
  * fast rise. Until the next line, the same p99 keeps stepping one core per
- * call. Giving a core to the side load waits out the cooldown, and taking a
- * core back restarts that wait.
+ * call. Giving a core to the side load waits out the cooldown and needs
+ * enough idle time that the cores left behind stay under the utilization
+ * cap. Taking a core back restarts that wait and clears the idle window.
  *
  * The minimum for the current p99 is policies/minimum_cores.h. With no
  * configured list that is the floor, then half the test set once p99 reaches
@@ -26,10 +27,11 @@ static __u32 slo_cap;
 
 static inline void policy_init(bool floor_set, __u32 floor_cores,
                                __u32 shed_cooldown_ms, bool shed_stop_set,
-                               __u32 shed_stop_above_us, bool rise_set,
-                               __u32 rise_every_us) {
+                               __u32 shed_stop_above_us, __u32 idle_cap_pct,
+                               bool rise_set, __u32 rise_every_us) {
   minimum_init(floor_set, floor_cores, slo_cap);
-  shedding_init(shed_cooldown_ms, shed_stop_set, shed_stop_above_us);
+  shedding_init(shed_cooldown_ms, shed_stop_set, shed_stop_above_us,
+                idle_cap_pct);
   rise_init(rise_set, rise_every_us);
   slo_limit = slo_floor;
 }

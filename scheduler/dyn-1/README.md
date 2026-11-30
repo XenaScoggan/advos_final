@@ -37,6 +37,9 @@ The memtier client in host node writes back the p99 latency every second. The sc
 **when can scheduler shed a core?**
 1. Only when there's more than 1/4 of the test set allocated to memcached AND
 2. p99 latency is below 60% of the SLO AND
-3. can only shed 1 core after the last core change was more than 3 seconds ago
+3. the memcached cores have been idle enough, over that same wait, that the cores left behind would stay at or under 70% busy AND
+4. can only shed 1 core after the last core change was more than 3 seconds ago
+
+p99 does not move while spare cores are still busy-waiting on nothing, so the idle check is what keeps a core in reserve. The cooldown and the idle window are the same length: both have to pass.
 
 ### background OS jobs (kworker, ksoftirqd, etc.)

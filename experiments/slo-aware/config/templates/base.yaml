@@ -24,6 +24,8 @@ experiment:
     shedding:
       cooldown-ms: 3000
       stop-at-p99-above-ms: 400
+      # Shed one core only when the ones left would stay at or under this busy percent.
+      max-util-pct: 70
     rise:
       add-core-every-x-ms: 100
 
