@@ -38,7 +38,10 @@ sudo reboot
 # installs modules, builds the initramfs, and reboots into that kernel
 # ./setup/kernel/install-kernel.sh
 ```
-8. code intellisense for IDE users: 
+8. code intellisense for IDE users:
+```bash
+./setup/install-extensions.sh
+```
 - press `cmd+shift+p` to open the command palette
 - `Python: Select Interpreter` and enter interpreter path as `./.venv/bin/python`
 - `clangd: Restart language server` after you compile the scheduler code
