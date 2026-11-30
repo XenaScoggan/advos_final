@@ -22,9 +22,9 @@
         },
         {
             "phase": "burst",
-            "start_rate": 150000,
+            "start_rate": 100000,
             "end_rate": 250000,
-            "duration_ms": 10000
+            "duration_ms": 15000
         },
         {
             "phase": "sudden drop",
