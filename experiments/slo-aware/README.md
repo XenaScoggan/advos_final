@@ -63,7 +63,6 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 
 ### TODO:
 - other tools? e.g. bpftrace (optional since high overhead)
-- make load of shedding policy more evident (shedding too early will be susceptible to bursts)
 - refector code: policy use switch-case e.g. use latest p99 or window or expo window
 - gridsearch on policy
 
