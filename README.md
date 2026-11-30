@@ -34,7 +34,7 @@ sudo reboot
 ./setup/kernel/download-kernel.sh
 # populate .env, then run this
 # compile starts from /boot/config-$(uname -r), enables sched_ext, and keeps BTF
-./setup/kernel/compile-kernel.sh
+# ./setup/kernel/compile-kernel.sh
 # installs modules, builds the initramfs, and reboots into that kernel
 # ./setup/kernel/install-kernel.sh
 ```
