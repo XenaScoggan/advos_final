@@ -63,10 +63,8 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 
 ### TODO:
 - other tools? e.g. bpftrace (optional since high overhead)
-- make load stress sustained 20s-steps
 - make load of shedding policy more evident (shedding too early will be susceptible to bursts)
 - refector code: policy use switch-case e.g. use latest p99 or window or expo window
-- also show cumu cpu time between sideload and memcached
 - gridsearch on policy
 
 ```bash
