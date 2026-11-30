@@ -76,6 +76,14 @@ cd ~/code/advos_final
 ./setup/kernel/install-kernel.sh
 ```
 
+```bash
+
+sudo apt install linux-generic-hwe-24.04
+# should see CONFIG_SCHED_CLASS_EXT=y
+grep -H CONFIG_SCHED_CLASS_EXT /boot/config-*
+sudo reboot
+```
+
 15. code intellisense for IDE users: 
 - press `cmd+shift+p` to open the command palette
 - `Python: Select Interpreter` and enter interpreter path as `./.venv/bin/python`
