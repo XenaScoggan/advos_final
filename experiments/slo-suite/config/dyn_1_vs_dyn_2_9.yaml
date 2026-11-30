@@ -2,7 +2,7 @@
 # bandwidth-bound (a borrower pollutes caches and memory bandwidth) and compute-bound (it barely does).
 experiments:
   cores: 8
-  slo-us: 1000
+  slo-us: 600
 
 schedulers:
   - linux-static

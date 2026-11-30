@@ -1,6 +1,6 @@
 experiments:
   cores: 8
-  slo-us: 1000
+  slo-us: 600
 
 jobs:
   - ../slo-aware/config/dyn-1-ablation/floor-1.yaml
