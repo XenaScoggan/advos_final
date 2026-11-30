@@ -2,7 +2,7 @@ experiment:
   name: EEVDF scheduler with 4 cores
   cores: 4
   sched: linux
-  slo-us: 1000
+  slo-us: 600
   # config/scenarios/<name>.json
   scenario: changing
 

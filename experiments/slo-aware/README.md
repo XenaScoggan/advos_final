@@ -77,6 +77,9 @@ Memcached, the sideload, memtier, perf, and mpstat all run on this machine. Memt
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_prime.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_prime.yaml
 
+# test slo
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_test_slo.yaml
+
 # break slo
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_prime_steps.yaml
 
