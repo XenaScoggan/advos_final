@@ -34,7 +34,7 @@ sudo systemctl status memcached
 echo stats | nc localhost 11211
 ```
 
-## memcached client aka memtier_benchmark (4 cores on this machine)
+## memcached client aka memtier_benchmark (every core after the test set, except the last)
 ```bash
 # see all options in memtier_benchmark
 ~/code/memtier_benchmark/memtier_benchmark --help
@@ -51,8 +51,8 @@ cd ~/code/gapbs
 SMT is turned off, then online CPUs are split in order:
 
 1. The first `experiment.cores` CPUs are the cores under test. Memcached and the sideload stay there, in an exclusive cpuset (`root`, so load balancing stays on). linux and dyn-1 share one partition. linux-static gets one partition per workload.
-2. The next 4 CPUs are memtier only, in their own exclusive cpuset.
-3. Whatever remains runs perf, mpstat, the scheduler loader, and ordinary OS work.
+2. Every remaining CPU except the last is memtier only, in its own exclusive cpuset.
+3. The last CPU runs perf, mpstat, the scheduler loader, and ordinary OS work.
 
 Memcached, the sideload, memtier, perf, and mpstat all run on this machine. Memtier talks to memcached at `127.0.0.1`. A virtio NIC is pinned only when this process is actually inside a guest.
 

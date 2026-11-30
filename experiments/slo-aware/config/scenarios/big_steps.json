@@ -1,0 +1,54 @@
+{
+    "name": "steps",
+    "unit": "requests/sec",
+    "memtier_rate": [
+        {
+            "phase": "constant",
+            "start_rate": 50000,
+            "end_rate": 50000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 100000,
+            "end_rate": 100000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 150000,
+            "end_rate": 150000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 200000,
+            "end_rate": 200000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 250000,
+            "end_rate": 250000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 300000,
+            "end_rate": 300000,
+            "duration_ms": 20000
+        },
+        {   
+            "phase": "constant",
+            "start_rate": 350000,
+            "end_rate": 350000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 400000,
+            "end_rate": 400000,
+            "duration_ms": 20000
+        }
+    ]
+}

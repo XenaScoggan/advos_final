@@ -31,8 +31,9 @@ from runner.cgroups import Cgroups
 HERE = Path(__file__).resolve().parents[1]
 
 PARTITIONED = ("linux-static", "custom_static")
-# Memtier stays off the cores under test. perf, mpstat, and OS work use whatever remains.
-MEMTIER_CORES = 4
+# One core stays with perf, mpstat, and the scheduler loader. Memtier takes every
+# online CPU after the test set, still in its own exclusive cpuset.
+MONITOR_CORES = 1
 MEMTIER_GROUP = "advos-memtier"
 
 
@@ -68,11 +69,11 @@ class Experiment:
             or self.cores < 1
         ):
             raise SystemExit("cores must be a positive integer")
-        need = self.cores + MEMTIER_CORES
+        need = self.cores + MONITOR_CORES
         if need >= online:
             raise SystemExit(
                 f"need at least {need + 1} online CPUs "
-                f"({self.cores} test + {MEMTIER_CORES} memtier + 1 for perf/mpstat), "
+                f"({self.cores} test + 1 memtier + {MONITOR_CORES} for perf/mpstat), "
                 f"have {online}"
             )
 
@@ -112,8 +113,8 @@ class Experiment:
         cpus = online_cpus()
         self._validate_cores(len(cpus))
         test = cpus[: self.cores]
-        client = cpus[self.cores : self.cores + MEMTIER_CORES]
-        monitor = cpus[self.cores + MEMTIER_CORES :]
+        client = cpus[self.cores : -MONITOR_CORES]
+        monitor = cpus[-MONITOR_CORES:]
         memcached_cpus, side_cpus = self._partition(test)
         nics = virtio_nics()
         if nics:
