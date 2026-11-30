@@ -59,8 +59,11 @@ Memcached, the sideload, memtier, perf, and mpstat all run on this machine. Memt
 
 ### TODO:
 - other tools? e.g. bpftrace (optional since high overhead)
+- make load appropriate for new setup (no vm)
 - refector code: policy use switch-case e.g. use latest p99 or window or expo window
 - gridsearch on policy
+- use mpstat data, then find the limit it can go -> set that limit in changing scenario for gridsearch to check if each case violates the wanted limit or not
+
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
