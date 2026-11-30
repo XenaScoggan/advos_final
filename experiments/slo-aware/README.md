@@ -63,6 +63,8 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 
 ### TODO:
 - other tools? e.g. bpftrace (optional since high overhead)
+- refector code: policy use switch-case e.g. use latest p99 or window or expo window
+- gridsearch on policy
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml

@@ -8,7 +8,7 @@ experiment:
   sched: dyn-1
   config:
     batch-background-jobs:
-      enabled: true
+      enabled: false
       cooldown-ms: 2000
     minimum-cores:
       - p99-above-ms: 0

@@ -9,18 +9,21 @@ experiment:
   # dyn-1 only
   config:
     batch-background-jobs:
-      enabled: true
+      # TODO: currently it causes kworker to fail to run on steps scenario
+      enabled: false 
       cooldown-ms: 2000
     # floor: 2
     minimum-cores:
       # for floor, must be at least 1, else memcached may not run at all
       - p99-above-ms: 0
         cores: 2
+      - p99-above-ms: 300
+        cores: 3
       - p99-above-ms: 500
         cores: 4
     shedding:
       cooldown-ms: 3000
-      stop-at-p99-above-ms: 600
+      stop-at-p99-above-ms: 400
     rise:
       add-core-every-x-ms: 100
 

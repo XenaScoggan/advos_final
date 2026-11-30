@@ -1,0 +1,6 @@
+extends: linux_8_pr.yaml
+
+experiment:
+  name: Dyn-1 scheduler with 8 cores (pr sideload)
+  sched: dyn-1
+  scenario: steps
