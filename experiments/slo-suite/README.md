@@ -7,6 +7,10 @@ run all different sideloads and schedulers in 1 command
 
 # break-slo
 .venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/break_slo_8.yaml
+
+# throughput
+.venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/linux_static_dyn_8_quick.yaml
+
 # ablation
 .venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/dyn-1_ablation.yaml
 

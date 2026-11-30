@@ -1,7 +1,7 @@
 experiments:
   cores: 8
   slo-us: 600
-  scenario: big_steps
+  scenario: steps
 
 schedulers:
   - linux
