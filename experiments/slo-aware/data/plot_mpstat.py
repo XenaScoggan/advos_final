@@ -46,6 +46,9 @@ def parse_mpstat(path, cpus=None):
             continue
         if len(parts) <= time_tokens:
             continue
+        # mpstat is killed mid-line at the end of the run.
+        if any(columns[name] >= len(parts) for name in FIELDS):
+            continue
         cpu = parts[time_tokens]
         if wanted is None:
             if cpu != "all":

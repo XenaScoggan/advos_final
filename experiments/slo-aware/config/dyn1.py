@@ -32,6 +32,8 @@ class Dyn1:
         self.shed_cooldown_ms = None if shed_cooldown is None else int(shed_cooldown)
         stop = shed.get("stop-at-p99-above-ms")
         self.shed_stop_above_us = None if stop is None else int(stop)
+        util = shed.get("max-util-pct")
+        self.shed_max_util_pct = None if util is None else int(util)
         rise = raw.get("rise") or {}
         if not isinstance(rise, dict):
             rise = {}

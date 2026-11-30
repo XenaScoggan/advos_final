@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <getopt.h>
 
@@ -18,12 +19,14 @@ static unsigned long long fake_stats[6][FAKE_PERCPU];
 static int fake_possible_cpus = 8, fake_iterations, fake_iter_done;
 static unsigned fake_loads, fake_attaches, fake_destroys, fake_sleeps;
 static const char *fake_online_file;
+static const char *fake_stat_file;
+static unsigned long long fake_now_ms = 100000;
 static int fake_link_object;
 
 int seam_possible_cpus_value(void) { return fake_possible_cpus; }
 int seam_link_destroyed(void) { fake_destroys++; return 0; }
 int seam_note_load(void) { fake_loads++; return 0; }
-struct bpf_link* seam_note_attach(void) { fake_attaches; return (struct bpf_link *)&fake_link_object; }
+struct bpf_link* seam_note_attach(void) { fake_attaches++; return (struct bpf_link *)&fake_link_object; }
 int seam_loop_should_exit(void) { return fake_iter_done++ >= fake_iterations; }
 
 int seam_map_update(int fd, const void* key, const void* value) {
@@ -47,18 +50,30 @@ int seam_map_lookup(int fd, const void *key, void *value) {
 
 static FILE* seam_fopen(const char *path, const char *mode) {
   if (fake_online_file && strcmp(path, "/sys/devices/system/cpu/online") == 0) return fopen(fake_online_file, mode);
+  /* Host /proc/stat would make shedding depend on this machine. Tests publish their own. */
+  if (strcmp(path, "/proc/stat") == 0) return fake_stat_file ? fopen(fake_stat_file, mode) : NULL;
   return fopen(path, mode);
 }
 
 static int seam_usleep(unsigned usec) { (void)usec; fake_sleeps++; return 0; }
 
+static int seam_clock_gettime(clockid_t clk, struct timespec *ts) {
+  (void)clk;
+  if (!ts) return -1;
+  ts->tv_sec = (time_t)(fake_now_ms / 1000);
+  ts->tv_nsec = (long)(fake_now_ms % 1000) * 1000000L;
+  return 0;
+}
+
 /* ---- the real loader, verbatim ---------------------------------------------------------------- */
 #define fopen seam_fopen
 #define usleep seam_usleep
+#define clock_gettime seam_clock_gettime
 #define main dyn1_real_main
 #include "../../scx_dyn1.c"
 #undef main
 #undef usleep
+#undef clock_gettime
 #undef fopen
 
 /* the skeleton: one fake object with the five maps */
@@ -90,6 +105,12 @@ void seam_reset(void) {
   fake_possible_cpus = 8; fake_iterations = 0; fake_iter_done = 0;
   fake_loads = fake_attaches = fake_destroys = fake_sleeps = 0;
   fake_online_file = NULL;
+  fake_stat_file = NULL;
+  fake_now_ms = 100000;
+  last_shed_ms = 0;
+  idle_init(70, 3000);
+  memset(stat_valid, 0, sizeof stat_valid);
+  stat_epoch = idle_epoch;
 }
 int seam_main(int argc, char **argv) {
   /* glibc getopt keeps state that points into the previous argv; a real process parses only once */
@@ -98,7 +119,11 @@ int seam_main(int argc, char **argv) {
   (void)getopt(1, blank, "");
   return dyn1_real_main(argc, argv);
 }
-void seam_read_feedback(void) { read_feedback(&fake_skel); }
+void seam_read_feedback(void) {
+  /* One controller tick. The real loop sleeps 100 ms between decisions. */
+  fake_now_ms += 100;
+  read_feedback(&fake_skel);
+}
 void seam_report(void) { report(&fake_skel); }
 void seam_state_get(struct seam_loader_state *out) {
   out->limit = slo_limit; out->cap = slo_cap; out->floor = slo_floor; out->half = slo_half;
@@ -108,6 +133,7 @@ void seam_state_get(struct seam_loader_state *out) {
 }
 void seam_set_possible_cpus(int n) { fake_possible_cpus = n > FAKE_PERCPU ? FAKE_PERCPU : n; }
 void seam_set_online_file(const char *path) { fake_online_file = path; }
+void seam_set_stat_file(const char *path) { fake_stat_file = path; }
 void seam_set_loop_iterations(int n) { fake_iterations = n; fake_iter_done = 0; }
 void seam_set_runnable(unsigned cls, unsigned value) { if (cls < 3) fake_runnable[cls] = value; }
 void seam_set_cpu_class(unsigned cpu, unsigned cls) { if (cpu < FAKE_MAX_CPUS) fake_cpu_class[cpu] = cls; }

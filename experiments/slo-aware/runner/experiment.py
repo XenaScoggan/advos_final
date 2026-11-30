@@ -16,6 +16,7 @@ from data.plot_overlay import plot as plot_overlay
 from data.plot_perf_stat import plot as plot_perf
 from data.plot_stress_ng import plot as plot_stress
 from data.summarize import summarize
+from runner.cgroups import Cgroups
 from runner.cpuset import ROOT as CGROUP_ROOT
 from runner.cpuset import Cpusets
 from runner.gapbs import Gapbs
@@ -23,16 +24,16 @@ from runner.memcached import Memcached
 from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
-from runner.scheduler.sched_load import SchedLoad, hooks, CGROUP_SCHEDS
+from runner.scheduler.sched_load import CGROUP_SCHEDS, SchedLoad, hooks
 from runner.stress_ng import StressNg
 from runner.vm import disable_smt, online_cpus, setup_receive, virtio_nics
-from runner.cgroups import Cgroups
 
 HERE = Path(__file__).resolve().parents[1]
 
 PARTITIONED = ("linux-static", "custom_static")
-# Memtier stays off the cores under test. perf, mpstat, and OS work use whatever remains.
-MEMTIER_CORES = 4
+# One core stays with perf, mpstat, and the scheduler loader. Memtier takes every
+# online CPU after the test set, still in its own exclusive cpuset.
+MONITOR_CORES = 1
 MEMTIER_GROUP = "advos-memtier"
 
 
@@ -46,6 +47,7 @@ class Experiment:
         self.gapbs = Gapbs()
         self.stress = StressNg()
         self.mpstat = Mpstat()
+        self.mpstat_memtier = Mpstat()
         self.perf = Perf()
         self.sched_load = SchedLoad()
         self.cpusets = Cpusets()
@@ -56,6 +58,7 @@ class Experiment:
         self.gapbs.stop()
         self.stress.stop()
         self.mpstat.stop()
+        self.mpstat_memtier.stop()
         self.perf.stop()
         self.sched_load.stop()
         self.cpusets.stop()
@@ -68,11 +71,11 @@ class Experiment:
             or self.cores < 1
         ):
             raise SystemExit("cores must be a positive integer")
-        need = self.cores + MEMTIER_CORES
+        need = self.cores + MONITOR_CORES
         if need >= online:
             raise SystemExit(
                 f"need at least {need + 1} online CPUs "
-                f"({self.cores} test + {MEMTIER_CORES} memtier + 1 for perf/mpstat), "
+                f"({self.cores} test + 1 memtier + {MONITOR_CORES} for perf/mpstat), "
                 f"have {online}"
             )
 
@@ -112,8 +115,8 @@ class Experiment:
         cpus = online_cpus()
         self._validate_cores(len(cpus))
         test = cpus[: self.cores]
-        client = cpus[self.cores : self.cores + MEMTIER_CORES]
-        monitor = cpus[self.cores + MEMTIER_CORES :]
+        client = cpus[self.cores : -MONITOR_CORES]
+        monitor = cpus[-MONITOR_CORES:]
         memcached_cpus, side_cpus = self._partition(test)
         nics = virtio_nics()
         if nics:
@@ -210,8 +213,12 @@ class Experiment:
         for name, cpus in groups:
             print(f"🔒 exclusive cpuset {name} on {cpus}")
 
-        print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
+        print(
+            f"⏰ recording mpstat/perf for CPUs {test_cpus} "
+            f"and memtier {memtier_cpus} (tools on {mon_cpus})..."
+        )
         self.mpstat.start(out, test_cpus, mon_cpus)
+        self.mpstat_memtier.start(out, memtier_cpus, mon_cpus, "mpstat-memtier.txt")
         perf_logs = [("memcached", out / "perf-stat-memcached.txt")]
         self.perf.start(
             out, mon_cpus, self.config.perf_memcached_args, memcached_pid(), "memcached"
@@ -246,6 +253,7 @@ class Experiment:
         )
         self.perf.stop()
         self.mpstat.stop()
+        self.mpstat_memtier.stop()
         # Spare workers are SIGSTOPped, and a dynamic scheduler may be using every
         # core for memcached. Detach first so those workers can run and write counters.
         self.sched_load.stop()
@@ -254,6 +262,12 @@ class Experiment:
 
         print("✅ done memtier, plotting metrics...")
         plot_mpstat(out / "mpstat.txt", out / "mpstat.png", test, self.config.label)
+        plot_mpstat(
+            out / "mpstat-memtier.txt",
+            out / "mpstat-memtier.png",
+            client,
+            f"{self.config.label} (memtier)",
+        )
         plot_cpu_util(out / "mpstat.txt", out / "cpu-util.png", self.config.label)
         plot_perf(perf_logs, out / "perf-stat.png", self.config.label)
         if self.config.gapbs_enabled:
@@ -300,6 +314,7 @@ class Experiment:
             self.config.slo_us,
             self.config.label,
             cpu,
+            self.cores,
         )
         (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")

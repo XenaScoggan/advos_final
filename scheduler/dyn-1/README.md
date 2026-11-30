@@ -33,10 +33,14 @@ The memtier client in host node writes back the p99 latency every second. The sc
 1. must be at least 1/4 of the test set e.g. if -c is 8, must be at least 2 cores allocated to memcached at all times
 2. if p99 latency >= 50% of SLO, must have at least 1/2 of test set allocated to memcached
 3. compare current p99 latency with that of 1 second ago: for each 10% of SLO in the rise, add 1 core to memcached e.g. if p99 latency rises by 20% in 1 second, add 2 cores to memcached
+4. if the memcached cores stay above 70% busy for the shed window (3 seconds), add 1 core even while p99 is flat. The window then starts over, so this repeats about every 3 seconds until the set is back under the cap or the test set is full
 
 **when can scheduler shed a core?**
 1. Only when there's more than 1/4 of the test set allocated to memcached AND
 2. p99 latency is below 60% of the SLO AND
-3. can only shed 1 core after the last core change was more than 3 seconds ago
+3. the memcached cores have been idle enough, over that same wait, that the cores left behind would stay at or under 70% busy AND
+4. can only shed 1 core after the last core change was more than 3 seconds ago
+
+p99 does not move while spare cores are still busy-waiting on nothing, so the idle check is what keeps a core in reserve. The cooldown and the idle window are the same length: both have to pass.
 
 ### background OS jobs (kworker, ksoftirqd, etc.)

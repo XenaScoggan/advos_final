@@ -3,8 +3,10 @@
  * How many cores memcached gets. The loader reads a memtier line and calls
  * policy_on_feedback() every 100 ms. A new seq can add several cores for a
  * fast rise. Until the next line, the same p99 keeps stepping one core per
- * call. Giving a core to the side load waits out the cooldown, and taking a
- * core back restarts that wait.
+ * call. A full window busier than the utilization cap adds one core even
+ * when p99 is flat. Giving a core to the side load waits out the cooldown
+ * and needs enough idle time that the cores left behind stay under the
+ * cap. Taking a core back restarts that wait and clears the idle window.
  *
  * The minimum for the current p99 is policies/minimum_cores.h. With no
  * configured list that is the floor, then half the test set once p99 reaches
@@ -26,10 +28,11 @@ static __u32 slo_cap;
 
 static inline void policy_init(bool floor_set, __u32 floor_cores,
                                __u32 shed_cooldown_ms, bool shed_stop_set,
-                               __u32 shed_stop_above_us, bool rise_set,
-                               __u32 rise_every_us) {
+                               __u32 shed_stop_above_us, __u32 idle_cap_pct,
+                               bool rise_set, __u32 rise_every_us) {
   minimum_init(floor_set, floor_cores, slo_cap);
-  shedding_init(shed_cooldown_ms, shed_stop_set, shed_stop_above_us);
+  shedding_init(shed_cooldown_ms, shed_stop_set, shed_stop_above_us,
+                idle_cap_pct);
   rise_init(rise_set, rise_every_us);
   slo_limit = slo_floor;
 }
@@ -47,6 +50,9 @@ static inline void policy_on_feedback(__u32 seq, __u32 p99_us, __u32 slo_us) {
   }
 
   if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
+    add = 1;
+  /* One core when the current set has stayed over the utilization cap. */
+  if (add == 0 && slo_limit < slo_cap && idle_needs_core())
     add = 1;
   /* One step up to the minimum for this p99, not one core per tick. */
   if (slo_limit < minimum_for(feedback_p99_us, feedback_slo_us))

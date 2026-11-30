@@ -41,6 +41,8 @@ def _samples(path):
             continue
         if columns is None or parts[0] == "Average:" or len(parts) <= time_tokens:
             continue
+        if columns["idle"] >= len(parts):
+            continue
         cpu = parts[time_tokens]
         if not cpu.isdigit():
             continue

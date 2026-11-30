@@ -4,122 +4,122 @@
     "memtier_rate": [
         {
             "phase": "low",
-            "start_rate": 10000,
-            "end_rate": 10000,
+            "start_rate": 30000,
+            "end_rate": 30000,
             "duration_ms": 8000
         },
         {
             "phase": "burst",
-            "start_rate": 60000,
-            "end_rate": 60000,
+            "start_rate": 180000,
+            "end_rate": 180000,
             "duration_ms": 3000
         },
         {
             "phase": "low",
-            "start_rate": 8000,
-            "end_rate": 8000,
+            "start_rate": 24000,
+            "end_rate": 24000,
             "duration_ms": 5000
         },
         {
             "phase": "burst",
-            "start_rate": 80000,
-            "end_rate": 80000,
+            "start_rate": 240000,
+            "end_rate": 240000,
             "duration_ms": 2000
         },
         {
             "phase": "low",
-            "start_rate": 5000,
-            "end_rate": 5000,
+            "start_rate": 15000,
+            "end_rate": 15000,
             "duration_ms": 10000
         },
         {
             "phase": "burst",
-            "start_rate": 100000,
-            "end_rate": 100000,
+            "start_rate": 300000,
+            "end_rate": 300000,
             "duration_ms": 4000
         },
         {
             "phase": "low",
-            "start_rate": 12000,
-            "end_rate": 12000,
+            "start_rate": 36000,
+            "end_rate": 36000,
             "duration_ms": 6000
         },
         {
             "phase": "burst",
-            "start_rate": 70000,
-            "end_rate": 70000,
+            "start_rate": 210000,
+            "end_rate": 210000,
             "duration_ms": 3000
         },
         {
             "phase": "low",
-            "start_rate": 10000,
-            "end_rate": 10000,
+            "start_rate": 30000,
+            "end_rate": 30000,
             "duration_ms": 7000
         },
         {
             "phase": "burst",
-            "start_rate": 90000,
-            "end_rate": 90000,
+            "start_rate": 270000,
+            "end_rate": 270000,
             "duration_ms": 2000
         },
         {
             "phase": "low",
-            "start_rate": 6000,
-            "end_rate": 6000,
+            "start_rate": 18000,
+            "end_rate": 18000,
             "duration_ms": 9000
         },
         {
             "phase": "burst",
-            "start_rate": 100000,
-            "end_rate": 100000,
+            "start_rate": 300000,
+            "end_rate": 300000,
             "duration_ms": 3000
         },
         {
             "phase": "low",
-            "start_rate": 10000,
-            "end_rate": 10000,
+            "start_rate": 30000,
+            "end_rate": 30000,
             "duration_ms": 5000
         },
         {
             "phase": "burst",
-            "start_rate": 60000,
-            "end_rate": 60000,
+            "start_rate": 180000,
+            "end_rate": 180000,
             "duration_ms": 4000
         },
         {
             "phase": "low",
-            "start_rate": 8000,
-            "end_rate": 8000,
+            "start_rate": 24000,
+            "end_rate": 24000,
             "duration_ms": 8000
         },
         {
             "phase": "burst",
-            "start_rate": 85000,
-            "end_rate": 85000,
+            "start_rate": 255000,
+            "end_rate": 255000,
             "duration_ms": 2000
         },
         {
             "phase": "low",
-            "start_rate": 5000,
-            "end_rate": 5000,
+            "start_rate": 15000,
+            "end_rate": 15000,
             "duration_ms": 10000
         },
         {
             "phase": "burst",
-            "start_rate": 75000,
-            "end_rate": 75000,
+            "start_rate": 225000,
+            "end_rate": 225000,
             "duration_ms": 3000
         },
         {
             "phase": "low",
-            "start_rate": 10000,
-            "end_rate": 10000,
+            "start_rate": 30000,
+            "end_rate": 30000,
             "duration_ms": 6000
         },
         {
             "phase": "burst",
-            "start_rate": 100000,
-            "end_rate": 100000,
+            "start_rate": 300000,
+            "end_rate": 300000,
             "duration_ms": 2000
         }
     ]
