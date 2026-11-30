@@ -3,9 +3,10 @@
  * When a core may move from memcached to the side load. At most one core,
  * and not through the minimum for this p99. A configured stop is an absolute
  * p99 in microseconds (experiment.config.shedding.stop-at-p99-above-ms). Without
- * one, shedding stops at 60% of the SLO. The cooldown is milliseconds since
- * the last core change. The idle window has to agree as well: the cores
- * that would remain must stay at or under the utilization cap.
+ * one, shedding stops at 60% of the SLO. The idle window has to say the
+ * cores left behind would stay at or under the utilization cap. That moment
+ * starts the cooldown. The core moves only if the window still says so when
+ * the cooldown ends, so a short idle gap does not shed.
  */
 #ifndef DYN1_SHEDDING_H
 #define DYN1_SHEDDING_H
@@ -17,8 +18,10 @@
 #include "idle.h"
 #include "minimum_cores.h"
 
-/* Monotonic ms of the last core change that starts the shed cooldown. */
+/* Monotonic ms of the last core change. The shed cooldown itself starts at
+ * idle_ready_ms, the first tick the idle window allows a shed. */
 static __u64 last_shed_ms;
+static __u64 idle_ready_ms;
 static __u32 shed_cooldown_ms = 3000;
 static __u32 shed_stop_above_us;
 static bool shed_stop_set;
@@ -35,6 +38,7 @@ static inline void shedding_init(__u32 cooldown_ms, bool stop_set,
   shed_cooldown_ms = cooldown_ms;
   shed_stop_set = stop_set;
   shed_stop_above_us = stop_above_us;
+  idle_ready_ms = 0;
   idle_init(idle_cap_pct, cooldown_ms);
 }
 
@@ -47,28 +51,36 @@ static inline bool shedding_p99_allows(__u32 p99_us, __u32 slo_us) {
 
 static inline void shedding_note_growth(void) {
   last_shed_ms = mono_ms();
+  idle_ready_ms = 0;
   idle_reset();
 }
 
-/* One shed step. A limit that grew since `previous` restarts the cooldown
- * before any core is given back. */
+/* One shed step. The cooldown starts the first tick the idle window allows
+ * it, and a break in that window starts the wait over. */
 static inline __u32 shedding_apply(__u32 limit, __u32 p99_us, __u32 slo_us,
                                    __u32 previous) {
   __u32 low = minimum_for(p99_us, slo_us);
+  __u64 now = mono_ms();
 
-  if (limit > previous)
-    last_shed_ms = mono_ms();
-  /* p99 under the stop, idle headroom, and the cooldown. All three. */
-  if (shedding_p99_allows(p99_us, slo_us) && limit > low &&
-      idle_allows_shed(limit)) {
-    __u64 now = mono_ms();
-
-    if (last_shed_ms == 0 || now - last_shed_ms >= shed_cooldown_ms) {
-      limit--;
-      last_shed_ms = now;
-      idle_reset();
-    }
+  if (limit > previous) {
+    last_shed_ms = now;
+    idle_ready_ms = 0;
   }
+  if (!(shedding_p99_allows(p99_us, slo_us) && limit > low &&
+        idle_allows_shed(limit))) {
+    idle_ready_ms = 0;
+    return limit;
+  }
+  if (idle_ready_ms == 0) {
+    idle_ready_ms = now;
+    return limit;
+  }
+  if (now - idle_ready_ms < shed_cooldown_ms)
+    return limit;
+  limit--;
+  last_shed_ms = now;
+  idle_ready_ms = 0;
+  idle_reset();
   return limit;
 }
 

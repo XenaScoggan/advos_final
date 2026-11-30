@@ -66,7 +66,7 @@ class Dyn1Loader : public ::testing::Test {
     seam_set_stat_file(stat_.c_str());
   }
   // Limits each time the core count changes, then `hold` ticks with no change.
-  std::vector<unsigned> watch_sheds(int hold = 45) {
+  std::vector<unsigned> watch_sheds(int hold = 80) {
     std::vector<unsigned> changed;
     unsigned prev = limit();
     int steady = 0;

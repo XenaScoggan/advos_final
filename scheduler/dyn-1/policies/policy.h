@@ -4,9 +4,9 @@
  * policy_on_feedback() every 100 ms. A new seq can add several cores for a
  * fast rise. Until the next line, the same p99 keeps stepping one core per
  * call. A full window busier than the utilization cap adds one core even
- * when p99 is flat. Giving a core to the side load waits out the cooldown
- * and needs enough idle time that the cores left behind stay under the
- * cap. Taking a core back restarts that wait and clears the idle window.
+ * when p99 is flat. Giving a core to the side load needs the idle window to
+ * say the cores left behind stay under the cap, and then waits out the
+ * cooldown while that stays true. Taking a core back clears the window.
  *
  * The minimum for the current p99 is policies/minimum_cores.h. With no
  * configured list that is the floor, then half the test set once p99 reaches

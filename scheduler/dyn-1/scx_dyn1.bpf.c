@@ -5,7 +5,7 @@
  * the first N online CPUs are memcached's (placement.h). Userspace starts N at a quarter of
  * the test set. p99 under 60% of the SLO sheds one core, down to that quarter, and only
  * when those cores are idle enough that one fewer would stay under the utilization cap.
- * A shed waits out the cooldown.
+ * A shed waits out the cooldown, which starts once the idle window allows it.
  * p99 at or above half the SLO jumps N to at least half and holds it there.
  * p99 at or above 80%, a fast rise, or a full window busier than the
  * utilization cap, adds cores up to the whole set. The busy window adds one.
