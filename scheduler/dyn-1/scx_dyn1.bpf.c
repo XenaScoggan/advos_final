@@ -7,7 +7,8 @@
  * when those cores are idle enough that one fewer would stay under the utilization cap.
  * A shed waits out the cooldown.
  * p99 at or above half the SLO jumps N to at least half and holds it there.
- * p99 at or above 80%, or a fast rise, adds cores up to the whole set.
+ * p99 at or above 80%, a fast rise, or a full window busier than the
+ * utilization cap, adds cores up to the whole set. The busy window adds one.
  * Offline SMT siblings are skipped. This program refuses a limit below the
  * quarter floor. Pinned background jobs are batched per side core (batching.h).
  *

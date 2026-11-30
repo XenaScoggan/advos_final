@@ -193,6 +193,56 @@ TEST_F(Dyn1Controller, ShedsOnlyWhileTheCoresLeftBehindStayUnderTheCap) {
   EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5})) << "55% idle sheds 8->5; 40% idle at 5 cores holds";
 }
 
+TEST_F(Dyn1Controller, BusyCoresGrowOnePerWindowWhileP99StaysFlat) {
+  feed(1, 200);                                         // under every p99 growth rule
+  tick();
+  ASSERT_EQ(limit(), 2u);
+  use_idle(0);
+  unsigned prev = limit();
+  int since = 0, gaps = 0;
+  for (int i = 0; i < 200 && gaps < 2; i++) {
+    tick();
+    since++;
+    if (limit() == prev)
+      continue;
+    EXPECT_EQ(limit() - prev, 1u);
+    EXPECT_GE(since, 30) << "the window is 3000 ms and a tick is 100 ms";
+    EXPECT_LE(since, 35) << "plus the baseline read after the previous add";
+    since = 0;
+    prev = limit();
+    gaps++;
+  }
+  EXPECT_EQ(gaps, 2);
+  EXPECT_EQ(limit(), 4u);
+}
+
+TEST_F(Dyn1Controller, AtTheUtilCapAFlatP99DoesNotGrow) {
+  feed(1, 200);
+  tick();
+  use_idle(30);                                         // 70% busy: the cap, not over it
+  tick(80);
+  EXPECT_EQ(limit(), 2u);
+}
+
+TEST_F(Dyn1Controller, JustOverTheUtilCapGrowsOneCore) {
+  feed(1, 200);
+  tick();
+  use_idle(29);                                         // 71% busy
+  int grew_at = -1;
+  unsigned prev = limit();
+  for (int i = 0; i < 50; i++) {
+    tick();
+    if (limit() == prev)
+      continue;
+    EXPECT_EQ(grew_at, -1);
+    EXPECT_EQ(limit(), 3u);
+    grew_at = i;
+    prev = limit();
+  }
+  EXPECT_GE(grew_at, 29);
+  EXPECT_LE(grew_at, 34);
+}
+
 TEST_F(Dyn1Controller, CooldownSpacesShedsEvenWhenIdleWouldAllowEveryTick) {
   fill_to_cap();
   feed(2000, 100);

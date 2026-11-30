@@ -17,6 +17,10 @@
  *   idle / total >= (100 - cap) / 100 + cap / (100 * cores)
  *
  * No sample, or a short window, does not shed.
+ *
+ * The same window grows the set when the cores memcached already holds stay
+ * over the cap. p99 can sit still on a full set; one more core is added,
+ * then the window starts over. Exactly at the cap does neither.
  */
 #ifndef DYN1_IDLE_H
 #define DYN1_IDLE_H
@@ -85,6 +89,13 @@ static inline __u32 idle_percent(void) {
   if (idle_total == 0)
     return 0;
   return (__u32)((idle_accum * 100ull) / idle_total);
+}
+
+/* True when this window is busier than the cap. */
+static inline bool idle_needs_core(void) {
+  if (idle_len < idle_need || idle_total == 0)
+    return false;
+  return idle_accum * 100ull < idle_total * (100ull - idle_cap_pct);
 }
 
 /* True when dropping one core keeps the rest at or under the cap. */
