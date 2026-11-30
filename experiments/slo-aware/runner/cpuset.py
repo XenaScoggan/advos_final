@@ -8,7 +8,9 @@ Cpuset stops everyone you did not launch from using the test cores. taskset only
 The partition type is "root": other userspace and unbound kernel work
 leave these CPUs, and load balancing stays on.
 
-perf, mpstat, and the scheduler loader stay in the parent, on the monitor CPUs.
+perf, mpstat, the scheduler loader, and OS background work stay in the parent,
+on the monitor CPUs. Memtier has its own partition so it cannot land on the
+cores under test and the OS cannot land on the memtier cores.
 """
 
 import subprocess

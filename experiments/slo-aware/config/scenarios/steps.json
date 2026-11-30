@@ -4,20 +4,8 @@
     "memtier_rate": [
         {
             "phase": "constant",
-            "start_rate": 10000,
-            "end_rate": 10000,
-            "duration_ms": 20000
-        },
-        {
-            "phase": "constant",
             "start_rate": 20000,
             "end_rate": 20000,
-            "duration_ms": 20000
-        },
-        {
-            "phase": "constant",
-            "start_rate": 30000,
-            "end_rate": 30000,
             "duration_ms": 20000
         },
         {
@@ -28,20 +16,8 @@
         },
         {
             "phase": "constant",
-            "start_rate": 50000,
-            "end_rate": 50000,
-            "duration_ms": 20000
-        },
-        {
-            "phase": "constant",
             "start_rate": 60000,
             "end_rate": 60000,
-            "duration_ms": 20000
-        },
-        {
-            "phase": "constant",
-            "start_rate": 70000,
-            "end_rate": 70000,
             "duration_ms": 20000
         },
         {
@@ -52,20 +28,8 @@
         },
         {
             "phase": "constant",
-            "start_rate": 90000,
-            "end_rate": 90000,
-            "duration_ms": 20000
-        },
-        {
-            "phase": "constant",
             "start_rate": 100000,
             "end_rate": 100000,
-            "duration_ms": 20000
-        },
-        {
-            "phase": "constant",
-            "start_rate": 110000,
-            "end_rate": 110000,
             "duration_ms": 20000
         },
         {
@@ -76,20 +40,8 @@
         },
         {
             "phase": "constant",
-            "start_rate": 130000,
-            "end_rate": 130000,
-            "duration_ms": 20000
-        },
-        {
-            "phase": "constant",
             "start_rate": 140000,
             "end_rate": 140000,
-            "duration_ms": 20000
-        },
-        {
-            "phase": "constant",
-            "start_rate": 150000,
-            "end_rate": 150000,
             "duration_ms": 20000
         },
         {
@@ -100,26 +52,74 @@
         },
         {
             "phase": "constant",
-            "start_rate": 170000,
-            "end_rate": 170000,
-            "duration_ms": 20000
-        },
-        {
-            "phase": "constant",
             "start_rate": 180000,
             "end_rate": 180000,
             "duration_ms": 20000
         },
         {
             "phase": "constant",
-            "start_rate": 190000,
-            "end_rate": 190000,
+            "start_rate": 200000,
+            "end_rate": 200000,
             "duration_ms": 20000
         },
         {
             "phase": "constant",
-            "start_rate": 200000,
-            "end_rate": 200000,
+            "start_rate": 220000,
+            "end_rate": 220000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 240000,
+            "end_rate": 240000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 260000,
+            "end_rate": 260000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 280000,
+            "end_rate": 280000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 300000,
+            "end_rate": 300000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 320000,
+            "end_rate": 320000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 340000,
+            "end_rate": 340000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 360000,
+            "end_rate": 360000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 380000,
+            "end_rate": 380000,
+            "duration_ms": 20000
+        },
+        {
+            "phase": "constant",
+            "start_rate": 400000,
+            "end_rate": 400000,
             "duration_ms": 20000
         }
     ]

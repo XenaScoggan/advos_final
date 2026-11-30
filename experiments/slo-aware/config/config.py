@@ -1,4 +1,3 @@
-import os
 import shlex
 from pathlib import Path
 
@@ -6,9 +5,6 @@ import yaml
 from config.dyn1 import Dyn1
 from config.dyn2 import Dyn2
 from config.scenario import load as load_scenario
-
-ROOT = Path(__file__).resolve().parents[3]
-
 
 def load(path):
     path = Path(path)
@@ -76,7 +72,6 @@ class Config:
             raise SystemExit("stress-ng.workload must be matrixprod or prime")
         if self.gapbs_enabled and self.stress_enabled:
             raise SystemExit("enable gapbs or stress-ng, not both")
-        self.cloudlab_username = cloudlab_username()
         self.name = ""
         self.document = {}
 
@@ -103,25 +98,6 @@ def _merge(base, override):
         else:
             merged[key] = value
     return merged
-
-
-def cloudlab_username():
-    name = os.environ.get("CLOUDLAB_USERNAME", "").strip()
-    if name:
-        return name
-    env_path = ROOT / ".env"
-    if env_path.is_file():
-        for raw in env_path.read_text().splitlines():
-            line = raw.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            if key.strip() != "CLOUDLAB_USERNAME":
-                continue
-            name = value.strip().strip("\"'")
-            if name:
-                return name
-    raise SystemExit("set CLOUDLAB_USERNAME in .env to the CloudLab host account")
 
 
 def option_args(options, name):

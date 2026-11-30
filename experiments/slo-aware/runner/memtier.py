@@ -1,12 +1,12 @@
 import os
 import re
-import shlex
 import subprocess
 import threading
 import time
 from pathlib import Path
 
 from config.scenario import expand
+from runner.cgroups import privileged
 
 # memtier --realtime-latencies, one completed second. p99 is in milliseconds.
 _INST_P99 = re.compile(
@@ -24,8 +24,7 @@ _REPLACED = (
     "step-duration",
 )
 
-MEMTIER_SCRIPT = "~/code/advos_final/experiments/slo-aware/runner/run_memtier.sh"
-SSH_KEY = Path.home() / ".ssh" / "vm_to_host"
+MEMTIER = Path.home() / "code" / "memtier_benchmark" / "memtier_benchmark"
 
 
 def _publish_p99(path: Path, seq: int, p99_us: int, slo_us: int):
@@ -113,12 +112,15 @@ class Memtier:
     def run(
         self,
         out: Path,
-        username: str,
         args: list[str],
         scenario: dict,
+        cpus: str,
+        cgroup: Path,
         feedback: Path | None = None,
         slo_us: int = 0,
     ):
+        if not MEMTIER.is_file():
+            raise SystemExit(f"missing {MEMTIER}")
         steps = expand(scenario, _int_option(args, "threads"), _int_option(args, "clients"))
         log = open(out / "memtier.txt", "w")
         seq = 0
@@ -157,11 +159,11 @@ class Memtier:
                 if step["processes"] == 0:
                     time.sleep(step["seconds"])
                 else:
-                    self._step(out, log, username, args, step, origin, publish)
+                    self._step(out, log, args, step, origin, publish, cpus, cgroup)
         finally:
             log.close()
 
-    def _step(self, out, log, username, args, step, origin, publish):
+    def _step(self, out, log, args, step, origin, publish, cpus, cgroup):
         command = _without(args, _REPLACED) + [
             f"--threads={step['threads']}",
             f"--clients={step['clients']}",
@@ -174,7 +176,12 @@ class Memtier:
                 f"--clients-step={step['clients_step']}",
                 f"--step-duration={step['step_duration']}",
             ]
-        remote = " ".join([MEMTIER_SCRIPT, *(shlex.quote(arg) for arg in command)])
+        # The shell enters the memtier cpuset, then execs. taskset keeps the
+        # client on those CPUs; the cpuset keeps everyone else off them.
+        launch = privileged(
+            ["taskset", "-c", cpus, "stdbuf", "-oL", str(MEMTIER), *command],
+            cgroup,
+        )
         procs = []
         buffers = [[] for _ in range(step["processes"])]
         tails = _Tails(step["processes"], publish)
@@ -182,7 +189,7 @@ class Memtier:
             for _ in range(step["processes"]):
                 procs.append(
                     subprocess.Popen(
-                        ["ssh", "-n", "-i", str(SSH_KEY), f"{username}@10.0.2.2", remote],
+                        launch,
                         stdin=subprocess.DEVNULL,
                         stdout=subprocess.PIPE,
                         stderr=subprocess.STDOUT,

@@ -30,6 +30,22 @@ def disable_smt():
     )
 
 
+def virtio_nics():
+    """NICs backed by virtio. Absent when this run is on the host, not a guest."""
+    found = []
+    for path in sorted(Path("/sys/class/net").iterdir()):
+        device = path / "device"
+        if not device.exists():
+            continue
+        try:
+            target = device.resolve()
+        except OSError:
+            continue
+        if any(part.startswith("virtio") for part in target.parts):
+            found.append(path.name)
+    return found
+
+
 def setup_receive(rps_cpus, pin_cpus):
     """One RX queue uses RPS. Several queues get one IRQ each, and RPS stays off."""
     multi = None
