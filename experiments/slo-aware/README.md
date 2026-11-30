@@ -60,8 +60,6 @@ Memcached, the sideload, memtier, perf, and mpstat all run on this machine. Memt
 ### TODO:
 - other tools? e.g. bpftrace (optional since high overhead)
 - gridsearch on policy (find high throughput that doesnt violate the slo)
-- overlay: make core count same scale on all scheds
-
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml

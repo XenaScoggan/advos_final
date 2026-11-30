@@ -9,12 +9,12 @@ class Mpstat:
         self.proc = None
         self._file = None
 
-    def start(self, out: Path, test_cpus: str, mon_cpus: str):
-        self._file = open(out / "mpstat.txt", "w")
+    def start(self, out: Path, cpus: str, mon_cpus: str, name: str = "mpstat.txt"):
+        self._file = open(out / name, "w")
         env = os.environ.copy()
         env["LC_NUMERIC"] = "C"
         self.proc = subprocess.Popen(
-            ["taskset", "-c", mon_cpus, "mpstat", "-P", test_cpus, "1"],
+            ["taskset", "-c", mon_cpus, "mpstat", "-P", cpus, "1"],
             stdout=self._file,
             stderr=subprocess.DEVNULL,
             env=env,

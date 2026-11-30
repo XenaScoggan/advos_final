@@ -47,6 +47,7 @@ class Experiment:
         self.gapbs = Gapbs()
         self.stress = StressNg()
         self.mpstat = Mpstat()
+        self.mpstat_memtier = Mpstat()
         self.perf = Perf()
         self.sched_load = SchedLoad()
         self.cpusets = Cpusets()
@@ -57,6 +58,7 @@ class Experiment:
         self.gapbs.stop()
         self.stress.stop()
         self.mpstat.stop()
+        self.mpstat_memtier.stop()
         self.perf.stop()
         self.sched_load.stop()
         self.cpusets.stop()
@@ -211,8 +213,12 @@ class Experiment:
         for name, cpus in groups:
             print(f"🔒 exclusive cpuset {name} on {cpus}")
 
-        print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
+        print(
+            f"⏰ recording mpstat/perf for CPUs {test_cpus} "
+            f"and memtier {memtier_cpus} (tools on {mon_cpus})..."
+        )
         self.mpstat.start(out, test_cpus, mon_cpus)
+        self.mpstat_memtier.start(out, memtier_cpus, mon_cpus, "mpstat-memtier.txt")
         perf_logs = [("memcached", out / "perf-stat-memcached.txt")]
         self.perf.start(
             out, mon_cpus, self.config.perf_memcached_args, memcached_pid(), "memcached"
@@ -247,6 +253,7 @@ class Experiment:
         )
         self.perf.stop()
         self.mpstat.stop()
+        self.mpstat_memtier.stop()
         # Spare workers are SIGSTOPped, and a dynamic scheduler may be using every
         # core for memcached. Detach first so those workers can run and write counters.
         self.sched_load.stop()
@@ -255,6 +262,12 @@ class Experiment:
 
         print("✅ done memtier, plotting metrics...")
         plot_mpstat(out / "mpstat.txt", out / "mpstat.png", test, self.config.label)
+        plot_mpstat(
+            out / "mpstat-memtier.txt",
+            out / "mpstat-memtier.png",
+            client,
+            f"{self.config.label} (memtier)",
+        )
         plot_cpu_util(out / "mpstat.txt", out / "cpu-util.png", self.config.label)
         plot_perf(perf_logs, out / "perf-stat.png", self.config.label)
         if self.config.gapbs_enabled:
