@@ -7,7 +7,6 @@ schedulers:
   - linux
   - linux-static
   - dyn-1
-  - dyn-2
 
 sideloads:
   # memory-bound

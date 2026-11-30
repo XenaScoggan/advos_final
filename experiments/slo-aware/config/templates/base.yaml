@@ -9,7 +9,8 @@ experiment:
   # dyn-1 only
   config:
     batch-background-jobs:
-      enabled: true
+      # TODO: currently it causes kworker to fail to run on steps scenario
+      enabled: false 
       cooldown-ms: 2000
     # floor: 2
     minimum-cores:
