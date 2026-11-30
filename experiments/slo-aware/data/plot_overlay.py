@@ -15,7 +15,7 @@ from data.plot_memcached import parse_latency
 from data.plot_memtier import parse_throughput
 
 
-def plot(memtier, dest, slo_us, label="", cpu=None):
+def plot(memtier, dest, slo_us, label="", cpu=None, cores=None):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -43,7 +43,13 @@ def plot(memtier, dest, slo_us, label="", cpu=None):
             cpu[0], cpu[1], where="post", color="black", label="memcached CPUs"
         )
         cpu_axis.set_ylabel("memcached CPUs")
-        cpu_axis.set_ylim(0, max(cpu[1]) + 1)
+        # Same scale on every scheduler: 0 through the cores under test.
+        if isinstance(cores, int) and not isinstance(cores, bool) and cores > 0:
+            top = cores
+        else:
+            top = max(cpu[1])
+        cpu_axis.set_ylim(0, top)
+        cpu_axis.set_yticks(range(top + 1))
     _mark_first_violation(
         rate_axis,
         latency_axis,

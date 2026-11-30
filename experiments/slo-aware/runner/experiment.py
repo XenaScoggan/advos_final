@@ -16,6 +16,7 @@ from data.plot_overlay import plot as plot_overlay
 from data.plot_perf_stat import plot as plot_perf
 from data.plot_stress_ng import plot as plot_stress
 from data.summarize import summarize
+from runner.cgroups import Cgroups
 from runner.cpuset import ROOT as CGROUP_ROOT
 from runner.cpuset import Cpusets
 from runner.gapbs import Gapbs
@@ -23,10 +24,9 @@ from runner.memcached import Memcached
 from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
-from runner.scheduler.sched_load import SchedLoad, hooks, CGROUP_SCHEDS
+from runner.scheduler.sched_load import CGROUP_SCHEDS, SchedLoad, hooks
 from runner.stress_ng import StressNg
 from runner.vm import disable_smt, online_cpus, setup_receive, virtio_nics
-from runner.cgroups import Cgroups
 
 HERE = Path(__file__).resolve().parents[1]
 
@@ -301,6 +301,7 @@ class Experiment:
             self.config.slo_us,
             self.config.label,
             cpu,
+            self.cores,
         )
         (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")
