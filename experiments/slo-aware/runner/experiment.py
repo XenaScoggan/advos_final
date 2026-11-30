@@ -16,6 +16,7 @@ from data.plot_overlay import plot as plot_overlay
 from data.plot_perf_stat import plot as plot_perf
 from data.plot_stress_ng import plot as plot_stress
 from data.summarize import summarize
+from runner.cpuset import ROOT as CGROUP_ROOT
 from runner.cpuset import Cpusets
 from runner.gapbs import Gapbs
 from runner.memcached import Memcached
@@ -24,12 +25,15 @@ from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
 from runner.scheduler.sched_load import SchedLoad, hooks, CGROUP_SCHEDS
 from runner.stress_ng import StressNg
-from runner.vm import disable_smt, online_cpus, setup_receive
+from runner.vm import disable_smt, online_cpus, setup_receive, virtio_nics
 from runner.cgroups import Cgroups
 
 HERE = Path(__file__).resolve().parents[1]
 
 PARTITIONED = ("linux-static", "custom_static")
+# Memtier stays off the cores under test. perf, mpstat, and OS work use whatever remains.
+MEMTIER_CORES = 4
+MEMTIER_GROUP = "advos-memtier"
 
 
 class Experiment:
@@ -64,9 +68,12 @@ class Experiment:
             or self.cores < 1
         ):
             raise SystemExit("cores must be a positive integer")
-        if self.cores >= online:
+        need = self.cores + MEMTIER_CORES
+        if need >= online:
             raise SystemExit(
-                f"cores must be less than {online} so mpstat and perf have a CPU left"
+                f"need at least {need + 1} online CPUs "
+                f"({self.cores} test + {MEMTIER_CORES} memtier + 1 for perf/mpstat), "
+                f"have {online}"
             )
 
     def _partition(self, test):
@@ -105,10 +112,16 @@ class Experiment:
         cpus = online_cpus()
         self._validate_cores(len(cpus))
         test = cpus[: self.cores]
-        monitor = cpus[self.cores :]
+        client = cpus[self.cores : self.cores + MEMTIER_CORES]
+        monitor = cpus[self.cores + MEMTIER_CORES :]
         memcached_cpus, side_cpus = self._partition(test)
-        setup_receive(test, [int(cpu) for cpu in memcached_cpus.split(",")])
+        nics = virtio_nics()
+        if nics:
+            setup_receive(test, [int(cpu) for cpu in memcached_cpus.split(",")])
+        else:
+            print("📡 local memcached; no virtio NIC to pin")
         test_cpus = ",".join(str(cpu) for cpu in test)
+        memtier_cpus = ",".join(str(cpu) for cpu in client)
         mon_cpus = ",".join(str(cpu) for cpu in monitor)
 
         if out is None:
@@ -145,6 +158,7 @@ class Experiment:
                 groups.append(("advos-side", side_cpus))
         else:
             groups = [("advos-test", test_cpus)]
+        groups.append((MEMTIER_GROUP, memtier_cpus))
         self.cpusets.prepare(groups)
 
         self.memcached.start(out, memcached_cpus, self.config.memcached_args, lc_cgroup)
@@ -220,12 +234,13 @@ class Experiment:
                 self.stress.pids(),
                 "stress-ng",
             )
-        print("✅ Memcached client is running on HOST machine (outside this VM)")
+        print(f"✅ memtier on cores {memtier_cpus}")
         self.memtier.run(
             out,
-            self.config.cloudlab_username,
             self.config.memtier_args,
             self.config.scenario,
+            memtier_cpus,
+            CGROUP_ROOT / MEMTIER_GROUP,
             feedback,
             self.config.slo_us,
         )

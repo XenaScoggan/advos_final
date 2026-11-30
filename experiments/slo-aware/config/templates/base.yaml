@@ -38,8 +38,9 @@ memcached:
 
 # anything from `~/code/memtier_benchmark/memtier_benchmark  --help` can go here
 memtier_benchmark:
-  # Host reaches memcached through the 4-queue tap, not the 1-queue user NIC.
-  server: 192.168.100.2
+  # Memcached listens on this machine. 127.0.0.1 stays on the loopback path,
+  # so client traffic does not cross a virtio tap or a physical NIC.
+  server: 127.0.0.1
   port: 11211
   protocol: memcache_text
   threads: 2
