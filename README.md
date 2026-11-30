@@ -70,11 +70,10 @@ cd ~/code/advos_final
 ./setup/kernel/init-kernel-headers.sh
 ./setup/kernel/download-kernel.sh
 # populate .env, then run this
+# compile starts from /boot/config-$(uname -r), enables sched_ext, and keeps BTF
 ./setup/kernel/compile-kernel.sh
-
-# only run this if you want to install the newly compiled kernel on the VM
-# for this project, we don't modify the kernel; we only use the kernel headers; our schedulers run in userspace, so we don't need to install the kernel on the VM
-# ./setup/kernel/install-kernel.sh
+# installs modules, builds the initramfs, and reboots into that kernel
+./setup/kernel/install-kernel.sh
 ```
 
 15. code intellisense for IDE users: 

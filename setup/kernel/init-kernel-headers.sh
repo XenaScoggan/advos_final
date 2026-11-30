@@ -1,6 +1,9 @@
 #!/bin/bash
+set -euo pipefail
 
 sudo apt-get update
-apt-cache search linux-headers-`uname -r`
-
-sudo apt-get install linux-headers-`uname -r`
+sudo apt-get install -y \
+	build-essential flex bison bc rsync cpio zstd kmod \
+	libssl-dev libelf-dev dwarves \
+	initramfs-tools \
+	"linux-headers-$(uname -r)"
