@@ -3,9 +3,9 @@ experiments:
   slo-us: 600
 
 jobs:
-  - ../slo-aware/config/dyn-1-ablation/floor-1.yaml
+  - ../slo-aware/config/dyn-1-ablation/cooldown_3s.yaml
+  - ../slo-aware/config/dyn-1-ablation/floor_1.yaml
   - ../slo-aware/config/dyn-1-ablation/full_dyn-1.yaml
-  - ../slo-aware/config/dyn-1-ablation/no-batching.yaml
-  - ../slo-aware/config/dyn-1-ablation/rise-every-200ms.yaml
-  - ../slo-aware/config/dyn-1-ablation/bursts_0s_shed.yaml
-  - ../slo-aware/config/dyn-1-ablation/bursts_3s_shed.yaml
+  - ../slo-aware/config/dyn-1-ablation/max_util_pct_60.yaml
+  - ../slo-aware/config/dyn-1-ablation/rise_every_200ms.yaml
+  - ../slo-aware/config/dyn-1-ablation/stop_shed_above_800ms.yaml

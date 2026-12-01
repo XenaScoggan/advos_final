@@ -1,0 +1,8 @@
+extends: full_dyn-1.yaml
+
+experiment:
+  name: "Dyn-1 scheduler ablation: max util pct 60 (Prime sideload)"
+  config:
+    shedding:
+      max-util-pct: 60
+   
