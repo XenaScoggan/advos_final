@@ -1,17 +1,20 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/*
- * Step 4: idle memcached cores are lent to the side load, and taken back the moment memcached
- * needs them.
+/**
+ * @file borrowing.h
+ * @brief Step 4: idle memcached cores are lent to the side load, and taken back the moment
+ *        memcached needs them.
  *
- *   lend     A memcached core with nothing of its own to run (and no unclassified task) takes one
- *            side task from DSQ_SIDE, while the controller says memcached is comfortable
- *            (lend_ok). The borrower's slice is cut to borrow_slice_ns.
- *   wake     A side task queued while no side core is idle wakes an idle memcached core to borrow.
- *   reclaim  A memcached task queued while no memcached core is idle preempts one borrower. That
- *            core is marked RUN_LEAVING so the next memcached task picks another borrower.
+ * - Lend: a memcached core with nothing of its own to run (and no unclassified task)
+ *   takes one side task from ::DSQ_SIDE, while the controller says memcached is comfortable
+ *   (@c lend_ok). The borrower's slice is cut to ::borrow_slice_ns.
+ * - Wake: a side task queued while no side core is idle wakes an idle memcached core to
+ *   borrow it.
+ * - Reclaim: a memcached task queued while no memcached core is idle preempts one
+ *   borrower. That core is marked ::RUN_LEAVING so the next memcached task picks another
+ *   borrower.
  *
- * Memcached never runs on a side core, as in dyn-1. With borrow_on == 0 this file does nothing
- * and dyn-2 partitions cores exactly like dyn-1.
+ * Memcached never runs on a side core, as in dyn-1. With @c borrow_on == 0 this file does
+ * nothing and dyn-2 partitions cores exactly like dyn-1.
  */
 #ifndef DYN2_BORROWING_H
 #define DYN2_BORROWING_H
@@ -19,10 +22,21 @@
 #include "shared.h"
 #include "controller.h"
 
-/* Loader -W: longest a borrower keeps a memcached core before it goes back to DSQ_SIDE. */
+/**
+ * @brief Longest a borrower keeps a memcached core before it goes back to ::DSQ_SIDE, in ns
+ *        (loader option @c -W; default 200 us).
+ */
 DYN2_RODATA volatile u64 borrow_slice_ns = 200000ULL;
 
-/* `p` starts running. Record what this CPU runs; a borrower gets the short slice. */
+/**
+ * @brief Called when @p p starts running: record what its CPU runs now.
+ *
+ * A side task starting on a memcached core is a borrower: its slice is cut to
+ * ::borrow_slice_ns and the borrow is counted in ::STAT_BORROW.
+ *
+ * @param[in,out] p     Task that starts running; its @c scx.slice may be shortened.
+ * @param[in]     class The task's class.
+ */
 static __always_inline void borrow_note_running(struct task_struct *p, u32 class) {
   s32 cpu = scx_bpf_task_cpu(p);
 
@@ -34,19 +48,38 @@ static __always_inline void borrow_note_running(struct task_struct *p, u32 class
   }
 }
 
+/**
+ * @brief Called when @p p stops running: mark its CPU as ::RUN_IDLE in @c cpu_running.
+ *
+ * @param[in] p Task that stops running.
+ */
 static __always_inline void borrow_note_stopping(struct task_struct *p) {
   cpu_running_set(scx_bpf_task_cpu(p), RUN_IDLE);
 }
 
-/* Last step of dispatch on a memcached core: borrow one side task. */
+/**
+ * @brief Last step of dispatch on a memcached core: borrow one side task.
+ *
+ * @param[in] class Owner class of the dispatching CPU.
+ * @return true if a side task was moved from ::DSQ_SIDE to the local queue; false if the CPU
+ *         is not memcached's, borrowing is off, lending is not allowed this period, or
+ *         ::DSQ_SIDE is empty.
+ */
 static __always_inline bool borrow_dispatch(u32 class) {
   if (class != CLASS_SLO || !borrow_on || !lend_ok)
     return false;
   return scx_bpf_dsq_move_to_local(DSQ_SIDE, 0);
 }
 
-/* A side task is waiting and no side core is idle: wake one idle memcached core, which will
- * borrow it in dispatch. Returns true when a core was kicked. */
+/**
+ * @brief Wake one idle memcached core so it borrows a waiting side task.
+ *
+ * Called when a side task is waiting and no side core is idle. The woken core borrows the task
+ * in borrow_dispatch(). The first idle memcached core in CPU order is claimed and kicked.
+ *
+ * @return true if a core was kicked; false if borrowing is off, lending is not allowed this
+ *         period, or no memcached core is idle.
+ */
 static __noinline bool borrow_wake_idle_slo(void) {
   const struct cpumask *idle;
   u32 cpu, nr = scx_bpf_nr_cpu_ids();
@@ -72,8 +105,17 @@ static __noinline bool borrow_wake_idle_slo(void) {
   return kicked;
 }
 
-/* A memcached task was queued on DSQ_SLO. An idle memcached core would never look at that
- * queue by itself, so wake one. If none is idle and `reclaim`, preempt one borrower instead. */
+/**
+ * @brief Get a core to a memcached task that was just queued on ::DSQ_SLO.
+ *
+ * An idle memcached core would never look at that queue by itself, so the first idle one in
+ * CPU order is claimed and kicked. If none is idle and @p reclaim is set (and borrowing is
+ * on), the first memcached core running a borrower is marked ::RUN_LEAVING and preempted, and
+ * the preemption is counted in ::STAT_PREEMPT. A core already marked ::RUN_LEAVING is skipped,
+ * so successive calls preempt different borrowers.
+ *
+ * @param[in] reclaim Whether a borrower may be preempted when no memcached core is idle.
+ */
 static __noinline void slo_kick_for_queued(bool reclaim) {
   const struct cpumask *idle;
   u32 cpu, nr = scx_bpf_nr_cpu_ids();
@@ -109,4 +151,4 @@ static __noinline void slo_kick_for_queued(bool reclaim) {
   }
 }
 
-#endif
+#endif /* DYN2_BORROWING_H */

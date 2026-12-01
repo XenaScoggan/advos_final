@@ -23,6 +23,8 @@ def extra_args(config, cores: int, out: Path) -> list[str]:
         "-f",
         str(out / "slo-feedback"),
         "-c",
+        str(cores),
+        "-F",
         str(floor_cores(config, cores)),
         "-w",
         "1" if d.borrow_enabled else "0",

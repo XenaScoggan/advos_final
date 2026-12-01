@@ -1,10 +1,15 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/*
- * Userspace loader for dyn-2. Unlike dyn-1's loader, it decides nothing: the core count is chosen
- * in the kernel every millisecond (controller.h). Every 100 ms the loader
- *   - forwards the latest memtier sample from -f to the kernel's safety net (slo_guard map),
- *   - rewrites the -s side-cores file when the kernel changed the core count,
- *   - prints one report line (slo_cpus= slo_limit= ... dt_ms=100), as plot_cpus.py expects.
+/**
+ * @file scx_dyn2.c
+ * @brief Userspace loader for the dyn-2 scheduler.
+ *
+ * Unlike dyn-1's loader, it decides nothing: the core count is chosen in the kernel every
+ * millisecond (controller.h). It sets the BPF tunables from the command line, loads and
+ * attaches the scheduler, then every 100 ms:
+ * - forwards the latest memtier sample from @c -f to the kernel's safety net (@c slo_guard map);
+ * - rewrites the @c -s side-cores file when the kernel changed the core count;
+ * - prints one report line (<tt>slo_cpus= slo_limit= ... dt_ms=100</tt>), as plot_cpus.py
+ *   expects.
  */
 #include <assert.h>
 #include <libgen.h>
@@ -22,10 +27,14 @@
 #include "dyn2_controller.h"
 #include "scx_dyn2.bpf.skel.h"
 
+/** @brief Highest number of CPUs handled; must match ::MAX_CPUS in shared.h. */
 #define MAX_CPUS 64
+/** @brief Number of task classes; must match ::CLASS_NR in shared.h. */
 #define CLASS_NR 3
+/** @brief Number of stats counters; must match ::STAT_NR in shared.h. */
 #define STAT_NR 8
 
+/** @brief Usage text printed for @c -h or an unknown option; @c %s is the program name. */
 static const char help_fmt[] =
     "SLO / side-load scheduler with an in-kernel core controller and core lending.\n"
     "\n"
@@ -59,20 +68,31 @@ static const char help_fmt[] =
     "  -v            Print libbpf debug messages\n"
     "  -h            Display this help and exit\n";
 
-static bool verbose;
-static bool verify_only;
-static const char *feedback_path;
-static const char *side_path;
-static volatile int exit_requested;
+static bool verbose;               /**< @c -v: print libbpf debug messages. */
+static bool verify_only;           /**< @c -n: load and verify the BPF programs, then exit. */
+static const char *feedback_path;  /**< @c -f: memtier feedback file, or NULL. */
+static const char *side_path;      /**< @c -s: side-cores file to write, or NULL. */
+static volatile int exit_requested; /**< Set by SIGINT/SIGTERM to leave the main loop. */
 
-/* What the loader last saw. */
-static __u32 slo_cap;
-static __u32 slo_limit;
-static __u32 published_limit = (__u32)-1;
-static __u32 feedback_seq;
-static __u32 feedback_p99_us;
-static __u32 feedback_slo_us;
+/**
+ * @name What the loader last saw
+ * @{
+ */
+static __u32 slo_cap;                     /**< Most cores memcached may own (@c -c, capped at the online CPUs). */
+static __u32 slo_limit;                   /**< Cores memcached owns, as last read from @c slo_limit. */
+static __u32 published_limit = (__u32)-1; /**< Value of ::slo_limit last written to the side-cores file; -1 = never. */
+static __u32 feedback_seq;                /**< Sequence number of the last memtier sample forwarded. */
+static __u32 feedback_p99_us;             /**< p99 (us) of the last sample forwarded; 0 = none. */
+static __u32 feedback_slo_us;             /**< SLO (us) of the last sample forwarded; 0 = none. */
+/** @} */
 
+/**
+ * @brief Count the online CPUs from /sys/devices/system/cpu/online.
+ *
+ * Parses the kernel's range list (for example "0-3,8-11").
+ *
+ * @return The number of online CPUs, at least 1; ::MAX_CPUS if the file cannot be opened.
+ */
 static __u32 count_online(void) {
   FILE *file = fopen("/sys/devices/system/cpu/online", "r");
   __u32 count = 0, start, end;
@@ -97,6 +117,14 @@ static __u32 count_online(void) {
   return count ? count : 1;
 }
 
+/**
+ * @brief libbpf print callback: drops debug messages unless @c -v was given.
+ *
+ * @param[in] level  Message level.
+ * @param[in] format printf-style format.
+ * @param[in] args   Format arguments.
+ * @return Number of characters written to stderr, or 0 if the message was dropped.
+ */
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format,
                            va_list args) {
   if (level == LIBBPF_DEBUG && !verbose)
@@ -104,11 +132,24 @@ static int libbpf_print_fn(enum libbpf_print_level level, const char *format,
   return vfprintf(stderr, format, args);
 }
 
+/**
+ * @brief SIGINT/SIGTERM handler: asks the main loop to detach and exit.
+ *
+ * @param[in] signo Signal number (unused).
+ */
 static void signal_handler(int signo) {
   (void)signo;
   exit_requested = 1;
 }
 
+/**
+ * @brief Sum the per-CPU @c stats counters over all possible CPUs.
+ *
+ * A counter that cannot be read stays 0.
+ *
+ * @param[in]  skel   Loaded skeleton.
+ * @param[out] totals Array of ::STAT_NR totals, indexed by the @c STAT_* values.
+ */
 static void read_stats(struct scx_dyn2 *skel, __u64 *totals) {
   int nr_cpus = libbpf_num_possible_cpus();
   __u64 per_cpu[STAT_NR][nr_cpus];
@@ -127,6 +168,14 @@ static void read_stats(struct scx_dyn2 *skel, __u64 *totals) {
   }
 }
 
+/**
+ * @brief Open the BPF skeleton and prepare it for loading.
+ *
+ * Sets the CPU hotplug sequence number and initialises the sched_ext enums. Aborts the
+ * program if the skeleton cannot be opened.
+ *
+ * @return The opened (not yet loaded) skeleton.
+ */
 static struct scx_dyn2 *open_scheduler(void) {
   struct scx_dyn2 *skel = scx_dyn2__open();
 
@@ -136,7 +185,12 @@ static struct scx_dyn2 *open_scheduler(void) {
   return skel;
 }
 
-/* The core count the kernel chose last period. */
+/**
+ * @brief The core count the kernel chose last period, from the @c slo_limit map.
+ *
+ * @param[in] skel Loaded skeleton.
+ * @return The kernel's value, or the previous ::slo_limit if the map cannot be read.
+ */
 static __u32 read_limit(struct scx_dyn2 *skel) {
   __u32 key = 0, value = 0;
 
@@ -145,7 +199,14 @@ static __u32 read_limit(struct scx_dyn2 *skel) {
   return value;
 }
 
-/* Cores not given to memcached. The runner stops the spare side processes. */
+/**
+ * @brief Write the number of cores not given to memcached to the @c -s file.
+ *
+ * The value is ::slo_cap - ::slo_limit (0 if memcached has them all). The runner reads it to
+ * stop the spare side processes. The file is replaced atomically (write to @c FILE.tmp, then
+ * rename), and ::published_limit is updated only on success, so a failed write is retried on
+ * the next poll. Does nothing without @c -s.
+ */
 static void publish_side(void) {
   char temporary[4096];
   FILE *file;
@@ -168,7 +229,16 @@ static void publish_side(void) {
     published_limit = slo_limit;
 }
 
-/* Forward the latest memtier sample to the kernel's safety net. */
+/**
+ * @brief Forward the latest memtier sample to the kernel's safety net.
+ *
+ * Reads <tt>seq p99_us slo_us</tt> from the @c -f file and, if it is a new, valid sample
+ * (non-zero @c seq and @c slo_us, @c seq different from the last one), stores it in the
+ * @c slo_guard map and in the @c feedback_* globals for the report line. Does nothing without
+ * @c -f or if the file cannot be read.
+ *
+ * @param[in] skel Loaded skeleton.
+ */
 static void read_feedback(struct scx_dyn2 *skel) {
   struct slo_guard_val guard;
   FILE *file;
@@ -194,7 +264,14 @@ static void read_feedback(struct scx_dyn2 *skel) {
   bpf_map_update_elem(bpf_map__fd(skel->maps.slo_guard), &key, &guard, BPF_ANY);
 }
 
-/* One loop iteration: feedback in, kernel's decision out. */
+/**
+ * @brief One loop iteration: feedback in, kernel's decision out.
+ *
+ * Forwards a new memtier sample, reads the kernel's core count, and rewrites the side-cores
+ * file if that count differs from the one last published.
+ *
+ * @param[in] skel Loaded skeleton.
+ */
 static void poll_kernel(struct scx_dyn2 *skel) {
   read_feedback(skel);
   slo_limit = read_limit(skel);
@@ -202,6 +279,15 @@ static void poll_kernel(struct scx_dyn2 *skel) {
     publish_side();
 }
 
+/**
+ * @brief Print one report line to stdout, in the format plot_cpus.py parses.
+ *
+ * Fields: runnable tasks per class, memcached's CPUs (@c slo_cpus, "-" if none) and count,
+ * the last memtier sample, the controller's last period (delay in us, utilisation, lending,
+ * period count), the cumulative @c stats counters, and @c dt_ms=100.
+ *
+ * @param[in] skel Loaded skeleton.
+ */
 static void report(struct scx_dyn2 *skel) {
   __u32 runnable[CLASS_NR] = {0};
   __u32 class, cpu, key = 0;
@@ -238,6 +324,19 @@ static void report(struct scx_dyn2 *skel) {
   fflush(stdout);
 }
 
+/**
+ * @brief Parse the options, load and attach dyn-2, and poll it every 100 ms until exit.
+ *
+ * Options are clamped before load: the floor to [1, ::slo_cap], the controller period to at
+ * least 100 us, the borrow slice to at least 10 us, and the calm time is converted to whole
+ * controller periods (at least one). On exit, prints a final report line and the kernel's
+ * exit reason.
+ *
+ * @param[in] argc Argument count.
+ * @param[in] argv Arguments; see ::help_fmt.
+ * @return 0 on a clean exit, after @c -n, or after @c -h; 1 if the scheduler exited with an
+ *         error or an option was not recognised.
+ */
 int main(int argc, char **argv) {
   struct scx_dyn2 *skel;
   struct bpf_link *link = NULL;
