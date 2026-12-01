@@ -21,5 +21,5 @@ run all different sideloads and schedulers in 1 command
 
 # dyn-1 policy grid (one run per combination of the lists under gridsearch)
 .venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/gridsearch_dyn-1.yaml
-.venv/bin/python experiments/slo-aware/data/plot_gridsearch.py experiments/slo-suite/results/2026-12-01-01h34
+.venv/bin/python experiments/slo-suite/data/plot_gridsearch.py experiments/slo-suite/results/2026-12-01-01h34
 ```

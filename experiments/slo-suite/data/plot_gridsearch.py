@@ -7,11 +7,11 @@ The p99 cell is red when that peak reaches the run's SLO, and green when it stay
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "slo-aware" / "data"))
 
 import yaml
-from data.plot_memcached import parse_latency
-from data.summarize import parse_gapbs, parse_memtier, parse_stress
+from plot_memcached import parse_latency
+from summarize import parse_gapbs, parse_memtier, parse_stress
 
 _RED = "#f4c7c3"
 _GREEN = "#b7e1cd"
