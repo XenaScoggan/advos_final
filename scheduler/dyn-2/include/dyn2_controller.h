@@ -1,67 +1,111 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/*
- * dyn-2 core controller: how many cores memcached should own next period.
+/**
+ * @file dyn2_controller.h
+ * @brief dyn-2 core controller: how many cores memcached should own next period.
  *
  * Plain C, no BPF helpers, no libc. The same header is included by scx_dyn2.bpf.c (from a
- * bpf_timer callback, every DYN2_PERIOD_NS) and by the host tests, so the tested code is the
- * code that runs. Kernel typedefs (u32, u64) come from vmlinux.h in the BPF build and from
- * tests/common/host_bpf_compat.h in the host build.
+ * bpf_timer callback, every #DYN2_PERIOD_NS) and by the host tests, so the tested code is the
+ * code that runs. Kernel typedefs (@c u32, @c u64) come from vmlinux.h in the BPF build and
+ * from tests/common/host_bpf_compat.h in the host build.
  *
- * Inputs, measured by the BPF glue over the last period:
- *   delay_avg_ns  mean run-queue delay of memcached tasks (runnable -> running)
- *   util_pct      memcached busy time / (n cores * period), 0..100
- *   p99_us/slo_us latest memtier sample from the -f file (0 = none); a slow safety net only
+ * @par Inputs
+ * Measured by the BPF glue over the last period (see ::dyn2_signal):
+ * - @c delay_avg_ns: mean run-queue delay of memcached tasks (runnable -> running).
+ * - @c util_pct: memcached busy time / (n cores * period), 0..100.
+ * - @c p99_us / @c slo_us: latest memtier sample from the @c -f file (0 = none); a slow
+ *   safety net only.
  *
- * Policy, asymmetric on purpose so it does not oscillate:
- *   grow fast    delay above delay_hi, or util above util_hi: add cores this period,
- *                one per delay_hi of delay (at least one)
- *   shrink slow  delay below delay_lo AND util below util_lo for calm_periods periods in a row:
- *                give back one core; anything else resets the calm count
- *   p99 guard    p99 >= slo: every core; p99 >= 80% of slo: never shrink
- *   bounds       floor <= n <= cap, always
+ * @par Policy
+ * Asymmetric on purpose, so it does not oscillate:
+ * - <b>Grow fast</b>: delay above @c delay_hi, or util above @c util_hi: add cores this
+ *   period, one per @c delay_hi of delay (at least one).
+ * - <b>Shrink slow</b>: delay below @c delay_lo @b and util below @c util_lo for
+ *   @c calm_periods periods in a row: give back one core. Anything else resets the calm count.
+ * - <b>p99 guard</b>: p99 >= SLO: every core. p99 >= #DYN2_GUARD_PCT % of the SLO: never shrink.
+ * - <b>Bounds</b>: @c floor <= n <= @c cap, always.
  *
+ * @par Helpers
  * Also here, so the BPF glue has no arithmetic of its own:
- *   dyn2_signal_from_window()  one period's raw sums -> the signal above
- *   dyn2_lend_ok()             whether memcached's idle cores may be lent to the side load
+ * - dyn2_signal_from_window(): one period's raw sums -> the signal above.
+ * - dyn2_lend_ok(): whether memcached's idle cores may be lent to the side load.
  */
 #ifndef DYN2_CONTROLLER_H
 #define DYN2_CONTROLLER_H
 
 #ifndef __always_inline
+/** @brief Force inlining; defined here when neither vmlinux.h nor the host compat header did. */
 #define __always_inline inline __attribute__((always_inline))
 #endif
 
-/* Defaults. Starting points to tune on the "changing" scenario, not measured optima. */
-#define DYN2_PERIOD_NS 1000000ULL      /* controller period: 1 ms */
-#define DYN2_DELAY_HI_NS 50000ULL      /* 50 us of queueing: memcached is short of cores */
-#define DYN2_DELAY_LO_NS 10000ULL      /* 10 us: comfortably served */
+/**
+ * @name Default tuning
+ * Starting points to tune on the "changing" scenario, not measured optima.
+ * @{
+ */
+
+/** @brief Controller period: 1 ms. */
+#define DYN2_PERIOD_NS 1000000ULL
+/** @brief 50 us of queueing: memcached is short of cores. */
+#define DYN2_DELAY_HI_NS 50000ULL
+/** @brief 10 us of queueing: memcached is comfortably served. */
+#define DYN2_DELAY_LO_NS 10000ULL
+/** @brief Utilisation (%) above which memcached gets more cores. */
 #define DYN2_UTIL_HI_PCT 80
+/** @brief Utilisation (%) below which a period counts as calm. */
 #define DYN2_UTIL_LO_PCT 40
-#define DYN2_CALM_PERIODS 50           /* 50 calm periods = 50 ms before giving a core back */
-#define DYN2_GUARD_PCT 80              /* p99 at or above this share of the SLO blocks shrinking */
+/** @brief Calm periods in a row before giving a core back (50 periods = 50 ms). */
+#define DYN2_CALM_PERIODS 50
+/** @brief p99 at or above this share (%) of the SLO blocks shrinking. */
+#define DYN2_GUARD_PCT 80
+/** @} */
 
+/**
+ * @brief Controller configuration (thresholds and bounds).
+ *
+ * Filled with defaults by dyn2_ctrl_cfg_default(); individual fields may then be overridden
+ * from the loader's command line.
+ */
 struct dyn2_ctrl_cfg {
-  u64 delay_hi_ns;
-  u64 delay_lo_ns;
-  u32 util_hi_pct;
-  u32 util_lo_pct;
-  u32 calm_periods;
-  u32 floor; /* at least 1 */
-  u32 cap;   /* number of cores under test */
+  u64 delay_hi_ns;  /**< Mean queueing delay (ns) above which memcached grows. */
+  u64 delay_lo_ns;  /**< Mean queueing delay (ns) below which a period may count as calm. */
+  u32 util_hi_pct;  /**< Utilisation (%) above which memcached grows. */
+  u32 util_lo_pct;  /**< Utilisation (%) below which a period may count as calm. */
+  u32 calm_periods; /**< Calm periods in a row needed before shrinking by one core. */
+  u32 floor;        /**< Minimum cores memcached owns; at least 1. */
+  u32 cap;          /**< Maximum cores memcached owns: the number of cores under test. */
 };
 
+/**
+ * @brief What the controller observed during one period.
+ *
+ * Built from raw per-period sums by dyn2_signal_from_window().
+ */
 struct dyn2_signal {
-  u64 delay_avg_ns;
-  u32 util_pct;
-  u32 p99_us; /* 0 = no sample */
-  u32 slo_us; /* 0 = no SLO known: the guard is off */
+  u64 delay_avg_ns; /**< Mean run-queue delay of memcached tasks (runnable -> running), ns. */
+  u32 util_pct;     /**< Memcached busy time over its cores' capacity, clamped to 0..100. */
+  u32 p99_us;       /**< Latest memtier p99 in us; 0 = no sample. */
+  u32 slo_us;       /**< Latency SLO in us; 0 = no SLO known, which turns the p99 guard off. */
 };
 
+/**
+ * @brief Controller state carried from one period to the next.
+ */
 struct dyn2_ctrl {
-  u32 n;    /* cores memcached owns now */
-  u32 calm; /* consecutive calm periods */
+  u32 n;    /**< Cores memcached owns now. */
+  u32 calm; /**< Consecutive calm periods seen so far. */
 };
 
+/**
+ * @brief Fill @p cfg with the default thresholds and the given bounds.
+ *
+ * A zero @p cap or @p floor is raised to 1, and @p floor is lowered to @p cap if it exceeds
+ * it, so the result always satisfies 1 <= floor <= cap.
+ *
+ * @param[out] cfg   Configuration to initialise.
+ * @param[in]  floor Minimum cores memcached may own (0 is treated as 1).
+ * @param[in]  cap   Maximum cores memcached may own, normally the cores under test
+ *                   (0 is treated as 1).
+ */
 static __always_inline void dyn2_ctrl_cfg_default(struct dyn2_ctrl_cfg *cfg, u32 floor,
                                                   u32 cap) {
   cfg->delay_hi_ns = DYN2_DELAY_HI_NS;
@@ -75,6 +119,13 @@ static __always_inline void dyn2_ctrl_cfg_default(struct dyn2_ctrl_cfg *cfg, u32
     cfg->floor = cfg->cap;
 }
 
+/**
+ * @brief Clamp a core count into [@c cfg->floor, @c cfg->cap].
+ *
+ * @param[in] n   Core count to clamp.
+ * @param[in] cfg Configuration providing the bounds.
+ * @return @p n limited to the configured bounds.
+ */
 static __always_inline u32 dyn2_clamp(u32 n, const struct dyn2_ctrl_cfg *cfg) {
   if (n < cfg->floor)
     return cfg->floor;
@@ -83,14 +134,45 @@ static __always_inline u32 dyn2_clamp(u32 n, const struct dyn2_ctrl_cfg *cfg) {
   return n;
 }
 
-/* p99 at or above pct% of the SLO. Widened so a large SLO cannot overflow. */
+/**
+ * @brief Whether the latest p99 is at or above @p pct percent of the SLO.
+ *
+ * The comparison is done in 64 bits so a large SLO cannot overflow.
+ *
+ * @param[in] s   Signal holding @c p99_us and @c slo_us.
+ * @param[in] pct Threshold as a percentage of the SLO (100 = the SLO itself).
+ * @return 1 if p99 >= pct% of the SLO, 0 otherwise. Always 0 when there is no sample
+ *         (@c p99_us == 0) or no SLO (@c slo_us == 0).
+ */
 static __always_inline int dyn2_p99_at(const struct dyn2_signal *s, u32 pct) {
   if (!s->slo_us || !s->p99_us)
     return 0;
   return (u64)s->p99_us * 100 >= (u64)s->slo_us * pct;
 }
 
-/* One controller period. Updates c->n and c->calm and returns the new n. */
+/**
+ * @brief Run one controller period and decide memcached's core count.
+ *
+ * Rules, checked in this order:
+ * 
+ * 1. SLO violated (p99 >= SLO): jump to @c cap and reset the calm count.
+ * 
+ * 2. Grow (delay > @c delay_hi_ns or util > @c util_hi_pct): add
+ *    delay / @c delay_hi_ns cores, at least one, without passing @c cap; reset the calm count.
+ * 
+ * 3. Calm (delay < @c delay_lo_ns, util < @c util_lo_pct and p99 below
+ *    #DYN2_GUARD_PCT % of the SLO): count the period; after @c calm_periods in a row, give
+ *    back one core (never below @c floor) and restart the count.
+ * 
+ * 4. In between: keep the current count and reset the calm count.
+ *
+ * The previous count is clamped to the bounds first, so a changed @p cfg takes effect at once.
+ *
+ * @param[in,out] c   Controller state; @c n and @c calm are updated.
+ * @param[in]     cfg Thresholds and bounds.
+ * @param[in]     s   What was observed during the period.
+ * @return The new core count (also stored in @c c->n).
+ */
 static __always_inline u32 dyn2_ctrl_step(struct dyn2_ctrl *c, const struct dyn2_ctrl_cfg *cfg,
                                           const struct dyn2_signal *s) {
   u32 n = dyn2_clamp(c->n, cfg);
@@ -133,8 +215,24 @@ static __always_inline u32 dyn2_ctrl_step(struct dyn2_ctrl *c, const struct dyn2
   return c->n;
 }
 
-/* One period's raw sums -> signal. delay_cnt memcached tasks started running after waiting
- * delay_sum ns in total; memcached ran busy_ns on its n cores during period_ns. */
+/**
+ * @brief Turn one period's raw sums into a ::dyn2_signal.
+ *
+ * During the period, @p delay_cnt memcached tasks started running after waiting @p delay_sum
+ * ns in total, and memcached ran for @p busy_ns on its @p n cores.
+ *
+ * @param[out] s         Signal to fill.
+ * @param[in]  delay_sum Total run-queue delay of memcached tasks, ns.
+ * @param[in]  delay_cnt Number of memcached tasks that started running (0 gives a delay of 0).
+ * @param[in]  busy_ns   Time memcached spent running on its cores, ns.
+ * @param[in]  n         Cores memcached owned during the period.
+ * @param[in]  period_ns Length of the period, ns.
+ * @param[in]  p99_us    Latest memtier p99 in us (0 = no sample).
+ * @param[in]  slo_us    Latency SLO in us (0 = none).
+ *
+ * @note Utilisation is busy_ns * 100 / (n * period_ns), clamped to 100; it is 0 when the
+ *       capacity is 0.
+ */
 static __always_inline void dyn2_signal_from_window(struct dyn2_signal *s, u64 delay_sum,
                                                     u64 delay_cnt, u64 busy_ns, u32 n,
                                                     u64 period_ns, u32 p99_us, u32 slo_us) {
@@ -148,9 +246,19 @@ static __always_inline void dyn2_signal_from_window(struct dyn2_signal *s, u64 d
   s->slo_us = slo_us;
 }
 
-/* Lend idle memcached cores only while memcached is comfortably served: not queueing past
- * delay_hi, its cores not past util_hi, and p99 not near the SLO. Under pressure the cores stay
- * free for memcached's next wake-up instead of being preempted back from a borrower. */
+/**
+ * @brief Whether memcached's idle cores may be lent to the side load this period.
+ *
+ * Lending is allowed only while memcached is comfortably served: not queueing past
+ * @c delay_hi_ns, its cores not past @c util_hi_pct, and p99 below #DYN2_GUARD_PCT % of the
+ * SLO. Under pressure the cores stay free for memcached's next wake-up instead of being
+ * preempted back from a borrower.
+ *
+ * @param[in] s         What was observed during the period.
+ * @param[in] cfg       Thresholds.
+ * @param[in] borrow_on Non-zero if borrowing is enabled at all.
+ * @return 1 if idle memcached cores may be lent, 0 otherwise.
+ */
 static __always_inline int dyn2_lend_ok(const struct dyn2_signal *s,
                                         const struct dyn2_ctrl_cfg *cfg, u32 borrow_on) {
   if (!borrow_on)

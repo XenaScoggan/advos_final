@@ -1,22 +1,42 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/*
- * Which cores belong to memcached: the first `slo_limit` online CPUs, as in dyn-1. Offline SMT
- * siblings are skipped and do not consume a slot. A core that changes owner is preempted.
+/**
+ * @file placement.h
+ * @brief Which cores belong to memcached and which to the side load.
  *
- * Differences from dyn-1: the limit comes from the in-kernel controller (controller.h), never
- * from userspace, and assign_cores() runs only when that limit changes (and at attach), not on
- * every wake-up and sleep.
+ * The first @c slo_limit online CPUs are memcached's, as in dyn-1. Offline SMT siblings are
+ * skipped and do not consume a slot. A core that changes owner is preempted.
+ *
+ * @par Differences from dyn-1
+ * The limit comes from the in-kernel controller (controller.h), never from userspace, and
+ * assign_cores() runs only when that limit changes (and at attach), not on every wake-up and
+ * sleep.
  */
 #ifndef DYN2_PLACEMENT_H
 #define DYN2_PLACEMENT_H
 
 #include "shared.h"
 
-/* Minimum memcached cores (loader -F). Zero does not raise the limit. */
+/**
+ * @brief Minimum number of memcached cores (loader option @c -F).
+ *
+ * Zero does not raise the limit. Never applied above the number of online CPUs.
+ */
 DYN2_RODATA volatile u32 slo_floor = 1;
 
-/* Labels one CPU as memcached's (CLASS_SLO) or the side load's (CLASS_SIDE).
- * `given` counts the online CPUs already given to memcached in this pass. */
+/**
+ * @brief Label one CPU as memcached's (::CLASS_SLO) or the side load's (::CLASS_SIDE).
+ *
+ * An online CPU goes to memcached while fewer than @p want CPUs have been given to it in this
+ * pass; every other CPU, including an offline one, goes to the side load. If the label
+ * changes and the CPU is online, whatever runs there is preempted so the new owner gets the
+ * core at once.
+ *
+ * @param[in]     cpu    CPU to label.
+ * @param[in]     online Mask of online CPUs (from scx_bpf_get_online_cpumask()).
+ * @param[in]     want   Number of CPUs memcached should own after this pass.
+ * @param[in,out] given  Online CPUs already given to memcached in this pass; incremented when
+ *                       @p cpu is given to memcached.
+ */
 static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
                                   u32 want, u32 *given) {
   u32 key = cpu, next, *slot;
@@ -41,10 +61,15 @@ static __noinline void assign_cpu(u32 cpu, const struct cpumask *online,
     scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
 }
 
-/* Online CPUs this scheduler can use (at most MAX_CPUS).
- * No loop here: a counter carried through a bpf_for loop and compared afterwards stays precise,
- * so the verifier cannot merge the loop's iterations and walks it thousands of times deep
- * ("The sequence of 8193 jumps is too complex", -E2BIG at load). */
+/**
+ * @brief Number of online CPUs this scheduler can use.
+ *
+ * @note No loop here on purpose: a counter carried through a @c bpf_for loop and compared
+ *       afterwards stays precise, so the verifier cannot merge the loop's iterations and walks
+ *       it thousands of times deep ("The sequence of 8193 jumps is too complex", -E2BIG at load).
+ *
+ * @return The number of online CPUs, at most ::MAX_CPUS.
+ */
 static __noinline u32 count_online(void) {
   const struct cpumask *online;
   u32 count;
@@ -55,17 +80,35 @@ static __noinline u32 count_online(void) {
   return count > MAX_CPUS ? MAX_CPUS : count;
 }
 
-/* assign_cores() callers. Each has its own counter below: init and the timer callback may
- * overlap for the first period. */
-#define ASSIGN_FROM_INIT 0
-#define ASSIGN_FROM_TIMER 1
-/* How many memcached cores assign_cores() has handed out so far. Kept in .bss, not on the
- * stack, for the same verifier reason as count_online(): a value loaded from a map is not
- * tracked across iterations, so the bpf_for loop below converges at once. */
+/**
+ * @name assign_cores() callers
+ * Each caller has its own slot in ::assign_given: init and the timer callback may overlap for
+ * the first period.
+ * @{
+ */
+#define ASSIGN_FROM_INIT 0  /**< Called from the scheduler's init (at attach). */
+#define ASSIGN_FROM_TIMER 1 /**< Called from the controller's timer callback. */
+/** @} */
+
+/**
+ * @brief How many memcached cores assign_cores() has handed out so far, one slot per caller.
+ *
+ * Kept in @c .bss, not on the stack, for the same verifier reason as count_online(): a value
+ * loaded from a map is not tracked across iterations, so the @c bpf_for loop in assign_cores()
+ * converges at once.
+ */
 DYN2_GLOBAL u32 assign_given[2];
 
-/* The first `slo_limit` online CPUs are memcached's, never fewer than the floor nor more than
- * are online. A missing map gives memcached every online CPU. */
+/**
+ * @brief Relabel every CPU so the first @c slo_limit online CPUs are memcached's.
+ *
+ * The target is the value in @c slo_limit, raised to ::slo_floor and capped at the number of
+ * online CPUs. A missing map gives memcached every online CPU. Each CPU below
+ * min(nr_cpu_ids, ::MAX_CPUS) is then labelled by assign_cpu(), in CPU order.
+ *
+ * @param[in] from Caller, ::ASSIGN_FROM_INIT or ::ASSIGN_FROM_TIMER; selects the slot of
+ *                 ::assign_given used as the pass's counter.
+ */
 static __noinline void assign_cores(u32 from) {
   const struct cpumask *online;
   u32 nr = scx_bpf_nr_cpu_ids();
