@@ -36,59 +36,53 @@ static inline __u64 mono_ms(void) {
 static inline void shedding_init(__u32 cooldown_ms, bool stop_set,
                                  __u32 stop_above_us, __u32 add_over_pct,
                                  __u32 remove_below_pct) {
-                                   shed_cooldown_ms = cooldown_ms;
-                                   shed_stop_set = stop_set;
-                                   shed_stop_above_us = stop_above_us;
-                                   idle_ready_ms = 0;
-                                   idle_init(add_over_pct, remove_below_pct,
-                                             cooldown_ms);
-                                 }
+  shed_cooldown_ms = cooldown_ms;
+  shed_stop_set = stop_set;
+  shed_stop_above_us = stop_above_us;
+  idle_ready_ms = 0;
+  idle_init(add_over_pct, remove_below_pct, cooldown_ms);
+}
 
-                                 static inline bool shedding_p99_allows(
-                                     __u32 p99_us, __u32 slo_us) {
-                                   __u32 stop = shed_stop_set
-                                                    ? shed_stop_above_us
-                                                    : slo_us - (slo_us * 2) / 5;
+static inline bool shedding_p99_allows(__u32 p99_us, __u32 slo_us) {
+  __u32 stop = shed_stop_set ? shed_stop_above_us : slo_us - (slo_us * 2) / 5;
 
-                                   return p99_us < stop;
-                                 }
+  return p99_us < stop;
+}
 
-                                 static inline void shedding_note_growth(void) {
-                                   last_shed_ms = mono_ms();
-                                   idle_ready_ms = 0;
-                                   idle_reset();
-                                 }
+static inline void shedding_note_growth(void) {
+  last_shed_ms = mono_ms();
+  idle_ready_ms = 0;
+  idle_reset();
+}
 
-                                 /* One shed step. The cooldown starts the first
-                                  * tick the idle window allows it, and a break
-                                  * in that window starts the wait over. */
-                                 static inline __u32 shedding_apply(
-                                     __u32 limit, __u32 p99_us, __u32 slo_us,
-                                     __u32 previous) {
-                                   __u32 low = minimum_for(p99_us, slo_us);
-                                   __u64 now = mono_ms();
+/* One shed step. The cooldown starts the first
+ * tick the idle window allows it, and a break
+ * in that window starts the wait over. */
+static inline __u32 shedding_apply(__u32 limit, __u32 p99_us, __u32 slo_us,
+                                   __u32 previous) {
+  __u32 low = minimum_for(p99_us, slo_us);
+  __u64 now = mono_ms();
 
-                                   if (limit > previous) {
-                                     last_shed_ms = now;
-                                     idle_ready_ms = 0;
-                                   }
-                                   if (!(shedding_p99_allows(p99_us, slo_us) &&
-                                         limit > low &&
-                                         idle_allows_shed(limit))) {
-                                     idle_ready_ms = 0;
-                                     return limit;
-                                   }
-                                   if (idle_ready_ms == 0) {
-                                     idle_ready_ms = now;
-                                     return limit;
-                                   }
-                                   if (now - idle_ready_ms < shed_cooldown_ms)
-                                     return limit;
-                                   limit--;
-                                   last_shed_ms = now;
-                                   idle_ready_ms = 0;
-                                   idle_reset();
-                                   return limit;
-                                 }
+  if (limit > previous) {
+    last_shed_ms = now;
+    idle_ready_ms = 0;
+  }
+  if (!(shedding_p99_allows(p99_us, slo_us) && limit > low &&
+        idle_allows_shed(limit))) {
+    idle_ready_ms = 0;
+    return limit;
+  }
+  if (idle_ready_ms == 0) {
+    idle_ready_ms = now;
+    return limit;
+  }
+  if (now - idle_ready_ms < shed_cooldown_ms)
+    return limit;
+  limit--;
+  last_shed_ms = now;
+  idle_ready_ms = 0;
+  idle_reset();
+  return limit;
+}
 
 #endif

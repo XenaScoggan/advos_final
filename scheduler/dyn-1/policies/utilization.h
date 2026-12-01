@@ -103,7 +103,8 @@ static inline bool idle_needs_core(void) {
   return idle_accum * 100ull < idle_total * (100ull - util_add_over_pct);
 }
 
-/* True when dropping one core keeps the rest at or under util_remove_below_pct. */
+/* True when dropping one core keeps the rest at or under util_remove_below_pct.
+ */
 static inline bool idle_allows_shed(__u32 cores) {
   __u64 spare, lhs, rhs;
 
