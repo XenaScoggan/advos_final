@@ -119,6 +119,7 @@ def _config_text(experiment):
     raw = experiment.get("config") or {}
     shed = raw.get("shedding") or {}
     rise = raw.get("rise") or {}
+    util = raw.get("utilization") or {}
     parts = []
     if "cooldown-ms" in shed:
         parts.append(f"cooldown {shed['cooldown-ms']}")
@@ -128,6 +129,10 @@ def _config_text(experiment):
         parts.append(f"util {shed['max-util-pct']}%")
     if "add-core-every-x-ms" in rise:
         parts.append(f"rise {rise['add-core-every-x-ms']}")
+    if "add-core-if-over" in util:
+        parts.append(f"add-core-if-over {util['add-core-if-over']}%")
+    if "remove-core-if-below" in util:
+        parts.append(f"remove-core-if-below {util['remove-core-if-below']}%")
     if parts:
         return "   ".join(parts)
     return str(experiment.get("name") or "")
