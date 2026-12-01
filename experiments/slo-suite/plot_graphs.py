@@ -1,4 +1,5 @@
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +24,10 @@ def main():
     print(plot_p99_steady_rate(results))
     for dest in plot_sideloads(results):
         print(dest)
+    subprocess.run(
+        [sys.executable, str(HERE.parent / "slo-aware" / "data" / "plot_gridsearch.py"), str(results)],
+        check=True,
+    )
 
 
 if __name__ == "__main__":
