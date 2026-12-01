@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One table per workload: scheduler, policy config, throughput, highest p99.
+"""One table per workload: scheduler, policy config, throughput, sideload throughput, highest p99.
 
 The p99 cell is red when that peak reaches the run's SLO, and green when it stays under.
 """
@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import yaml
 from data.plot_memcached import parse_latency
-from data.summarize import parse_memtier
+from data.summarize import parse_gapbs, parse_memtier, parse_stress
 
 _RED = "#f4c7c3"
 _GREEN = "#b7e1cd"
@@ -41,7 +41,13 @@ def plot(results):
     written = []
     for workload in sorted(grouped):
         rows = sorted(
-            grouped[workload], key=lambda row: (row["sched"], -row["throughput"])
+            grouped[workload],
+            key=lambda row: (
+                _violates_slo(row),
+                row["sideload_throughput"] is None,
+                -(row["sideload_throughput"] or 0.0),
+                -row["throughput"],
+            ),
         )
         dest = dest_dir / f"gridsearch-{workload}.png"
         _table(plt, rows, workload, dest)
@@ -74,14 +80,29 @@ def _row(directory):
         return None
     slo = experiment.get("slo-us")
     peak = max(latency["p99"])
+    sideload_kind, sideload_throughput = _sideload_throughput(directory, document)
     return {
         "sched": str(experiment.get("sched") or directory.name),
         "config": _config_text(experiment),
         "throughput": float(throughput),
+        "sideload_kind": sideload_kind,
+        "sideload_throughput": sideload_throughput,
         "p99": peak,
         "slo": None if slo is None else float(slo),
         "workload": _workload(document, directory),
     }
+
+
+def _sideload_throughput(directory, document):
+    stress_cfg = document.get("stress-ng") or {}
+    stress_path = directory / "stress-ng.txt"
+    if (stress_cfg.get("enabled") or stress_path.is_file()) and stress_path.is_file():
+        return "stress-ng", parse_stress(stress_path).get("bogo_ops_per_s")
+    gapbs_cfg = document.get("gapbs") or {}
+    gapbs_path = directory / "gapbs.txt"
+    if (gapbs_cfg.get("enabled") or gapbs_path.is_file()) and gapbs_path.is_file():
+        return "gapbs", parse_gapbs(gapbs_path).get("trials_per_second")
+    return None, None
 
 
 def _workload(document, directory):
@@ -112,20 +133,49 @@ def _config_text(experiment):
     return str(experiment.get("name") or "")
 
 
+def _violates_slo(row):
+    return row["slo"] is not None and row["p99"] >= row["slo"]
+
+
+def _sideload_header(rows):
+    kinds = {row["sideload_kind"] for row in rows if row["sideload_kind"] is not None}
+    if kinds == {"stress-ng"}:
+        return "sideload (bogo ops/s)"
+    if kinds == {"gapbs"}:
+        return "sideload (trials/s)"
+    return "sideload throughput"
+
+
+def _format_sideload(row):
+    value = row["sideload_throughput"]
+    if value is None:
+        return "-"
+    if row["sideload_kind"] == "gapbs":
+        return f"{value:,.2f}"
+    return f"{value:,.0f}"
+
+
 def _table(plt, rows, workload, dest):
     slo_values = sorted({row["slo"] for row in rows if row["slo"] is not None})
     slo_label = ", ".join(f"{slo:g}" for slo in slo_values) or "?"
-    columns = ["scheduler", "config", "throughput (req/s)", "highest p99 (µs)"]
+    columns = [
+        "scheduler",
+        "config",
+        "throughput (req/s)",
+        _sideload_header(rows),
+        "highest p99 (µs)",
+    ]
     text = [
         [
             row["sched"],
             row["config"],
             f"{row['throughput']:,.0f}",
+            _format_sideload(row),
             f"{row['p99']:,.0f}",
         ]
         for row in rows
     ]
-    figure, axis = plt.subplots(figsize=(14, 0.38 * len(rows) + 1.2))
+    figure, axis = plt.subplots(figsize=(16, 0.38 * len(rows) + 1.2))
     axis.axis("off")
     axis.set_title(
         f"{workload} — SLO {slo_label} µs",
@@ -137,12 +187,12 @@ def _table(plt, rows, workload, dest):
     table.auto_set_font_size(False)
     table.set_fontsize(9)
     table.scale(1, 1.35)
-    for column, width in enumerate((0.14, 0.48, 0.2, 0.18)):
+    for column, width in enumerate((0.12, 0.40, 0.16, 0.17, 0.15)):
         for row_index in range(len(rows) + 1):
             table[row_index, column].set_width(width)
     for index, row in enumerate(rows, start=1):
-        violates = row["slo"] is not None and row["p99"] >= row["slo"]
-        cell = table[index, 3]
+        violates = _violates_slo(row)
+        cell = table[index, 4]
         cell.set_facecolor(_RED if violates else _GREEN)
         cell.set_text_props(color=_RED_TEXT if violates else _GREEN_TEXT)
     for column in range(len(columns)):
