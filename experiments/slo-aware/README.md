@@ -13,10 +13,11 @@ you can create new YAMLs in the `config` folder to run different experiments.
 ### dyn-1 ablations
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/cooldown_3s.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/full_dyn-1.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/floor-1.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no-batching.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no-shed-cooldown.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/full_dyn-1_burst.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/full_dyn-1.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no_util.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no_util_burst.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/rise-every-200ms.yaml
 
 ```

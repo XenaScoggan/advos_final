@@ -21,12 +21,13 @@ gridsearch:
       - p99-above-ms: 500
         cores: 4
     shedding:
-      cooldown-ms: [0, 500, 3000]
-      stop-at-p99-above-ms: [400, 500, 600]
-      # Shed one core only when the ones left would stay at or under this busy percent
-      max-util-pct: [60, 70, 80]
+      cooldown-ms: [0, 500, 1000]
+      stop-at-p99-above-ms: 600
+    utilization:
+      add-core-if-over: [60, 70, 80]
+      remove-core-if-below: [40, 50, 60]
     rise:
-      add-core-every-x-ms: [50, 100, 200]
+      add-core-every-x-ms: 100
 
 memcached:
   threads: 8

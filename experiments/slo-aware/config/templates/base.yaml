@@ -22,11 +22,11 @@ experiment:
       - p99-above-ms: 500
         cores: 4
     shedding:
-      cooldown-ms: 3000
+      cooldown-ms: 0
       stop-at-p99-above-ms: 600
     utilization:
-      add-core-if-over: 80
-      remove-core-if-below: 60
+      add-core-if-over: 70
+      remove-core-if-below: 50
     rise:
       add-core-every-x-ms: 100
 
