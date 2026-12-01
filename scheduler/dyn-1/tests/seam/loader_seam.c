@@ -109,7 +109,7 @@ void seam_reset(void) {
   fake_now_ms = 100000;
   last_shed_ms = 0;
   idle_ready_ms = 0;
-  idle_init(70, 3000);
+  idle_init(80, 60, 3000);
   memset(stat_valid, 0, sizeof stat_valid);
   stat_epoch = idle_epoch;
 }

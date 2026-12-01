@@ -5,4 +5,5 @@ experiment:
   config:
      shedding:
       cooldown-ms: 0
+      stop-at-p99-above-ms: 1000
   scenario: bursts

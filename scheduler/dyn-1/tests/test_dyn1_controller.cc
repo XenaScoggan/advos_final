@@ -174,7 +174,7 @@ TEST_F(Dyn1Controller, BusyCoresDoNotShedHoweverLongThePlateau) {
 TEST_F(Dyn1Controller, JustUnderTheIdleThresholdDoesNotShed) {
   fill_to_cap();
   feed(2000, 100);
-  use_idle(38);                                         // 8 cores at 70% cap need >= 39%
+  use_idle(47);                                         // 8 cores at 60% cap need >= 47.5%
   tick(80);
   EXPECT_EQ(limit(), 8u);
 }
@@ -182,15 +182,15 @@ TEST_F(Dyn1Controller, JustUnderTheIdleThresholdDoesNotShed) {
 TEST_F(Dyn1Controller, JustOverTheIdleThresholdShedsOneThenHolds) {
   fill_to_cap();
   feed(2000, 100);
-  use_idle(39);                                         // enough at 8 cores, not at 7 (needs 40%)
+  use_idle(48);                                         // enough at 8 cores, not at 7 (needs 48.6%)
   EXPECT_EQ(watch_sheds(), (Limits{7}));
 }
 
 TEST_F(Dyn1Controller, ShedsOnlyWhileTheCoresLeftBehindStayUnderTheCap) {
   fill_to_cap();
   feed(2000, 100);
-  use_idle_for([](unsigned cores) { return cores >= 6 ? 55 : 40; });
-  EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5})) << "55% idle sheds 8->5; 40% idle at 5 cores holds";
+  use_idle_for([](unsigned cores) { return cores >= 6 ? 55 : 50; });
+  EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5})) << "55% idle sheds 8->5; 50% idle at 5 cores holds (needs 52%)";
 }
 
 TEST_F(Dyn1Controller, BusyCoresGrowOnePerWindowWhileP99StaysFlat) {
@@ -219,7 +219,7 @@ TEST_F(Dyn1Controller, BusyCoresGrowOnePerWindowWhileP99StaysFlat) {
 TEST_F(Dyn1Controller, AtTheUtilCapAFlatP99DoesNotGrow) {
   feed(1, 200);
   tick();
-  use_idle(30);                                         // 70% busy: the cap, not over it
+  use_idle(20);                                         // 80% busy: the cap, not over it
   tick(80);
   EXPECT_EQ(limit(), 2u);
 }
@@ -227,7 +227,7 @@ TEST_F(Dyn1Controller, AtTheUtilCapAFlatP99DoesNotGrow) {
 TEST_F(Dyn1Controller, JustOverTheUtilCapGrowsOneCore) {
   feed(1, 200);
   tick();
-  use_idle(29);                                         // 71% busy
+  use_idle(19);                                         // 81% busy
   int grew_at = -1;
   unsigned prev = limit();
   for (int i = 0; i < 50; i++) {

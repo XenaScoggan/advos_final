@@ -52,8 +52,10 @@ def extra_args(config, cores: int, out: Path) -> list[str]:
         args.extend(["-C", str(config.dyn1.shed_cooldown_ms)])
     if config.dyn1.shed_stop_above_us is not None:
         args.extend(["-S", str(config.dyn1.shed_stop_above_us)])
-    if config.dyn1.shed_max_util_pct is not None:
-        args.extend(["-U", str(config.dyn1.shed_max_util_pct)])
+    if config.dyn1.util_add_over_pct is not None:
+        args.extend(["-A", str(config.dyn1.util_add_over_pct)])
+    if config.dyn1.util_remove_below_pct is not None:
+        args.extend(["-D", str(config.dyn1.util_remove_below_pct)])
     if config.dyn1.rise_every_us is not None:
         args.extend(["-R", str(config.dyn1.rise_every_us)])
     args.extend(["-s", str(out / "side-cores")])

@@ -31,7 +31,8 @@ static const char help_fmt[] =
     "and at least half once p99 is at or above half the SLO. -M replaces both\n"
     "with a list of p99 levels.\n"
     "\n"
-    "Usage: %s [-nv] [-c N] [-F N] [-M LIST] [-C MS] [-U PCT] [-S US] [-R US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
+    "Usage: %s [-nv] [-c N] [-F N] [-M LIST] [-C MS] [-A PCT] [-D PCT] [-S US] "
+    "[-R US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
     "\n"
     "  -c N          Test set size. Memcached starts at the floor, never "
     "drops\n"
@@ -43,10 +44,13 @@ static const char help_fmt[] =
     "                least 500. Replaces -F and the half-SLO step\n"
     "  -C MS         Shedding cooldown in ms (default 3000). Starts when the\n"
     "                idle window first allows a shed\n"
-    "  -U PCT        Utilization cap (default 70, PCT is 1..99). Shed only\n"
-    "                when the cores left behind would stay at or below it,\n"
-    "                and the cooldown still has to elapse. A full window\n"
-    "                already above it adds one core\n"
+    "  -A PCT        Add-core utilization threshold (default 80, PCT is "
+    "1..99).\n"
+    "                A full window above it adds one core\n"
+    "  -D PCT        Remove-core utilization threshold (default 60, PCT is "
+    "1..99).\n"
+    "                Shed only when the cores left behind would stay at or\n"
+    "                below it, and the cooldown still has to elapse\n"
     "  -S US         Stop shedding when p99 is at or above this. Default is\n"
     "                60%% of the SLO\n"
     "  -R US         Add one core per this much p99 rise. Default is 10%% of\n"
@@ -231,12 +235,11 @@ static void sample_idle(void) {
 
     /* %u skips spaces, so the aggregate "cpu  ..." line would be read as
      * cpu 0 and wipe that core's baseline. A per-CPU line has a digit. */
-    if (line[0] != 'c' || line[1] != 'p' || line[2] != 'u' ||
-        line[3] < '0' || line[3] > '9')
+    if (line[0] != 'c' || line[1] != 'p' || line[2] != 'u' || line[3] < '0' ||
+        line[3] > '9')
       continue;
     if (sscanf(line, "cpu%u %llu %llu %llu %llu %llu %llu %llu %llu", &cpu,
-               &user, &nice, &system, &idle, &iowait, &irq, &soft,
-               &steal) != 9)
+               &user, &nice, &system, &idle, &iowait, &irq, &soft, &steal) != 9)
       continue;
     if (cpu >= MAX_CPUS || !chosen[cpu])
       continue;
@@ -317,7 +320,8 @@ static void report(struct scx_dyn1 *skel) {
   fflush(stdout);
 }
 
-/* "0:2,500:4" — p99 at or above the first number keeps at least that many cores. */
+/* "0:2,500:4" — p99 at or above the first number keeps at least that many
+ * cores. */
 static void minimum_parse(const char *spec) {
   const char *cursor = spec;
 
@@ -361,7 +365,8 @@ int main(int argc, char **argv) {
   bool shed_stop_set = false;
   __u32 rise_every_us = 0;
   bool rise_set = false;
-  __u32 idle_cap_pct = 70;
+  __u32 util_add_over_pct = 80;
+  __u32 util_remove_below_pct = 60;
 
   libbpf_set_print(libbpf_print_fn);
   signal(SIGINT, signal_handler);
@@ -370,7 +375,7 @@ int main(int argc, char **argv) {
   optind = 1;
   slo_cap = count_online();
   skel = open_scheduler();
-  while ((option = getopt(argc, argv, "nvhC:U:S:R:M:b:B:F:f:c:s:")) != -1) {
+  while ((option = getopt(argc, argv, "nvhC:A:D:S:R:M:b:B:F:f:c:s:")) != -1) {
     __u32 managed;
 
     switch (option) {
@@ -395,8 +400,11 @@ int main(int argc, char **argv) {
     case 'C':
       shed_cooldown_ms = atoi(optarg);
       break;
-    case 'U':
-      idle_cap_pct = atoi(optarg);
+    case 'A':
+      util_add_over_pct = atoi(optarg);
+      break;
+    case 'D':
+      util_remove_below_pct = atoi(optarg);
       break;
     case 'S':
       shed_stop_set = true;
@@ -425,7 +433,8 @@ int main(int argc, char **argv) {
   }
 
   policy_init(floor_set, floor_cores, shed_cooldown_ms, shed_stop_set,
-              shed_stop_above_us, idle_cap_pct, rise_set, rise_every_us);
+              shed_stop_above_us, util_add_over_pct, util_remove_below_pct,
+              rise_set, rise_every_us);
   skel->rodata->batch_on = batch_enabled;
   skel->rodata->batch_ns = (__u64)batch_ms * 1000000ULL;
   skel->rodata->slo_floor = slo_floor;

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
- * Idle time on the cores memcached holds. p99 stays flat while those cores
+ * Utilization of the cores memcached holds. p99 stays flat while those cores
  * still have spare time, so it cannot say whether one core can be given
  * back. This can.
  *
@@ -11,7 +11,7 @@
  * wait, still allows it.
  *
  * A core may move when the work in that window would still fit on one fewer
- * core at or under the utilization cap (default 70%). The cores left behind
+ * core at or under remove_below_pct (default 60%). The cores left behind
  * would then be at most that busy:
  *
  *   idle / total >= (100 - cap) / 100 + cap / (100 * cores)
@@ -19,11 +19,11 @@
  * No sample, or a short window, does not shed.
  *
  * The same window grows the set when the cores memcached already holds stay
- * over the cap. p99 can sit still on a full set; one more core is added,
- * then the window starts over. Exactly at the cap does neither.
+ * over add_over_pct (default 80%). p99 can sit still on a full set; one more
+ * core is added, then the window starts over. Exactly at the cap does neither.
  */
-#ifndef DYN1_IDLE_H
-#define DYN1_IDLE_H
+#ifndef DYN1_UTILIZATION_H
+#define DYN1_UTILIZATION_H
 
 #include <linux/types.h>
 #include <stdbool.h>
@@ -37,7 +37,8 @@ static __u32 idle_len;
 static __u32 idle_pos;
 static __u64 idle_accum;
 static __u64 idle_total;
-static __u32 idle_cap_pct = 70;
+static __u32 util_add_over_pct = 80;
+static __u32 util_remove_below_pct = 60;
 static __u32 idle_need = 30;
 /* Bumped when the core set changes so the sampler drops its baselines. */
 static __u32 idle_epoch;
@@ -50,12 +51,16 @@ static inline void idle_reset(void) {
   idle_epoch++;
 }
 
-/* cap_pct is 1..99. Anything else is the 70% default. cooldown_ms sets how
- * many 100 ms samples the average keeps. */
-static inline void idle_init(__u32 cap_pct, __u32 cooldown_ms) {
-  if (cap_pct < 1 || cap_pct > 99)
-    cap_pct = 70;
-  idle_cap_pct = cap_pct;
+/* Thresholds are 1..99. Anything else uses the 80% / 60% defaults.
+ * cooldown_ms sets how many 100 ms samples the average keeps. */
+static inline void idle_init(__u32 add_over_pct, __u32 remove_below_pct,
+                             __u32 cooldown_ms) {
+  if (add_over_pct < 1 || add_over_pct > 99)
+    add_over_pct = 80;
+  if (remove_below_pct < 1 || remove_below_pct > 99)
+    remove_below_pct = 60;
+  util_add_over_pct = add_over_pct;
+  util_remove_below_pct = remove_below_pct;
   idle_need = cooldown_ms / 100;
   if (idle_need < 1)
     idle_need = 1;
@@ -91,20 +96,20 @@ static inline __u32 idle_percent(void) {
   return (__u32)((idle_accum * 100ull) / idle_total);
 }
 
-/* True when this window is busier than the cap. */
+/* True when this window is busier than util_add_over_pct. */
 static inline bool idle_needs_core(void) {
   if (idle_len < idle_need || idle_total == 0)
     return false;
-  return idle_accum * 100ull < idle_total * (100ull - idle_cap_pct);
+  return idle_accum * 100ull < idle_total * (100ull - util_add_over_pct);
 }
 
-/* True when dropping one core keeps the rest at or under the cap. */
+/* True when dropping one core keeps the rest at or under util_remove_below_pct. */
 static inline bool idle_allows_shed(__u32 cores) {
   __u64 spare, lhs, rhs;
 
   if (cores < 2 || idle_len < idle_need || idle_total == 0)
     return false;
-  spare = (100ull - idle_cap_pct) * cores + idle_cap_pct;
+  spare = (100ull - util_remove_below_pct) * cores + util_remove_below_pct;
   lhs = idle_accum * 100ull * cores;
   rhs = idle_total * spare;
   return lhs >= rhs;

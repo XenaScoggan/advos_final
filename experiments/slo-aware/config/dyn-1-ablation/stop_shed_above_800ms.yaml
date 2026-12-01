@@ -1,8 +1,0 @@
-extends: full_dyn-1.yaml
-
-experiment:
-  name: "Dyn-1 scheduler ablation: stop shedding above 800ms (Prime sideload)"
-  config:
-    shedding:
-      stop-at-p99-above-ms: 800
-   
