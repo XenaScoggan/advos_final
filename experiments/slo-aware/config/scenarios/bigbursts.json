@@ -1,0 +1,48 @@
+{
+    "name": "bursts",
+    "unit": "requests/sec",
+    "memtier_rate": [
+        {
+            "phase": "low",
+            "start_rate": 10000,
+            "end_rate": 10000,
+            "duration_ms": 5000
+        },
+        {
+            "phase": "burst",
+            "start_rate": 200000,
+            "end_rate": 200000,
+            "duration_ms": 5000
+        },
+        {
+            "phase": "low",
+            "start_rate": 10000,
+            "end_rate": 10000,
+            "duration_ms": 5000
+        },
+        {
+            "phase": "burst",
+            "start_rate": 300000,
+            "end_rate": 300000,
+            "duration_ms": 5000
+        },
+        {
+            "phase": "low",
+            "start_rate": 10000,
+            "end_rate": 10000,
+            "duration_ms": 5000
+        },
+        {
+            "phase": "burst",
+            "start_rate": 350000,
+            "end_rate": 350000,
+            "duration_ms": 5000
+        },
+        {
+            "phase": "low",
+            "start_rate": 10000,
+            "end_rate": 10000,
+            "duration_ms": 5000
+        }
+    ]
+}
