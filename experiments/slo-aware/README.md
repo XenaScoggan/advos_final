@@ -21,7 +21,9 @@ you can create new YAMLs in the `config` folder to run different experiments.
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/full_dyn-1.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no_util.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no_util_burst.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/rise-every-200ms.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/rise_every_200ms.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/rise_every_50ms.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/rise_every_200ms_bigbursts.yaml
 
 ```
 

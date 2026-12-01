@@ -1,0 +1,10 @@
+experiments:
+  cores: 6
+  slo-us: 600
+
+jobs:
+  - ../slo-aware/config/dyn-1-ablation/floor_1_bigbursts.yaml
+  - ../slo-aware/config/dyn-1-ablation/full_dyn-1_bigbursts.yaml
+  - ../slo-aware/config/dyn-1-ablation/no_util_bigbursts.yaml
+  - ../slo-aware/config/dyn-1-ablation/rise_every_200ms_bigbursts.yaml
+  
