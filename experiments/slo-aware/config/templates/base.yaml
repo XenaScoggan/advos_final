@@ -25,9 +25,9 @@ experiment:
       cooldown-ms: 3000
       stop-at-p99-above-ms: 600
       # Shed one core only when the ones left would stay at or under this busy percent.
-      max-util-pct: 80
+      max-util-pct: 70
     rise:
-      add-core-every-x-ms: 50
+      add-core-every-x-ms: 100
 
 # keys are memcached options without the leading dashes
 # anything from `memcached --help` can go here
