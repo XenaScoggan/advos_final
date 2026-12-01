@@ -14,6 +14,12 @@ run all different sideloads and schedulers in 1 command
 # ablation
 .venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/dyn-1_ablation.yaml
 
+
 # .venv/bin/python experiments/slo-suite/plot_graphs.py <folder_name>
-.venv/bin/python experiments/slo-suite/plot_graphs.py 2026-11-30-00h13
+.venv/bin/python experiments/slo-suite/plot_graphs.py 2026-12-01-00h13
+
+
+# dyn-1 policy grid (one run per combination of the lists under gridsearch)
+.venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/gridsearch_dyn-1.yaml
+.venv/bin/python experiments/slo-suite/data/plot_gridsearch.py experiments/slo-suite/results/2026-12-01-01h34
 ```

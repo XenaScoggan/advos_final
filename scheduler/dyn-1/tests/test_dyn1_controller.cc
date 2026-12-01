@@ -243,6 +243,17 @@ TEST_F(Dyn1Controller, JustOverTheUtilCapGrowsOneCore) {
   EXPECT_LE(grew_at, 34);
 }
 
+TEST_F(Dyn1Controller, AShortIdleDoesNotShed) {
+  fill_to_cap();
+  feed(2000, 100);
+  use_idle(100);
+  tick(40);                                             // window fills and arms the cooldown
+  EXPECT_EQ(limit(), 8u);
+  use_idle(0);                                          // the gap ends before the cooldown does
+  tick(40);
+  EXPECT_EQ(limit(), 8u);
+}
+
 TEST_F(Dyn1Controller, CooldownSpacesShedsEvenWhenIdleWouldAllowEveryTick) {
   fill_to_cap();
   feed(2000, 100);
@@ -255,8 +266,8 @@ TEST_F(Dyn1Controller, CooldownSpacesShedsEvenWhenIdleWouldAllowEveryTick) {
     if (limit() == prev)
       continue;
     EXPECT_EQ(prev - limit(), 1u);
-    EXPECT_GE(since, 30) << "cooldown is 3000 ms and a tick is 100 ms";
-    EXPECT_LE(since, 35) << "the idle window is the same 30 ticks, plus the baseline read";
+    EXPECT_GE(since, 60) << "30 ticks to fill the idle window, then the 3000 ms cooldown";
+    EXPECT_LE(since, 65) << "plus the baseline read after the previous shed";
     since = 0;
     prev = limit();
     gaps++;

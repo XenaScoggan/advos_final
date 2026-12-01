@@ -6,9 +6,9 @@
  *
  * Each note is one controller tick (100 ms): idle and total tick counts,
  * summed across the memcached cores. The window is one cooldown long, so
- * the average covers the same wait the shed timer enforces. Shedding needs
- * both. One idle tick does not fill the window, and a full window does not
- * shed until the cooldown has elapsed.
+ * the average covers one cooldown of samples. A full window that allows a
+ * shed starts the cooldown. The core moves only if a later tick, after that
+ * wait, still allows it.
  *
  * A core may move when the work in that window would still fit on one fewer
  * core at or under the utilization cap (default 70%). The cores left behind

@@ -5,6 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from data.plot_gridsearch import plot as plot_gridsearch
 from data.plot_memcached_p99 import plot as plot_memcached_p99
 from data.plot_p99_overlay import plot as plot_p99_overlay
 from data.plot_p99_steady_rate import plot as plot_p99_steady_rate
@@ -22,6 +23,8 @@ def main():
     print(plot_p99_overlay(results))
     print(plot_p99_steady_rate(results))
     for dest in plot_sideloads(results):
+        print(dest)
+    for dest in plot_gridsearch(results):
         print(dest)
 
 

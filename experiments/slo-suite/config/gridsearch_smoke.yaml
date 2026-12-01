@@ -1,0 +1,35 @@
+experiments:
+  cores: 8
+  slo-us: 600
+  scenario: changing
+
+schedulers:
+  - dyn-1
+
+sideloads:
+  - prime
+
+gridsearch:
+  config:
+    batch-background-jobs:
+      enabled: false 
+    minimum-cores:
+      - p99-above-ms: 0
+        cores: 2
+      - p99-above-ms: 300
+        cores: 3
+      - p99-above-ms: 500
+        cores: 4
+    shedding:
+      cooldown-ms: [0, 3000]
+      stop-at-p99-above-ms: [400]
+      # Shed one core only when the ones left would stay at or under this busy percent
+      max-util-pct: [70]
+    rise:
+      add-core-every-x-ms: [100]
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4
