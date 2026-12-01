@@ -40,7 +40,7 @@ static inline void shedding_init(__u32 cooldown_ms, bool stop_set,
   shed_stop_set = stop_set;
   shed_stop_above_us = stop_above_us;
   idle_ready_ms = 0;
-  idle_init(add_over_pct, remove_below_pct, cooldown_ms);
+  idle_init(add_over_pct, remove_below_pct);
 }
 
 static inline bool shedding_p99_allows(__u32 p99_us, __u32 slo_us) {
