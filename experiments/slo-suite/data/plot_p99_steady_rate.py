@@ -86,6 +86,50 @@ def plot(results):
                 markersize=3.5,
                 linewidth=1.4,
             )
+
+            index = schedulers.index(run["sched"])
+            rates = [rate for rate, _p99 in peaks]
+            p99s = [p99 for _rate, p99 in peaks]
+
+            axis.plot(
+                rates,
+                p99s,
+                color=color(run["sched"], index),
+                marker="o",
+                markersize=3.5,
+                linewidth=1.4,
+            )
+
+            # Mark the first request rate that violates each SLO.
+            for slo in slo_values:
+                violation = next(
+                    ((rate, p99) for rate, p99 in peaks if p99 > slo),
+                    None,
+                )
+                if violation is None:
+                    continue
+
+                rate, p99 = violation
+
+                axis.axvline(
+                    rate,
+                    color="red",
+                    linestyle="--",
+                    linewidth=1.0,
+                    alpha=0.8,
+                )
+
+                axis.annotate(
+                    f"{rate / 1000:.0f}k req/s",
+                    xy=(rate, p99),
+                    xytext=(5, 8),
+                    textcoords="offset points",
+                    fontsize=8,
+                    color="red",
+                    rotation=90,
+                    va="bottom",
+                )
+
         for slo in slo_values:
             axis.axhline(slo, color="red", linewidth=1.2, zorder=0)
         axis.set_title(name)
