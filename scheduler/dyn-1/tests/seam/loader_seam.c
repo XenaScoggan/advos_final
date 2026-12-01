@@ -121,8 +121,8 @@ int seam_main(int argc, char **argv) {
   return dyn1_real_main(argc, argv);
 }
 void seam_read_feedback(void) {
-  /* One controller tick. The real loop sleeps 100 ms between decisions. */
-  fake_now_ms += 100;
+  /* One controller tick. The real loop sleeps 10 ms between decisions. */
+  fake_now_ms += 10;
   read_feedback(&fake_skel);
 }
 void seam_report(void) { report(&fake_skel); }

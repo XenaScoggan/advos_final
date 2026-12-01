@@ -66,11 +66,11 @@ class Dyn1Loader : public ::testing::Test {
     seam_set_stat_file(stat_.c_str());
   }
   // Limits each time the core count changes, then `hold` ticks with no change.
-  std::vector<unsigned> watch_sheds(int hold = 80) {
+  std::vector<unsigned> watch_sheds(int hold = 700) {
     std::vector<unsigned> changed;
     unsigned prev = limit();
     int steady = 0;
-    for (int i = 0; i < 800 && steady < hold; i++) {
+    for (int i = 0; i < 6000 && steady < hold; i++) {
       tick();
       if (limit() != prev) {
         changed.push_back(limit());

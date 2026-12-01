@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
  * How many cores memcached gets. The loader reads a memtier line and calls
- * policy_on_feedback() every 100 ms. A new seq can add several cores for a
+ * policy_on_feedback() every 10 ms. A new seq can add several cores for a
  * fast rise. Until the next line, the same p99 keeps stepping one core per
  * call. A full window busier than the utilization cap adds one core even
  * when p99 is flat. Giving a core to the side load needs the idle window to

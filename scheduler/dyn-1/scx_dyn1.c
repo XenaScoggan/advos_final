@@ -263,7 +263,7 @@ static void sample_idle(void) {
     idle_note(idle_sum, total_sum);
 }
 
-/* Called every 100 ms. */
+/* Called every 10 ms. */
 static void read_feedback(struct scx_dyn1 *skel) {
   sample_idle();
   FILE *file;
@@ -313,7 +313,7 @@ static void report(struct scx_dyn1 *skel) {
   printf("slo_runnable=%u side_runnable=%u other_runnable=%u "
          "slo_cpus=%s slo_limit=%u p99_us=%u slo_us=%u "
          "enq_slo=%llu enq_side=%llu enq_other=%llu local=%llu "
-         "batch_switches=%llu batch_jobs=%llu dt_ms=100 idle_pct=%u\n",
+         "batch_switches=%llu batch_jobs=%llu dt_ms=10 idle_pct=%u\n",
          runnable[1], runnable[2], runnable[0], len ? slo : "-", slo_limit,
          feedback_p99_us, feedback_slo_us, totals[1], totals[2], totals[0],
          totals[3], totals[4], totals[5], idle_percent());
@@ -451,7 +451,7 @@ int main(int argc, char **argv) {
   while (!exit_requested && !UEI_EXITED(skel, uei)) {
     read_feedback(skel);
     report(skel);
-    usleep(100 * 1000);
+    usleep(10 * 1000);
   }
 
   bpf_link__destroy(link);

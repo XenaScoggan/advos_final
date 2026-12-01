@@ -167,7 +167,7 @@ TEST_F(Dyn1Controller, BusyCoresDoNotShedHoweverLongThePlateau) {
   fill_to_cap();
   feed(2000, 100);
   use_idle(0);
-  tick(80);
+  tick(700);
   EXPECT_EQ(limit(), 8u);
 }
 
@@ -175,7 +175,7 @@ TEST_F(Dyn1Controller, JustUnderTheIdleThresholdDoesNotShed) {
   fill_to_cap();
   feed(2000, 100);
   use_idle(47);                                         // 8 cores at 60% cap need >= 47.5%
-  tick(80);
+  tick(700);
   EXPECT_EQ(limit(), 8u);
 }
 
@@ -200,14 +200,14 @@ TEST_F(Dyn1Controller, BusyCoresGrowOnePerWindowWhileP99StaysFlat) {
   use_idle(0);
   unsigned prev = limit();
   int since = 0, gaps = 0;
-  for (int i = 0; i < 200 && gaps < 2; i++) {
+  for (int i = 0; i < 800 && gaps < 2; i++) {
     tick();
     since++;
     if (limit() == prev)
       continue;
     EXPECT_EQ(limit() - prev, 1u);
-    EXPECT_GE(since, 30) << "the window is 3000 ms and a tick is 100 ms";
-    EXPECT_LE(since, 35) << "plus the baseline read after the previous add";
+    EXPECT_GE(since, 300) << "the window is 3000 ms and a tick is 10 ms";
+    EXPECT_LE(since, 305) << "plus the baseline read after the previous add";
     since = 0;
     prev = limit();
     gaps++;
@@ -220,7 +220,7 @@ TEST_F(Dyn1Controller, AtTheUtilCapAFlatP99DoesNotGrow) {
   feed(1, 200);
   tick();
   use_idle(20);                                         // 80% busy: the cap, not over it
-  tick(80);
+  tick(700);
   EXPECT_EQ(limit(), 2u);
 }
 
@@ -230,7 +230,7 @@ TEST_F(Dyn1Controller, JustOverTheUtilCapGrowsOneCore) {
   use_idle(19);                                         // 81% busy
   int grew_at = -1;
   unsigned prev = limit();
-  for (int i = 0; i < 50; i++) {
+  for (int i = 0; i < 400; i++) {
     tick();
     if (limit() == prev)
       continue;
@@ -239,18 +239,18 @@ TEST_F(Dyn1Controller, JustOverTheUtilCapGrowsOneCore) {
     grew_at = i;
     prev = limit();
   }
-  EXPECT_GE(grew_at, 29);
-  EXPECT_LE(grew_at, 34);
+  EXPECT_GE(grew_at, 299);
+  EXPECT_LE(grew_at, 304);
 }
 
 TEST_F(Dyn1Controller, AShortIdleDoesNotShed) {
   fill_to_cap();
   feed(2000, 100);
   use_idle(100);
-  tick(40);                                             // window fills and arms the cooldown
+  tick(350);                                            // window fills and arms the cooldown
   EXPECT_EQ(limit(), 8u);
   use_idle(0);                                          // the gap ends before the cooldown does
-  tick(40);
+  tick(350);
   EXPECT_EQ(limit(), 8u);
 }
 
@@ -260,14 +260,14 @@ TEST_F(Dyn1Controller, CooldownSpacesShedsEvenWhenIdleWouldAllowEveryTick) {
   use_idle(100);
   unsigned prev = limit();
   int since = 0, gaps = 0;
-  for (int i = 0; i < 200 && gaps < 2; i++) {
+  for (int i = 0; i < 1500 && gaps < 2; i++) {
     tick();
     since++;
     if (limit() == prev)
       continue;
     EXPECT_EQ(prev - limit(), 1u);
-    EXPECT_GE(since, 60) << "30 ticks to fill the idle window, then the 3000 ms cooldown";
-    EXPECT_LE(since, 65) << "plus the baseline read after the previous shed";
+    EXPECT_GE(since, 600) << "300 ticks to fill the idle window, then the 3000 ms cooldown";
+    EXPECT_LE(since, 605) << "plus the baseline read after the previous shed";
     since = 0;
     prev = limit();
     gaps++;

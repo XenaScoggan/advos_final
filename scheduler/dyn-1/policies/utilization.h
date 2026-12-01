@@ -4,7 +4,7 @@
  * still have spare time, so it cannot say whether one core can be given
  * back. This can.
  *
- * Each note is one controller tick (100 ms): idle and total tick counts,
+ * Each note is one controller tick (10 ms): idle and total tick counts,
  * summed across the memcached cores. The window is one cooldown long, so
  * the average covers one cooldown of samples. A full window that allows a
  * shed starts the cooldown. The core moves only if a later tick, after that
@@ -28,8 +28,8 @@
 #include <linux/types.h>
 #include <stdbool.h>
 
-/* One sample per 100 ms tick. 128 covers a 12.8 s cooldown. */
-#define IDLE_WINDOW 128
+/* One sample per 10 ms tick. 1280 covers a 12.8 s cooldown. */
+#define IDLE_WINDOW 1280
 
 static __u64 idle_ring_idle[IDLE_WINDOW];
 static __u64 idle_ring_total[IDLE_WINDOW];
@@ -52,7 +52,7 @@ static inline void idle_reset(void) {
 }
 
 /* Thresholds are 1..99. Anything else uses the 80% / 60% defaults.
- * cooldown_ms sets how many 100 ms samples the average keeps. */
+ * cooldown_ms sets how many 10 ms samples the average keeps. */
 static inline void idle_init(__u32 add_over_pct, __u32 remove_below_pct,
                              __u32 cooldown_ms) {
   if (add_over_pct < 1 || add_over_pct > 99)
@@ -61,7 +61,7 @@ static inline void idle_init(__u32 add_over_pct, __u32 remove_below_pct,
     remove_below_pct = 60;
   util_add_over_pct = add_over_pct;
   util_remove_below_pct = remove_below_pct;
-  idle_need = cooldown_ms / 100;
+  idle_need = cooldown_ms / 10;
   if (idle_need < 1)
     idle_need = 1;
   if (idle_need > IDLE_WINDOW)
