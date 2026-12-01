@@ -4,6 +4,7 @@ experiments:
 
 jobs:
   - ../slo-aware/config/dyn-1-ablation/cooldown_3s.yaml
+  - ../slo-aware/config/dyn-1-ablation/cooldown_0s.yaml
   - ../slo-aware/config/dyn-1-ablation/floor_1.yaml
   - ../slo-aware/config/dyn-1-ablation/full_dyn-1.yaml
   - ../slo-aware/config/dyn-1-ablation/max_util_pct_60.yaml
