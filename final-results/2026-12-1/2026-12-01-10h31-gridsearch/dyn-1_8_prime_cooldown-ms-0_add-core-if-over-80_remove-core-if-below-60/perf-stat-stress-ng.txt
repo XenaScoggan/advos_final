@@ -1,0 +1,18 @@
+# started on Tue Dec  1 10:40:28 2026
+
+
+ Performance counter stats for process id '701968,701977,701986,701995,702004,702013':
+
+         265087.72 msec task-clock                                                            
+             10170      context-switches                                                      
+               106      cpu-migrations                                                        
+                 0      page-faults                                                           
+      865286800531      cycles                                                                  (83.33%)
+     2480008889774      instructions                                                            (83.34%)
+        4556604940      cache-references                                                        (83.33%)
+           5470232      cache-misses                                                            (83.33%)
+          16978361      l2_cache_accesses_from_dc_misses                                        (83.33%)
+           3964319      l2_cache_misses_from_dc_misses                                          (83.34%)
+
+      59.532466111 seconds time elapsed
+

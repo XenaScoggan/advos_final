@@ -1,0 +1,252 @@
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:01
+      time-hh-mm-ss: 10:57:03
+      epoch-secs: 1796147823
+      hostname: amd106
+      sysname: Linux
+      nodename: amd106
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 97799
+      totalram: 134639411200
+      freeram: 125459226624
+      sharedram: 81219584
+      bufferram: 415703040
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 17157956
+      bogo-ops-per-second-usr-sys-time: 301502.407676
+      bogo-ops-per-second-real-time: 273154.646594
+      wall-clock-time: 62.814073
+      user-time: 56.907190
+      system-time: 0.000999
+      cpu-usage-per-instance: 90.597833
+      max-rss: 3112
+      primes-per-second: 276598.331069
+      primes-found: 17157956.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:01
+      time-hh-mm-ss: 10:57:03
+      epoch-secs: 1796147823
+      hostname: amd106
+      sysname: Linux
+      nodename: amd106
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 97799
+      totalram: 134639411200
+      freeram: 125452861440
+      sharedram: 93040640
+      bufferram: 415703040
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 18127936
+      bogo-ops-per-second-usr-sys-time: 301268.069168
+      bogo-ops-per-second-real-time: 289436.375482
+      wall-clock-time: 62.631851
+      user-time: 60.171113
+      system-time: 0.000999
+      cpu-usage-per-instance: 96.072702
+      max-rss: 3312
+      primes-per-second: 292956.906501
+      primes-found: 18127936.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:01
+      time-hh-mm-ss: 10:57:03
+      epoch-secs: 1796147823
+      hostname: amd106
+      sysname: Linux
+      nodename: amd106
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 97799
+      totalram: 134639411200
+      freeram: 125435555840
+      sharedram: 107589632
+      bufferram: 415703040
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 15161082
+      bogo-ops-per-second-usr-sys-time: 298371.544896
+      bogo-ops-per-second-real-time: 242777.399793
+      wall-clock-time: 62.448490
+      user-time: 50.807762
+      system-time: 0.004999
+      cpu-usage-per-instance: 81.367478
+      max-rss: 3180
+      primes-per-second: 245487.682613
+      primes-found: 15161082.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:01
+      time-hh-mm-ss: 10:57:03
+      epoch-secs: 1796147823
+      hostname: amd106
+      sysname: Linux
+      nodename: amd106
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 97799
+      totalram: 134639411200
+      freeram: 125474230272
+      sharedram: 68943872
+      bufferram: 415703040
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 15908935
+      bogo-ops-per-second-usr-sys-time: 297939.140050
+      bogo-ops-per-second-real-time: 255513.703290
+      wall-clock-time: 62.262551
+      user-time: 53.395594
+      system-time: 0.000999
+      cpu-usage-per-instance: 85.760368
+      max-rss: 3312
+      primes-per-second: 258253.093189
+      primes-found: 15908935.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:01
+      time-hh-mm-ss: 10:57:03
+      epoch-secs: 1796147823
+      hostname: amd106
+      sysname: Linux
+      nodename: amd106
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 97799
+      totalram: 134639411200
+      freeram: 125435555840
+      sharedram: 107589632
+      bufferram: 415703040
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 12358180
+      bogo-ops-per-second-usr-sys-time: 305183.500081
+      bogo-ops-per-second-real-time: 199066.520489
+      wall-clock-time: 62.080655
+      user-time: 40.491261
+      system-time: 0.002999
+      cpu-usage-per-instance: 65.228468
+      max-rss: 3360
+      primes-per-second: 200717.984954
+      primes-found: 12358180.000000
+      digits-in-largest-prime: 9.000000
+
+...
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:01
+      time-hh-mm-ss: 10:57:03
+      epoch-secs: 1796147823
+      hostname: amd106
+      sysname: Linux
+      nodename: amd106
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 97799
+      totalram: 134639411200
+      freeram: 125452861440
+      sharedram: 93040640
+      bufferram: 415703040
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 9172248
+      bogo-ops-per-second-usr-sys-time: 308723.508919
+      bogo-ops-per-second-real-time: 148191.579580
+      wall-clock-time: 61.894529
+      user-time: 29.707236
+      system-time: 0.002999
+      cpu-usage-per-instance: 48.001391
+      max-rss: 3140
+      primes-per-second: 149104.772000
+      primes-found: 9172248.000000
+      digits-in-largest-prime: 9.000000
+
+...

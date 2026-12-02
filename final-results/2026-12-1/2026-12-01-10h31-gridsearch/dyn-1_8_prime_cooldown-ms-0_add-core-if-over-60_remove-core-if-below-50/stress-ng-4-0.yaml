@@ -1,0 +1,42 @@
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:01
+      time-hh-mm-ss: 10:33:42
+      epoch-secs: 1796146422
+      hostname: amd106
+      sysname: Linux
+      nodename: amd106
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 96398
+      totalram: 134639411200
+      freeram: 125436579840
+      sharedram: 100315136
+      bufferram: 413167616
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: prime
+      bogo-ops: 11496373
+      bogo-ops-per-second-usr-sys-time: 308783.985482
+      bogo-ops-per-second-real-time: 184967.917465
+      wall-clock-time: 62.153335
+      user-time: 37.229119
+      system-time: 0.001999
+      cpu-usage-per-instance: 59.902044
+      max-rss: 3272
+      primes-per-second: 186426.740234
+      primes-found: 11496373.000000
+      digits-in-largest-prime: 9.000000
+
+...

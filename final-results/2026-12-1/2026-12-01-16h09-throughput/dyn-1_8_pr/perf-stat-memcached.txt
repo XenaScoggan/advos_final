@@ -1,0 +1,12 @@
+# started on Tue Dec  1 16:16:33 2026
+
+
+ Performance counter stats for process id '1040463':
+
+          45893.62 msec task-clock                                                            
+           2003546      context-switches                                                      
+            351892      cpu-migrations                                                        
+               612      page-faults                                                           
+
+      43.761476872 seconds time elapsed
+

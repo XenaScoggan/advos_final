@@ -1,0 +1,12 @@
+# started on Tue Dec  1 13:52:03 2026
+
+
+ Performance counter stats for process id '868260':
+
+          72847.24 msec task-clock                                                            
+           2734122      context-switches                                                      
+             59733      cpu-migrations                                                        
+               613      page-faults                                                           
+
+      42.827367611 seconds time elapsed
+

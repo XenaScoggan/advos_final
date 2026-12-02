@@ -1,0 +1,18 @@
+# started on Wed Dec  2 02:23:36 2026
+
+
+ Performance counter stats for process id '1144614,1144623,1144632,1144641':
+
+        1671208.37 msec task-clock                                                            
+              4832      context-switches                                                      
+                44      cpu-migrations                                                        
+                 0      page-faults                                                           
+     5456812912817      cycles                                                                  (83.33%)
+    15527108539497      instructions                                                            (83.33%)
+       28116206050      cache-references                                                        (83.33%)
+          29917241      cache-misses                                                            (83.33%)
+          98273321      l2_cache_accesses_from_dc_misses                                        (83.33%)
+          25728530      l2_cache_misses_from_dc_misses                                          (83.33%)
+
+     418.551378246 seconds time elapsed
+

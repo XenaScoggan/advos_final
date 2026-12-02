@@ -1,0 +1,18 @@
+# started on Tue Dec  1 16:13:07 2026
+
+
+ Performance counter stats for process id '1035411':
+
+         173826.00 msec task-clock                                                            
+               579      context-switches                                                      
+                 5      cpu-migrations                                                        
+             37529      page-faults                                                           
+      567185698810      cycles                                                                  (83.33%)
+      578138679390      instructions                                                            (83.33%)
+      136063061260      cache-references                                                        (83.33%)
+       86637175631      cache-misses                                                            (83.33%)
+      122386923463      l2_cache_accesses_from_dc_misses                                        (83.33%)
+       86492758948      l2_cache_misses_from_dc_misses                                          (83.33%)
+
+      43.562544661 seconds time elapsed
+
