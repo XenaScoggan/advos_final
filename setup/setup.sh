@@ -5,14 +5,26 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 sudo apt update
 
 sudo apt install -y \
-  stress-ng linux-tools-common linux-tools-generic \
+  linux-tools-common linux-tools-generic \
   bpftrace build-essential autoconf automake \
   git clang llvm libelf-dev libbpf-dev libpcre2-dev libevent-dev pkg-config zlib1g-dev \
   pkg-config linux-headers-$(uname -r) sysstat time python3-venv \
-  cmake libgoogle-perftools-dev libnuma-dev sshpass autoconf automake
+  cmake libgoogle-perftools-dev libnuma-dev libgmp-dev sshpass autoconf automake
 
 # workload
 sudo apt install -y memcached libmemcached-tools
+
+# Ubuntu 24.04 ships stress-ng 0.17.06, which has no --prime stressor.
+if ! stress-ng --prime 1 --timeout 1 --metrics-brief 2>&1 | grep -q 'skipped: 0'; then
+	sudo apt-get remove -y stress-ng
+	cd "$root/.."
+	if [[ ! -d stress-ng ]]; then
+		git clone --depth 1 --branch V0.18.04 https://github.com/ColinIanKing/stress-ng.git
+	fi
+	make -C stress-ng clean
+	make -C stress-ng -j"$(nproc)"
+	sudo make -C stress-ng install
+fi
 
 if [[ ! -d "$root/.venv" ]]; then
 	python3 -m venv "$root/.venv"

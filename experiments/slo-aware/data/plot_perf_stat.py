@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot perf stat counters for memcached and gapbs on one chart."""
+"""Plot perf stat counters for memcached and the sideload (gapbs or stress-ng) on one chart."""
 
 import re
 import sys
@@ -13,6 +13,7 @@ FIELDS = (
     ("page-faults", "page-faults"),
     ("cycles", "cycles"),
     ("instructions", "instructions"),
+    ("cache-references", "cache-references"),
     ("cache-misses", "cache-misses"),
     ("l2_cache_accesses_from_dc_misses", "L2 accesses from L1 miss"),
     ("l2_cache_misses_from_dc_misses", "L2 misses"),
@@ -44,7 +45,16 @@ def plot(series, dest, label=""):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    parsed = [(name, *parse_perf_stat(path)) for name, path in series]
+    parsed = []
+    for name, path in series:
+        # One perf run that could not attach must not cost the other plots of the run.
+        try:
+            parsed.append((name, *parse_perf_stat(path)))
+        except (OSError, SystemExit) as error:
+            print(f"⚠️  perf counters for {name} left out of {Path(dest).name}: {error}")
+    if not parsed:
+        print(f"⚠️  no perf counters to plot, {Path(dest).name} not written")
+        return
     fields = [
         (field, title)
         for field, title in FIELDS

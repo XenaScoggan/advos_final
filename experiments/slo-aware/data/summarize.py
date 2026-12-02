@@ -97,6 +97,8 @@ def parse_mpstat_avg(path):
             continue
         if columns is None or len(parts) <= time_tokens:
             continue
+        if any(columns[name] >= len(parts) for name in MPSTAT_FIELDS):
+            continue
         cpu = parts[time_tokens]
         if cpu == "all" or not cpu.isdigit():
             continue

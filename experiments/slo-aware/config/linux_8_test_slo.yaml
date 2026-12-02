@@ -1,0 +1,19 @@
+extends:
+  - templates/base.yaml
+
+experiment:
+  name: EEVDF scheduler with 8 cores (No sideload)
+  cores: 8
+  scenario: big_steps
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4
+
+gapbs:
+  enabled: false
+
+stress_ng:
+  enabled: false

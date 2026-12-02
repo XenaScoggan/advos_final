@@ -2,25 +2,31 @@ experiment:
   name: EEVDF scheduler with 4 cores
   cores: 4
   sched: linux
-  slo-us: 1000
+  slo-us: 600
   # config/scenarios/<name>.json
   scenario: changing
 
   # dyn-1 only
   config:
     batch-background-jobs:
-      enabled: true
+      # TODO: currently it causes kworker to fail to run on steps scenario
+      enabled: false 
       cooldown-ms: 2000
     # floor: 2
     minimum-cores:
       # for floor, must be at least 1, else memcached may not run at all
       - p99-above-ms: 0
+        cores: 1
+      - p99-above-ms: 300
         cores: 2
       - p99-above-ms: 500
         cores: 4
     shedding:
-      cooldown-ms: 3000
+      cooldown-ms: 0
       stop-at-p99-above-ms: 600
+    utilization:
+      add-core-if-over: 70
+      remove-core-if-below: 50
     rise:
       add-core-every-x-ms: 100
 
@@ -35,8 +41,9 @@ memcached:
 
 # anything from `~/code/memtier_benchmark/memtier_benchmark  --help` can go here
 memtier_benchmark:
-  # Host reaches memcached through the 4-queue tap, not the 1-queue user NIC.
-  server: 192.168.100.2
+  # Memcached listens on this machine. 127.0.0.1 stays on the loopback path,
+  # so client traffic does not cross a virtio tap or a physical NIC.
+  server: 127.0.0.1
   port: 11211
   protocol: memcache_text
   threads: 2
@@ -69,8 +76,9 @@ perf-memcached:
     - cpu-migrations
     - page-faults
 
-# The sideload barely switches, so it also gets cycles, instructions,
-# and the L2 events. An L2 miss here is a request that leaves for L3 and DRAM.
+# The sideload barely switches, so it also gets cycles, instructions and
+# cache events. Events this machine's perf cannot count are left out at run
+# time with a warning (runner/perf.py), so one list serves every node type.
 perf-sideload:
   event:
     - task-clock
@@ -78,9 +86,13 @@ perf-sideload:
     - cpu-migrations
     - page-faults
     # hardware counters: (EXPENSIVE, on every switch the kernel has to save those registers)
-    # On this EPYC an L2 miss is the request that leaves for L3 and DRAM.
-    # LLC-load-misses is not a counter here.
     - cycles
     - instructions
+    # Generic cache events, on AMD and Intel. On Intel, cache-misses are
+    # last-level cache misses: requests that go to DRAM.
+    - cache-references
+    - cache-misses
+    # AMD EPYC only: an L2 miss is the request that leaves for L3 and DRAM.
+    # LLC-load-misses is not a counter there. Left out on Intel nodes.
     - l2_cache_accesses_from_dc_misses
     - l2_cache_misses_from_dc_misses

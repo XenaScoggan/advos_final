@@ -46,6 +46,9 @@ def parse_mpstat(path, cpus=None):
             continue
         if len(parts) <= time_tokens:
             continue
+        # mpstat is killed mid-line at the end of the run.
+        if any(columns[name] >= len(parts) for name in FIELDS):
+            continue
         cpu = parts[time_tokens]
         if wanted is None:
             if cpu != "all":
@@ -93,6 +96,8 @@ def plot(path, dest, cpus=None, label=""):
     figure, axis = plt.subplots(figsize=(10, 5))
     for name in FIELDS:
         axis.plot(elapsed, series[name], label=name)
+    total = [100.0 - idle for idle in series["idle"]]
+    axis.plot(elapsed, total, label="total util", color="black", linewidth=2.5)
     axis.set_title(f"CPU utilizations - {label}")
     axis.set_xlabel("time (s)")
     axis.set_ylabel("% average CPU")

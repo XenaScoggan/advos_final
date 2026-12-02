@@ -6,20 +6,6 @@ experiment:
   name: "Dyn-1 scheduler ablation: full scheduler (Prime sideload)"
   cores: 8
   sched: dyn-1
-  config:
-    batch-background-jobs:
-      enabled: true
-      cooldown-ms: 2000
-    minimum-cores:
-      - p99-above-ms: 0
-        cores: 2
-      - p99-above-ms: 500
-        cores: 4
-    shedding:
-      cooldown-ms: 3000
-      stop-at-p99-above-ms: 600
-    rise:
-      add-core-every-x-ms: 100
 
 memcached:
   threads: 8

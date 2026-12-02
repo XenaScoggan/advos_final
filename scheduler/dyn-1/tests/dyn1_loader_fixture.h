@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <algorithm>
 #include <cstdlib>
+#include <functional>
 #include <regex>
 #include <string>
 #include <vector>
@@ -25,10 +26,11 @@ class Dyn1Loader : public ::testing::Test {
     online_ = dir_ + "/online";
     feedback_ = dir_ + "/slo-feedback";
     side_ = dir_ + "/side-cores";
+    stat_ = dir_ + "/stat";
     seam_set_online_file(online_.c_str());
   }
   void TearDown() override {
-    for (auto f : {online_, feedback_, side_, side_ + ".tmp", feedback_ + ".tmp"}) ::unlink(f.c_str());
+    for (auto f : {online_, feedback_, side_, side_ + ".tmp", feedback_ + ".tmp", stat_}) ::unlink(f.c_str());
     ::rmdir(dir_.c_str());
   }
   void set_online(const std::string &list) { live::write_file(online_, list + "\n"); }
@@ -54,7 +56,38 @@ class Dyn1Loader : public ::testing::Test {
   void feed(unsigned seq, unsigned p99_us, unsigned slo_us = kSlo) {
     ASSERT_TRUE(live::write_feedback(feedback_, seq, p99_us, slo_us));
   }
-  void tick(int n = 1) { for (int i = 0; i < n; i++) seam_read_feedback(); }
+  // Percent idle of the cores memcached holds. Side cores in the fake /proc/stat stay busy.
+  void use_idle(int pct) {
+    idle_for_ = [pct](unsigned) { return pct; };
+    seam_set_stat_file(stat_.c_str());
+  }
+  void use_idle_for(std::function<int(unsigned)> fn) {
+    idle_for_ = std::move(fn);
+    seam_set_stat_file(stat_.c_str());
+  }
+  // Limits each time the core count changes, then `hold` ticks with no change.
+  std::vector<unsigned> watch_sheds(int hold = 700) {
+    std::vector<unsigned> changed;
+    unsigned prev = limit();
+    int steady = 0;
+    for (int i = 0; i < 6000 && steady < hold; i++) {
+      tick();
+      if (limit() != prev) {
+        changed.push_back(limit());
+        prev = limit();
+        steady = 0;
+      } else {
+        steady++;
+      }
+    }
+    return changed;
+  }
+  void tick(int n = 1) {
+    for (int i = 0; i < n; i++) {
+      publish_idle();
+      seam_read_feedback();
+    }
+  }
   unsigned limit() const { return state().limit; }
   seam_loader_state state() const { seam_loader_state s; seam_state_get(&s); return s; }
   // limit after each of n ticks of the current feedback
@@ -68,9 +101,36 @@ class Dyn1Loader : public ::testing::Test {
   std::string slurp(const std::string &p) const { return live::read_file(p); }
   bool exists(const std::string &p) const { struct stat sb; return stat(p.c_str(), &sb) == 0; }
 
+  void publish_idle() {
+    if (!idle_for_)
+      return;
+    unsigned cap = state().cap;
+    unsigned cores = limit();
+    int pct = idle_for_(cores);
+    if (pct < 0)
+      pct = 0;
+    if (pct > 100)
+      pct = 100;
+    if (user_.size() < cap) {
+      user_.resize(cap);
+      idle_.resize(cap);
+    }
+    std::string body;
+    for (unsigned cpu = 0; cpu < cap; cpu++) {
+      unsigned add_idle = cpu < cores ? static_cast<unsigned>(pct) * 10 : 0;
+      user_[cpu] += 1000 - add_idle;
+      idle_[cpu] += add_idle;
+      body += "cpu" + std::to_string(cpu) + " " + std::to_string(user_[cpu]) +
+              " 0 0 " + std::to_string(idle_[cpu]) + " 0 0 0 0 0 0\n";
+    }
+    ASSERT_TRUE(live::write_file(stat_, body));
+  }
+
   std::vector<std::string> args_;
   std::vector<char *> argv_;
-  std::string dir_, online_, feedback_, side_;
+  std::string dir_, online_, feedback_, side_, stat_;
+  std::function<int(unsigned)> idle_for_;
+  std::vector<unsigned long long> user_, idle_;
   unsigned baseline_limit_writes_ = 0;
 };
 #endif

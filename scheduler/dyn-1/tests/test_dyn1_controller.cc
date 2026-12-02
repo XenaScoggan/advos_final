@@ -34,7 +34,9 @@ TEST_F(Dyn1Controller, MemcachedNeverDropsBelowAQuarterOfTheTestSet) {
   EXPECT_EQ(ticks(30), Limits(30, 2u));
   fill_to_cap();
   feed(2000, 10);
-  Limits seen = ticks(12);
+  use_idle(100);
+  Limits seen = watch_sheds();
+  ASSERT_FALSE(seen.empty()) << str(seen);
   EXPECT_EQ(seen.back(), 2u) << str(seen);
   EXPECT_GE(*std::min_element(seen.begin(), seen.end()), 2u);
 }
@@ -122,15 +124,15 @@ TEST_F(Dyn1Controller, ALargeRiseNeverExceedsTheTestSet) {
 TEST_F(Dyn1Controller, BetweenHalfAndSixtyPercentItShedsButNotThroughHalf) {
   fill_to_cap();
   feed(2000, 550);                                      // 50 % <= p99 < 60 %
-  Limits seen = ticks(8);
-  EXPECT_EQ(seen, (Limits{7, 6, 5, 4, 4, 4, 4, 4})) << str(seen);
+  use_idle(100);
+  EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5, 4}));
 }
 
 TEST_F(Dyn1Controller, BelowHalfTheSloItShedsAllTheWayToTheFloor) {
   fill_to_cap();
   feed(2000, 400);
-  Limits seen = ticks(9);
-  EXPECT_EQ(seen, (Limits{7, 6, 5, 4, 3, 2, 2, 2, 2})) << str(seen);
+  use_idle(100);
+  EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5, 4, 3, 2}));
 }
 
 TEST_F(Dyn1Controller, BetweenSixtyAndEightyPercentItHolds) {
@@ -141,13 +143,14 @@ TEST_F(Dyn1Controller, BetweenSixtyAndEightyPercentItHolds) {
   EXPECT_EQ(ticks(10), Limits(10, 8u));
 }
 
-// The loop keeps evaluating the same sample, so a core granted for a rise is shed again at one core
-// per 100 ms tick while p99 stays under 60 % (README: shed "only when p99 is below 60 % of the SLO").
+// The same sample keeps being read. A core granted for a rise is shed back, one core per cooldown,
+// while p99 stays under 60 % and the memcached cores are idle.
 TEST_F(Dyn1Controller, ACoreGrantedForARiseIsShedAgainWhileP99StaysUnderSixtyPercent) {
   feed(1, 100); tick();
   feed(2, 300); tick();
   ASSERT_EQ(limit(), 4u);
-  EXPECT_EQ(ticks(3), (Limits{3, 2, 2}));
+  use_idle(100);
+  EXPECT_EQ(watch_sheds(), (Limits{3, 2}));
 }
 
 // ---------------------------------------------------------------------- a sample keeps acting
@@ -155,8 +158,116 @@ TEST_F(Dyn1Controller, ANewSampleReplacesTheDecisionOfTheOldOne) {
   feed(1, 900);
   EXPECT_EQ(ticks(2), (Limits{5, 6}));
   feed(2, 100);                                         // latency recovered
-  Limits seen = ticks(5);
-  EXPECT_EQ(seen, (Limits{5, 4, 3, 2, 2})) << str(seen);
+  use_idle(100);
+  EXPECT_EQ(watch_sheds(), (Limits{5, 4, 3, 2}));
+}
+
+// ---------------------------------------------------------------------- idle headroom, with the cooldown
+TEST_F(Dyn1Controller, BusyCoresDoNotShedHoweverLongThePlateau) {
+  fill_to_cap();
+  feed(2000, 100);
+  use_idle(0);
+  tick(700);
+  EXPECT_EQ(limit(), 8u);
+}
+
+TEST_F(Dyn1Controller, JustUnderTheIdleThresholdDoesNotShed) {
+  fill_to_cap();
+  feed(2000, 100);
+  use_idle(40);                                         // 60% busy: at remove_below_pct, not below it
+  tick(700);
+  EXPECT_EQ(limit(), 8u);
+}
+
+TEST_F(Dyn1Controller, JustOverTheIdleThresholdShedsOneThenHolds) {
+  fill_to_cap();
+  feed(2000, 100);
+  use_idle(41);                                         // 59% busy: below 60%
+  EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5, 4, 3, 2}));
+}
+
+TEST_F(Dyn1Controller, ShedsOnlyWhileTheCoresLeftBehindStayUnderTheCap) {
+  fill_to_cap();
+  feed(2000, 100);
+  use_idle_for([](unsigned cores) { return cores >= 6 ? 45 : 35; });
+  EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5})) << "55% busy sheds 8->5; 65% busy at 5 cores holds";
+}
+
+TEST_F(Dyn1Controller, BusyCoresGrowOnePerWindowWhileP99StaysFlat) {
+  feed(1, 200);                                         // under every p99 growth rule
+  tick();
+  ASSERT_EQ(limit(), 2u);
+  use_idle(0);
+  unsigned prev = limit();
+  int growths = 0;
+  for (int i = 0; i < 20 && growths < 2; i++) {
+    tick();
+    if (limit() == prev)
+      continue;
+    EXPECT_EQ(limit() - prev, 1u);
+    prev = limit();
+    growths++;
+  }
+  EXPECT_EQ(growths, 2);
+  EXPECT_EQ(limit(), 4u);
+}
+
+TEST_F(Dyn1Controller, AtTheUtilCapAFlatP99DoesNotGrow) {
+  feed(1, 200);
+  tick();
+  use_idle(20);                                         // 80% busy: the cap, not over it
+  tick(700);
+  EXPECT_EQ(limit(), 2u);
+}
+
+TEST_F(Dyn1Controller, JustOverTheUtilCapGrowsOneCore) {
+  feed(1, 200);
+  tick();
+  use_idle(19);                                         // 81% busy
+  int grew_at = -1;
+  unsigned prev = limit();
+  for (int i = 0; i < 10; i++) {
+    tick();
+    if (limit() == prev)
+      continue;
+    grew_at = i;
+    EXPECT_EQ(limit(), 3u);
+    break;
+  }
+  EXPECT_GE(grew_at, 0);
+  EXPECT_LE(grew_at, 3);
+}
+
+TEST_F(Dyn1Controller, AShortIdleDoesNotShed) {
+  fill_to_cap();
+  feed(2000, 100);
+  use_idle(100);
+  tick(250);                                            // arms the 3000 ms cooldown without finishing it
+  EXPECT_EQ(limit(), 8u);
+  use_idle(0);                                          // the gap ends before the cooldown does
+  tick(350);
+  EXPECT_EQ(limit(), 8u);
+}
+
+TEST_F(Dyn1Controller, CooldownSpacesShedsEvenWhenIdleWouldAllowEveryTick) {
+  fill_to_cap();
+  feed(2000, 100);
+  use_idle(100);
+  unsigned prev = limit();
+  int since = 0, gaps = 0;
+  for (int i = 0; i < 1000 && gaps < 2; i++) {
+    tick();
+    since++;
+    if (limit() == prev)
+      continue;
+    EXPECT_EQ(prev - limit(), 1u);
+    EXPECT_GE(since, 300) << "the 3000 ms cooldown between sheds";
+    EXPECT_LE(since, 305) << "plus the baseline read after the previous shed";
+    since = 0;
+    prev = limit();
+    gaps++;
+  }
+  EXPECT_EQ(gaps, 2);
 }
 
 // ---------------------------------------------------------------------- what the BPF side reads

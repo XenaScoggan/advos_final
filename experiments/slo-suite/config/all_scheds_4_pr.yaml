@@ -1,12 +1,13 @@
 experiments:
   cores: 4
-  slo-us: 1000
+  slo-us: 600
 
 schedulers:
   - linux
   - linux-static
   - lab3-idhibhat
   - dyn-1
+  - lab3-aless
 
 sideloads:
   - pr

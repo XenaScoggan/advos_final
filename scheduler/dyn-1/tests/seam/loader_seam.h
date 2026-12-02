@@ -1,6 +1,6 @@
 /* Handle on the REAL userspace loader (scheduler/dyn-1/scx_dyn1.c) compiled for the host.
- * The loader's source is included verbatim by loader_seam.c, with only main(), fopen() and usleep()
- * redirected, and libbpf / <scx/common.h> / the skeleton replaced by in-memory fakes. So the tests
+ * The loader's source is included verbatim by loader_seam.c, with only main(), fopen(), usleep() and
+ * clock_gettime() redirected, and libbpf / <scx/common.h> / the skeleton replaced by in-memory fakes. So the tests
  * exercise the code that actually ships, not a copy of it. */
 #ifndef LOADER_SEAM_H
 #define LOADER_SEAM_H
@@ -28,6 +28,7 @@ extern "C" {
     /* the machine as the loader sees it */
     void seam_set_possible_cpus(int n);                       /* libbpf_num_possible_cpus() (<= 16) */
     void seam_set_online_file(const char *path);              /* stands for /sys/devices/system/cpu/online */
+    void seam_set_stat_file(const char *path);                /* stands for /proc/stat; NULL means "no sample" */
     void seam_set_loop_iterations(int n);                     /* main loop runs n times, then "the scheduler exits" */
     void seam_set_runnable(unsigned cls, unsigned value);     /* fake BPF maps the report reads */
     void seam_set_cpu_class(unsigned cpu, unsigned cls);

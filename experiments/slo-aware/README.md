@@ -12,11 +12,18 @@ you can create new YAMLs in the `config` folder to run different experiments.
 
 ### dyn-1 ablations
 ```bash
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/cooldown_3s.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/cooldown_3s_burst.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/floor_1_bigbursts.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/floor_2.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/full_dyn-1_bigbursts.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/full_dyn-1_burst.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/full_dyn-1.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/floor-1.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no-batching.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no-shed-cooldown.yaml
-.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/rise-every-200ms.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no_util.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/no_util_burst.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/rise_every_200ms.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/rise_every_50ms.yaml
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1-ablation/rise_every_200ms_bigbursts.yaml
 
 ```
 
@@ -34,7 +41,7 @@ sudo systemctl status memcached
 echo stats | nc localhost 11211
 ```
 
-## memcached client aka memtier_benchmark (on HOST machine)
+## memcached client aka memtier_benchmark (every core after the test set, except the last)
 ```bash
 # see all options in memtier_benchmark
 ~/code/memtier_benchmark/memtier_benchmark --help
@@ -48,21 +55,18 @@ cd ~/code/gapbs
 ```
 
 ## CPU allocation
-### test cores
-Memcached server and GAPBS compete for CPU resources
-- memcached server
-- GAPBS e.g. PageRank
+SMT is turned off, then online CPUs are split in order:
 
-The runner puts those cores in an exclusive cpuset partition (`root`, so load balancing stays on). linux and dyn-1 share one partition for the whole test set. linux-static gets one partition per workload. perf, mpstat, and the dyn-1 loader stay on the other cores.
+1. The first `experiment.cores` CPUs are the cores under test. Memcached and the sideload stay there, in an exclusive cpuset (`root`, so load balancing stays on). linux and dyn-1 share one partition. linux-static gets one partition per workload.
+2. Every remaining CPU except the last is memtier only, in its own exclusive cpuset.
+3. The last CPU runs perf, mpstat, the scheduler loader, and ordinary OS work.
 
-### other cores
-- memcached client
-- workload generator
-- perf / monitoring
+Memcached, the sideload, memtier, perf, and mpstat all run on this machine. Memtier talks to memcached at `127.0.0.1`. A virtio NIC is pinned only when this process is actually inside a guest.
 
 
 ### TODO:
 - other tools? e.g. bpftrace (optional since high overhead)
+- gridsearch on policy (find high throughput that doesnt violate the slo)
 
 ```bash
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_pr.yaml
@@ -75,4 +79,11 @@ The runner puts those cores in an exclusive cpuset partition (`root`, so load ba
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_prime.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux-static_8_prime.yaml
 .venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_prime.yaml
+
+# test slo
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/linux_8_test_slo.yaml
+
+# break slo
+.venv/bin/python experiments/slo-aware/main.py --config experiments/slo-aware/config/dyn-1_8_prime_steps.yaml
+
 ```

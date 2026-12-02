@@ -1,0 +1,11 @@
+experiments:
+  cores: 8
+  slo-us: 600
+
+jobs:
+  - ../slo-aware/config/dyn-2-ablation/full_dyn-2.yaml
+  - ../slo-aware/config/dyn-2-ablation/no-borrowing.yaml
+  - ../slo-aware/config/dyn-2-ablation/prime-sideload.yaml
+  - ../slo-aware/config/dyn-2-ablation/long-borrow-slice.yaml
+  - ../slo-aware/config/dyn-2-ablation/slow-shrink.yaml
+  - ../slo-aware/config/dyn-2-ablation/delay-high-100us.yaml

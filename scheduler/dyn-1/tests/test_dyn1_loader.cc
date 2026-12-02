@@ -166,7 +166,7 @@ TEST_F(Dyn1Loader, LoopReadsFeedbackAndReportsEveryHundredMilliseconds) {
   std::string out = testing::internal::GetCapturedStdout();
   EXPECT_EQ(seam_attaches(), 1u);
   EXPECT_EQ(seam_link_destroys(), 1u) << "detached once the loop ends";
-  EXPECT_EQ(seam_sleeps(), 3u) << "one 100 ms sleep per iteration";
+  EXPECT_EQ(seam_sleeps(), 3u) << "one 10 ms sleep per iteration";
   size_t reports = 0;
   for (size_t p = out.find("slo_limit="); p != std::string::npos; p = out.find("slo_limit=", p + 1)) reports++;
   EXPECT_EQ(reports, 4u) << "3 iterations + the final report after detaching\n" << out;
@@ -188,7 +188,7 @@ TEST_F(Dyn1Loader, ReportIsOneLineWithTheDocumentedKeysInOrder) {
   std::string line = capture_report();
   std::regex format("^slo_runnable=\\d+ side_runnable=\\d+ other_runnable=\\d+ slo_cpus=\\S+ slo_limit=\\d+ "
                     "p99_us=\\d+ slo_us=\\d+ enq_slo=\\d+ enq_side=\\d+ enq_other=\\d+ local=\\d+ "
-                    "batch_switches=\\d+ batch_jobs=\\d+ dt_ms=100\\n$");
+                    "batch_switches=\\d+ batch_jobs=\\d+ dt_ms=10 idle_pct=\\d+\\n$");
   EXPECT_TRUE(std::regex_match(line, format)) << line;
 }
 
@@ -233,7 +233,7 @@ TEST_F(Dyn1Loader, ReportMatchesWhatPlotCpusPyParses) {
   ASSERT_TRUE(std::regex_search(line, m, std::regex("slo_cpus=(\\S+)"))) << line;
   EXPECT_EQ(m[1].str(), "0,2,4");
   ASSERT_TRUE(std::regex_search(line, m, std::regex("dt_ms=(\\d+)"))) << line;
-  EXPECT_EQ(m[1].str(), "100");
+  EXPECT_EQ(m[1].str(), "10");
 
   std::string py = live::read_file(std::string(SCHEDULER_DIR) + "/../../experiments/slo-aware/data/plot_cpus.py");
   if (py.empty()) GTEST_SKIP() << "plot_cpus.py not found next to the scheduler";

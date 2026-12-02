@@ -2,13 +2,15 @@
 
 Cpuset stops everyone you did not launch from using the test cores. taskset only limits the one process it wraps.
 
-- linux/dyn-1: memcached and GAPBS in one partition
+- linux, dyn-1, dyn-2: memcached and the side load in one partition
 - linux-static: 2 partitions, one for each workload
 
 The partition type is "root": other userspace and unbound kernel work
 leave these CPUs, and load balancing stays on.
 
-perf, mpstat, and the scheduler loader stay in the parent, on the monitor CPUs.
+perf, mpstat, the scheduler loader, and OS background work stay in the parent,
+on the monitor CPUs. Memtier has its own partition so it cannot land on the
+cores under test and the OS cannot land on the memtier cores.
 """
 
 import subprocess
@@ -39,6 +41,8 @@ class Cpusets:
     def prepare(self, groups):
         """Create member cgroups. `groups` is (name, cpu list). Partition comes later."""
         self._enable()
+        for stale in sorted(ROOT.glob("advos-*")):
+            self._clear(stale)
         for name, cpus in groups:
             path = ROOT / name
             self._clear(path)

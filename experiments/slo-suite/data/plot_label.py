@@ -8,6 +8,7 @@ LABELS = (
     ("linux", "#1f77b4"),
     ("linux-static", "#ff7f0e"),
     ("dyn-1", "#2ca02c"),
+    ("dyn-2", "#d62728"),
 )
 
 
@@ -19,7 +20,9 @@ def plot(dest):
     from matplotlib.patches import Patch
 
     figure = plt.figure(figsize=(8, 1.1))
-    handles = [Patch(facecolor=color, edgecolor=color, label=name) for name, color in LABELS]
+    handles = [
+        Patch(facecolor=color, edgecolor=color, label=name) for name, color in LABELS
+    ]
     legend = figure.legend(
         handles=handles,
         loc="center",

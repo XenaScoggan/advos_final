@@ -4,6 +4,7 @@ from pathlib import Path
 
 from config.config import Config
 from data.plot_cpu_util_heatmap import plot as plot_cpu_util
+from data.plot_cpus import has_cpu_reports
 from data.plot_cpus import plot as plot_cpus
 from data.plot_gapbs import plot as plot_gapbs
 from data.plot_memcached import plot as plot_memcached
@@ -15,17 +16,25 @@ from data.plot_overlay import plot as plot_overlay
 from data.plot_perf_stat import plot as plot_perf
 from data.plot_stress_ng import plot as plot_stress
 from data.summarize import summarize
+from runner.cgroups import Cgroups
+from runner.cpuset import ROOT as CGROUP_ROOT
 from runner.cpuset import Cpusets
 from runner.gapbs import Gapbs
 from runner.memcached import Memcached
 from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.perf import Perf, memcached_pid
-from runner.scheduler.sched_load import SchedLoad, hooks
+from runner.scheduler.sched_load import CGROUP_SCHEDS, SchedLoad, hooks
 from runner.stress_ng import StressNg
-from runner.vm import disable_smt, online_cpus, setup_receive
+from runner.vm import disable_smt, online_cpus, setup_receive, virtio_nics
 
 HERE = Path(__file__).resolve().parents[1]
+
+PARTITIONED = ("linux-static", "custom_static")
+# One core stays with perf, mpstat, and the scheduler loader. Memtier takes every
+# online CPU after the test set, still in its own exclusive cpuset.
+MONITOR_CORES = 1
+MEMTIER_GROUP = "advos-memtier"
 
 
 class Experiment:
@@ -38,18 +47,22 @@ class Experiment:
         self.gapbs = Gapbs()
         self.stress = StressNg()
         self.mpstat = Mpstat()
+        self.mpstat_memtier = Mpstat()
         self.perf = Perf()
         self.sched_load = SchedLoad()
         self.cpusets = Cpusets()
+        self.cgroups = Cgroups()
 
     def cleanup(self):
         self.memcached.stop()
         self.gapbs.stop()
         self.stress.stop()
         self.mpstat.stop()
+        self.mpstat_memtier.stop()
         self.perf.stop()
         self.sched_load.stop()
         self.cpusets.stop()
+        self.cgroups.destroy()
 
     def _validate_cores(self, online):
         if (
@@ -58,16 +71,21 @@ class Experiment:
             or self.cores < 1
         ):
             raise SystemExit("cores must be a positive integer")
-        if self.cores >= online:
+        need = self.cores + MONITOR_CORES
+        if need >= online:
             raise SystemExit(
-                f"cores must be less than {online} so mpstat and perf have a CPU left"
+                f"need at least {need + 1} online CPUs "
+                f"({self.cores} test + 1 memtier + {MONITOR_CORES} for perf/mpstat), "
+                f"have {online}"
             )
 
     def _partition(self, test):
-        """CPU lists for memcached and the sideload. linux-static gives each its own cores."""
-        if self.sched != "linux-static":
-            shared = ",".join(str(cpu) for cpu in test)
+        """CPU lists for memcached and gapbs. linux-static gives each its own cores."""
+        shared = ",".join(str(cpu) for cpu in test)
+        # we now check for both static partition. Use tests if not static
+        if self.sched not in PARTITIONED:
             return shared, shared
+
         memcached_cores = self.config.memcached_cores
         if self.config.stress_enabled:
             side_name, side_cores = "stress-ng-cores", self.config.stress_cores
@@ -84,6 +102,10 @@ class Experiment:
                 f"memcached-cores ({memcached_cores}) + {side_name} ({side_cores}) "
                 f"must equal {len(test)} test cores"
             )
+        # split enforced by BPF during custom_static
+        if self.sched == "custom_static":
+            return shared, shared
+
         memcached = ",".join(str(cpu) for cpu in test[:memcached_cores])
         side = ",".join(str(cpu) for cpu in test[memcached_cores:])
         return memcached, side
@@ -93,10 +115,16 @@ class Experiment:
         cpus = online_cpus()
         self._validate_cores(len(cpus))
         test = cpus[: self.cores]
-        monitor = cpus[self.cores :]
+        client = cpus[self.cores : -MONITOR_CORES]
+        monitor = cpus[-MONITOR_CORES:]
         memcached_cpus, side_cpus = self._partition(test)
-        setup_receive(test, [int(cpu) for cpu in memcached_cpus.split(",")])
+        nics = virtio_nics()
+        if nics:
+            setup_receive(test, [int(cpu) for cpu in memcached_cpus.split(",")])
+        else:
+            print("📡 local memcached; no virtio NIC to pin")
         test_cpus = ",".join(str(cpu) for cpu in test)
+        memtier_cpus = ",".join(str(cpu) for cpu in client)
         mon_cpus = ",".join(str(cpu) for cpu in monitor)
 
         if out is None:
@@ -110,7 +138,22 @@ class Experiment:
         feedback = out / "slo-feedback"
         hook = hooks(self.sched)
         extra = hook.extra_args(self.config, self.cores, out) if hook else []
-        self.sched_load.start(out, self.sched, mon_cpus, extra)
+
+        # we create the cgroups before the loader opens, since it must read the BE id
+        lc_cgroup = be_cgroup = None
+        if self.sched in CGROUP_SCHEDS:
+            lc_cgroup, be_cgroup = self.cgroups.create()
+
+        self.sched_load.start(
+            out,
+            self.sched,
+            mon_cpus,
+            feedback=feedback,
+            cores=self.cores,
+            be_cgroup=be_cgroup,
+            lc_cpus=self.config.memcached_cores,
+            extra=extra,
+        )
         side_on = self.config.gapbs_enabled or self.config.stress_enabled
         if self.sched == "linux-static":
             groups = [("advos-memcached", memcached_cpus)]
@@ -118,11 +161,13 @@ class Experiment:
                 groups.append(("advos-side", side_cpus))
         else:
             groups = [("advos-test", test_cpus)]
+        groups.append((MEMTIER_GROUP, memtier_cpus))
         self.cpusets.prepare(groups)
 
-        self.memcached.start(out, memcached_cpus, self.config.memcached_args)
+        self.memcached.start(out, memcached_cpus, self.config.memcached_args, lc_cgroup)
         memcached_group = groups[0][0]
         self.cpusets.add(memcached_group, [memcached_pid()])
+
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
         if self.sched == "linux-static":
@@ -147,6 +192,7 @@ class Experiment:
                 self.config.gapbs_options,
                 side_workers,
                 side_file,
+                be_cgroup,
             )
             self.cpusets.add(side_group, self.gapbs.pids())
         if self.config.stress_enabled:
@@ -167,8 +213,12 @@ class Experiment:
         for name, cpus in groups:
             print(f"🔒 exclusive cpuset {name} on {cpus}")
 
-        print(f"⏰ recording mpstat/perf for CPUs {test_cpus} (tools on {mon_cpus})...")
+        print(
+            f"⏰ recording mpstat/perf for CPUs {test_cpus} "
+            f"and memtier {memtier_cpus} (tools on {mon_cpus})..."
+        )
         self.mpstat.start(out, test_cpus, mon_cpus)
+        self.mpstat_memtier.start(out, memtier_cpus, mon_cpus, "mpstat-memtier.txt")
         perf_logs = [("memcached", out / "perf-stat-memcached.txt")]
         self.perf.start(
             out, mon_cpus, self.config.perf_memcached_args, memcached_pid(), "memcached"
@@ -191,25 +241,33 @@ class Experiment:
                 self.stress.pids(),
                 "stress-ng",
             )
-        print("✅ Memcached client is running on HOST machine (outside this VM)")
+        print(f"✅ memtier on cores {memtier_cpus}")
         self.memtier.run(
             out,
-            self.config.cloudlab_username,
             self.config.memtier_args,
             self.config.scenario,
+            memtier_cpus,
+            CGROUP_ROOT / MEMTIER_GROUP,
             feedback,
             self.config.slo_us,
         )
         self.perf.stop()
         self.mpstat.stop()
-        # Spare workers are SIGSTOPped, and dyn-1 may be using every core for
-        # memcached. Detach first so those workers can run and write counters.
+        self.mpstat_memtier.stop()
+        # Spare workers are SIGSTOPped, and a dynamic scheduler may be using every
+        # core for memcached. Detach first so those workers can run and write counters.
         self.sched_load.stop()
         self.gapbs.stop()
         self.stress.stop()
 
         print("✅ done memtier, plotting metrics...")
         plot_mpstat(out / "mpstat.txt", out / "mpstat.png", test, self.config.label)
+        plot_mpstat(
+            out / "mpstat-memtier.txt",
+            out / "mpstat-memtier.png",
+            client,
+            f"{self.config.label} (memtier)",
+        )
         plot_cpu_util(out / "mpstat.txt", out / "cpu-util.png", self.config.label)
         plot_perf(perf_logs, out / "perf-stat.png", self.config.label)
         if self.config.gapbs_enabled:
@@ -233,15 +291,16 @@ class Experiment:
         )
         end = parse_throughput(out / "memtier.txt")[0][-1]
         cpu = cpu_series(self.sched, out, end, self.config.memcached_cores)
-        if self.sched == "dyn-1":
+        report = out / f"scx_{self.sched}.txt"
+        if self.sched not in PARTITIONED and has_cpu_reports(report):
             plot_cpus(
-                out / "scx_dyn-1.txt",
+                report,
                 out / "memcached-cpus.png",
                 self.config.label,
                 seconds=cpu[0],
                 counts=cpu[1],
             )
-        elif self.sched == "linux-static":
+        elif self.sched in PARTITIONED:
             plot_cpus(
                 None,
                 out / "memcached-cpus.png",
@@ -255,6 +314,7 @@ class Experiment:
             self.config.slo_us,
             self.config.label,
             cpu,
+            self.cores,
         )
         (out / "metrics.json").write_text(json.dumps(summarize(out), indent=2) + "\n")
         print(f"🏁 Experiment completed, results in {out}")

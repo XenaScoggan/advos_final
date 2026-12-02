@@ -60,14 +60,14 @@ def expand(scenario, threads, clients):
     invocation: memtier cannot change --rate-limiting mid-run, but it can add
     clients on a staircase, and each new client carries the same per-connection
     cap, so the aggregate rate climbs the line. A rise adds one connection per
-    second, the finest step memtier can make, and the per-connection cap is
-    sized so that final count reaches the end rate. A constant segment at that
-    rising end rate stays in
-    the same invocation. The clients finish climbing when the rise ends, and
-    the remaining test time holds that client count, so memtier does not exit
-    and drain between the slope and the hold. A falling rate is a few fixed
-    holds along the line, because memtier cannot remove clients. A rate of
-    zero offers no load.
+    second, the finest step memtier can make. The opening client count and the
+    per-connection cap are chosen together so the first second is near the
+    start rate and the last second reaches the end rate. A constant segment at
+    that end rate stays in the same invocation. The clients finish climbing
+    when the rise ends, and the remaining test time holds that client count,
+    so memtier does not exit and drain between the slope and the hold. A
+    falling rate is a few fixed holds along the line, because memtier cannot
+    remove clients. A rate of zero offers no load.
     """
     if threads < 1 or clients < 1:
         raise SystemExit("memtier threads and clients must be positive")
@@ -165,17 +165,15 @@ def _rising(start, end, seconds, threads, _clients, max_ops, hold_seconds=0):
     """Client staircase whose aggregate rate follows start -> end.
 
     One new connection per second. That is memtier's smallest staircase step.
-    The per-connection cap is what makes the last second reach `end`. Capping
-    the fan-out at the configured client count makes each of those seconds a
-    much larger jump. `hold_seconds` is extra test time at the final client
-    count, in the same processes.
+    Offered load scales with the client count, so the opening count is the one
+    that puts the first second nearest `start`, and the per-connection cap is
+    what makes the last second reach `end`. `hold_seconds` is extra test time
+    at the final client count, in the same processes.
     """
     processes = max(1, math.ceil(end / max_ops))
     end_each = math.ceil(end / processes)
-    clients_start = 1
-    # The last addition lands on the final second of the rise.
-    clients_end = clients_start + max(1, seconds - 1)
-    limit = max(1, math.ceil(end_each / (threads * clients_end)))
+    additions = max(1, seconds - 1)
+    clients_start, clients_end, limit = _staircase(start, end_each, additions, processes, threads)
     built = {
         "seconds": seconds + hold_seconds,
         "requested": end,
@@ -193,6 +191,32 @@ def _rising(start, end, seconds, threads, _clients, max_ops, hold_seconds=0):
     if hold_seconds:
         built["hold_seconds"] = hold_seconds
     return built
+
+
+def _staircase(start, end_each, additions, processes, threads):
+    """Opening clients, final clients, and the shared per-connection cap.
+
+    Each second adds one client. The cap is a ceiling, so the last second is
+    at least the end rate. Among those staircases, pick the opening count
+    whose first second is closest to `start`.
+    """
+    best = None
+    clients_start = 1
+    while True:
+        clients_end = clients_start + additions
+        limit = max(1, math.ceil(end_each / (threads * clients_end)))
+        offered_start = processes * threads * clients_start * limit
+        offered_end = processes * threads * clients_end * limit
+        rank = (abs(offered_start - start), abs(offered_end - end_each * processes), clients_start)
+        if best is None or rank < best[0]:
+            best = (rank, clients_start, clients_end, limit)
+        # A cap of one request per connection only climbs from here.
+        if limit == 1 and offered_start >= start and offered_end >= end_each * processes:
+            break
+        if start <= 0:
+            break
+        clients_start += 1
+    return best[1], best[2], best[3]
 
 
 def layout(rate, threads, clients, max_ops):

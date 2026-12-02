@@ -5,6 +5,10 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from data.plot_perf_stat import parse_perf_stat
+
 
 def _seconds(stamp):
     for fmt in ("%I:%M:%S %p", "%H:%M:%S"):
@@ -37,6 +41,8 @@ def _samples(path):
             continue
         if columns is None or parts[0] == "Average:" or len(parts) <= time_tokens:
             continue
+        if columns["idle"] >= len(parts):
+            continue
         cpu = parts[time_tokens]
         if not cpu.isdigit():
             continue
@@ -64,6 +70,22 @@ def _samples(path):
     return elapsed, cpus, matrix
 
 
+def _cpu_times(directory):
+    """Cumulative CPU seconds from perf task-clock, memcached then the sideload."""
+    found = []
+    memcached = directory / "perf-stat-memcached.txt"
+    if memcached.is_file():
+        counters, _elapsed = parse_perf_stat(memcached)
+        found.append(("memcached", counters["task-clock"] / 1000))
+    for name in ("gapbs", "stress-ng"):
+        path = directory / f"perf-stat-{name}.txt"
+        if not path.is_file():
+            continue
+        counters, _elapsed = parse_perf_stat(path)
+        found.append((f"sideload ({name})", counters["task-clock"] / 1000))
+    return found
+
+
 def plot(path, dest, label=""):
     import matplotlib
 
@@ -89,8 +111,25 @@ def plot(path, dest, label=""):
     axis.set_ylabel("core")
     axis.set_title(f"CPU utilization - {label}")
     figure.colorbar(image, ax=axis, label="% busy", pad=0.02)
+    times = _cpu_times(Path(path).parent)
+    extra = ()
+    if times:
+        caption = "cumulative CPU time: " + ", ".join(
+            f"{name} {seconds:,.1f} s" for name, seconds in times
+        )
+        # One row, just under the xlabel.
+        note = axis.text(
+            0.5,
+            -0.16,
+            caption,
+            transform=axis.transAxes,
+            ha="center",
+            va="top",
+            fontsize=10,
+        )
+        extra = (note,)
     figure.tight_layout()
-    figure.savefig(dest)
+    figure.savefig(dest, bbox_extra_artists=extra, bbox_inches="tight")
     plt.close(figure)
 
 

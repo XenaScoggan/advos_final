@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 import yaml
+from gridsearch import expand, suffix
 
 HERE = Path(__file__).resolve().parent
 SLO_MAIN = HERE.parent / "slo-aware" / "main.py"
@@ -107,6 +108,7 @@ def _spec(path):
         "sideloads": sideloads,
         "scenario": scenario,
         "overrides": _overrides(data),
+        "grid": data.get("gridsearch"),
     }
 
 
@@ -145,24 +147,29 @@ def _generate(spec, dest):
     dest.mkdir(parents=True)
     cores = spec["cores"]
     slo_us = spec["slo-us"]
+    grid = spec["grid"]
+    combos = expand(grid) if grid is not None else [None]
     paths = []
     for sched in spec["schedulers"]:
         for sideload in spec["sideloads"]:
-            paths.append(
-                _write(
-                    dest,
-                    sched,
-                    sideload,
-                    cores,
-                    slo_us,
-                    spec["scenario"],
-                    spec["overrides"],
+            for combo in combos:
+                paths.append(
+                    _write(
+                        dest,
+                        sched,
+                        sideload,
+                        cores,
+                        slo_us,
+                        spec["scenario"],
+                        spec["overrides"],
+                        combo,
+                        "" if grid is None else suffix(grid, combo),
+                    )
                 )
-            )
     return paths
 
 
-def _write(dest, sched, sideload, cores, slo_us, scenario, overrides):
+def _write(dest, sched, sideload, cores, slo_us, scenario, overrides, grid, stem):
     label = SIDELOADS.get(sideload, sideload)
     if sched in ("linux", "linux-static"):
         title = "EEVDF scheduler"
@@ -190,6 +197,10 @@ def _write(dest, sched, sideload, cores, slo_us, scenario, overrides):
         experiment["memcached-cores"] = memcached
         side_key = "stress-ng-cores" if _stress(sideload) else "gapbs-cores"
         experiment[side_key] = side
+    if grid:
+        experiment.update(grid)
+        if stem:
+            experiment["name"] = f"{experiment['name']} {stem.replace('_', ' ')}"
     document = {
         "extends": [
             _rel(dest, TEMPLATES / "base.yaml"),
@@ -198,7 +209,10 @@ def _write(dest, sched, sideload, cores, slo_us, scenario, overrides):
         "experiment": experiment,
     }
     document.update(overrides)
-    path = dest / f"{sched}_{cores}_{sideload}.yaml"
+    name = f"{sched}_{cores}_{sideload}"
+    if stem:
+        name = f"{name}_{stem}"
+    path = dest / f"{name}.yaml"
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     return path
 

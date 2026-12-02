@@ -1,6 +1,6 @@
 # advos_final
 
-## setup remote node and VM inside it
+## setup remote node
 1. Create a SSH key for github access, follow [ssh.md](./docs/ssh.md).
 2. Get CloudLab node running, follow [cloudlab.md](./docs/cloudlab.md). 
 3. clone this repo on your LOCAL machine, cd into the root dir and run:
@@ -15,73 +15,37 @@
 # e.g. ~/init.sh "John Doe" email@example.com (your github email)
 ~/init.sh "John Doe" email
 ```
-4. Now, we'll create a VM inside this node:
-```bash
-cd ~/code/advos_final
-./setup/setup.sh
-./setup/vm/install-vm.sh
-qemu-img create -f qcow2 ~/code/ubuntu-disk.qcow2 50G
-
-# takes a few mins
-./setup/vm/setup-vm.sh
-# continue the Ubuntu setup process as usual (remember the username and password you type in) + install openssh-server
-# when it asks for a reboot, ctrl-a then x to exit (QEMU line in setup/vm/setup-vm.sh still has -cdrom and -boot d, so a reboot will likely start the installer again)
-```
-5. now run the VM (you only do step 1-4 once per new experiment):
-```bash
-./setup/vm/run-vm.sh
-```
-6. login to the VM with the username and password you typed in during the Ubuntu setup process
-7. on the REMOTE machine (outside the VM), run:
-```bash
-./setup/init-remote-to-vm.sh <VM username> <VM password>
-```
-8. you can also open a new ssh into using `ssh -p 2222 <username>@localhost`
-9. for IDE users, you can put this on your local machine's `~/.ssh/config` to ssh into the remote node and the VM inside the remote node from your local machine:
-```
-Host cloudlab-node
-  HostName <node name>.utah.cloudlab.us
-  User <cloudlab username>
-  IdentityFile ~/.ssh/cloudlab
-
-Host cloudlab-vm
-    HostName localhost
-    User <VM username>
-    Port 2222
-    ProxyJump cloudlab-node
-```
-
-> if the ssh to vm says something like "IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!", you can remove the old host key with: `ssh-keygen -R '[localhost]:2222'`
-
-10. Inside the VM, run:
-```bash
-# e.g. ~/init.sh "John Doe" email@example.com (your github email)
-~/init.sh "John Doe" email@example.com
-```
-11. Change working dir into `~/code`. This is the main directory that contains the project repo and the linux repo we're going to clone in next steps.
-12. install dependencies and create python venv for repo:
+4. Change working dir into `~/code`. Now, we'll install dependencies.
 ```bash
 cd ~/code/advos_final
 ./setup/setup.sh
 ```
-13. from root dir of repo, copy the `.env.template` to `.env`
-14. clone and compile linux kernel:
+5. The node's image doens't have `CONFIG_SCHED_CLASS_EXT=y`, so we'll reboot a new kernel with it.
+```bash
+sudo apt install linux-generic-hwe-24.04
+# should see CONFIG_SCHED_CLASS_EXT=y
+grep -H CONFIG_SCHED_CLASS_EXT /boot/config-*
+sudo reboot
+```
+6. from root dir of repo, copy the `.env.template` to `.env`
+7. clone and compile linux kernel:
 ```bash
 ./setup/kernel/init-kernel-headers.sh
 ./setup/kernel/download-kernel.sh
 # populate .env, then run this
+# compile starts from /boot/config-$(uname -r), enables sched_ext, and keeps BTF
 ./setup/kernel/compile-kernel.sh
-
-# only run this if you want to install the newly compiled kernel on the VM
-# for this project, we don't modify the kernel; we only use the kernel headers; our schedulers run in userspace, so we don't need to install the kernel on the VM
+# installs modules, builds the initramfs, and reboots into that kernel
 # ./setup/kernel/install-kernel.sh
 ```
-
-15. code intellisense for IDE users: 
+8. code intellisense for IDE users:
+```bash
+./setup/install-extensions.sh
+```
 - press `cmd+shift+p` to open the command palette
 - `Python: Select Interpreter` and enter interpreter path as `./.venv/bin/python`
 - `clangd: Restart language server` after you compile the scheduler code
-16. compile the scheduler code:
+9. compile the scheduler code:
 ```bash
 cd ~/code/advos_final/scheduler/simple
 make

@@ -1,0 +1,9 @@
+extends: full_dyn-1.yaml
+
+experiment:
+  name: "Dyn-1 scheduler ablation: rise every 200ms (Prime sideload)"
+  cores: 6
+  scenario: bigbursts
+  config:
+     rise:
+      add-core-every-x-ms: 200

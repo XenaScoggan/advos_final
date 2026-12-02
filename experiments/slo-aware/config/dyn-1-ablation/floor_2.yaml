@@ -1,0 +1,9 @@
+extends: full_dyn-1.yaml
+
+experiment:
+  name: "Dyn-1 scheduler ablation: floor 2 core (Prime sideload)"
+  config:
+    minimum-cores:
+      - p99-above-ms: 0
+        cores: 3
+   

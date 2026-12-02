@@ -40,16 +40,22 @@ def extra_args(config, cores: int, out: Path) -> list[str]:
         args.extend(["-M", spec])
     else:
         args.extend(["-F", str(floor_cores(config, cores))])
-    args.extend([
-        "-b",
-        "1" if config.dyn1.batch_enabled else "0",
-        "-B",
-        str(batch_cooldown_ms(config)),
-    ])
+    args.extend(
+        [
+            "-b",
+            "1" if config.dyn1.batch_enabled else "0",
+            "-B",
+            str(batch_cooldown_ms(config)),
+        ]
+    )
     if config.dyn1.shed_cooldown_ms is not None:
         args.extend(["-C", str(config.dyn1.shed_cooldown_ms)])
     if config.dyn1.shed_stop_above_us is not None:
         args.extend(["-S", str(config.dyn1.shed_stop_above_us)])
+    if config.dyn1.util_add_over_pct is not None:
+        args.extend(["-A", str(config.dyn1.util_add_over_pct)])
+    if config.dyn1.util_remove_below_pct is not None:
+        args.extend(["-D", str(config.dyn1.util_remove_below_pct)])
     if config.dyn1.rise_every_us is not None:
         args.extend(["-R", str(config.dyn1.rise_every_us)])
     args.extend(["-s", str(out / "side-cores")])

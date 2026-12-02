@@ -1,12 +1,13 @@
 experiments:
   cores: 8
-  slo-us: 1000
-  scenario: increasing
+  slo-us: 600
+  scenario: steps
 
 schedulers:
   - linux
   - linux-static
   - dyn-1
+  # - dyn-2
 
 sideloads:
   # memory-bound

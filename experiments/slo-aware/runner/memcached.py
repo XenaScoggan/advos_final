@@ -1,6 +1,7 @@
 import subprocess
 import time
 from pathlib import Path
+from runner.cgroups import privileged
 
 
 def _port(args):
@@ -30,7 +31,13 @@ class Memcached:
         self.proc = None
         self._log = None
 
-    def start(self, out: Path, test_cpus: str, args: list[str]):
+    def start(
+        self,
+        out: Path,
+        test_cpus: str,
+        args: list[str],
+        cgroup: Path | None = None,
+    ):
         port = _port(args)
         subprocess.run(
             ["sudo", "systemctl", "stop", "memcached"],
@@ -50,7 +57,7 @@ class Memcached:
             raise SystemExit(f"port {port} stayed busy after stopping memcached")
         self._log = open(out / "memcached.txt", "w")
         self.proc = subprocess.Popen(
-            ["sudo", "taskset", "-c", test_cpus, "memcached", *args],
+            privileged(["taskset", "-c", test_cpus, "memcached", *args], cgroup),
             stdin=subprocess.DEVNULL,
             stdout=self._log,
             stderr=subprocess.STDOUT,
