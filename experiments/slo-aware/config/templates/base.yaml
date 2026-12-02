@@ -16,18 +16,19 @@ experiment:
     minimum-cores:
       # for floor, must be at least 1, else memcached may not run at all
       - p99-above-ms: 0
-        cores: 2
+        cores: 1
       - p99-above-ms: 300
-        cores: 3
+        cores: 2
       - p99-above-ms: 500
         cores: 4
     shedding:
       cooldown-ms: 0
       stop-at-p99-above-ms: 600
-      # Shed one core only when the ones left would stay at or under this busy percent.
-      max-util-pct: 80
+    utilization:
+      add-core-if-over: 70
+      remove-core-if-below: 50
     rise:
-      add-core-every-x-ms: 50
+      add-core-every-x-ms: 100
 
 # keys are memcached options without the leading dashes
 # anything from `memcached --help` can go here

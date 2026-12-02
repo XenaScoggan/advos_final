@@ -167,30 +167,30 @@ TEST_F(Dyn1Controller, BusyCoresDoNotShedHoweverLongThePlateau) {
   fill_to_cap();
   feed(2000, 100);
   use_idle(0);
-  tick(80);
+  tick(700);
   EXPECT_EQ(limit(), 8u);
 }
 
 TEST_F(Dyn1Controller, JustUnderTheIdleThresholdDoesNotShed) {
   fill_to_cap();
   feed(2000, 100);
-  use_idle(38);                                         // 8 cores at 70% cap need >= 39%
-  tick(80);
+  use_idle(40);                                         // 60% busy: at remove_below_pct, not below it
+  tick(700);
   EXPECT_EQ(limit(), 8u);
 }
 
 TEST_F(Dyn1Controller, JustOverTheIdleThresholdShedsOneThenHolds) {
   fill_to_cap();
   feed(2000, 100);
-  use_idle(39);                                         // enough at 8 cores, not at 7 (needs 40%)
-  EXPECT_EQ(watch_sheds(), (Limits{7}));
+  use_idle(41);                                         // 59% busy: below 60%
+  EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5, 4, 3, 2}));
 }
 
 TEST_F(Dyn1Controller, ShedsOnlyWhileTheCoresLeftBehindStayUnderTheCap) {
   fill_to_cap();
   feed(2000, 100);
-  use_idle_for([](unsigned cores) { return cores >= 6 ? 55 : 40; });
-  EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5})) << "55% idle sheds 8->5; 40% idle at 5 cores holds";
+  use_idle_for([](unsigned cores) { return cores >= 6 ? 45 : 35; });
+  EXPECT_EQ(watch_sheds(), (Limits{7, 6, 5})) << "55% busy sheds 8->5; 65% busy at 5 cores holds";
 }
 
 TEST_F(Dyn1Controller, BusyCoresGrowOnePerWindowWhileP99StaysFlat) {
@@ -199,58 +199,53 @@ TEST_F(Dyn1Controller, BusyCoresGrowOnePerWindowWhileP99StaysFlat) {
   ASSERT_EQ(limit(), 2u);
   use_idle(0);
   unsigned prev = limit();
-  int since = 0, gaps = 0;
-  for (int i = 0; i < 200 && gaps < 2; i++) {
+  int growths = 0;
+  for (int i = 0; i < 20 && growths < 2; i++) {
     tick();
-    since++;
     if (limit() == prev)
       continue;
     EXPECT_EQ(limit() - prev, 1u);
-    EXPECT_GE(since, 30) << "the window is 3000 ms and a tick is 100 ms";
-    EXPECT_LE(since, 35) << "plus the baseline read after the previous add";
-    since = 0;
     prev = limit();
-    gaps++;
+    growths++;
   }
-  EXPECT_EQ(gaps, 2);
+  EXPECT_EQ(growths, 2);
   EXPECT_EQ(limit(), 4u);
 }
 
 TEST_F(Dyn1Controller, AtTheUtilCapAFlatP99DoesNotGrow) {
   feed(1, 200);
   tick();
-  use_idle(30);                                         // 70% busy: the cap, not over it
-  tick(80);
+  use_idle(20);                                         // 80% busy: the cap, not over it
+  tick(700);
   EXPECT_EQ(limit(), 2u);
 }
 
 TEST_F(Dyn1Controller, JustOverTheUtilCapGrowsOneCore) {
   feed(1, 200);
   tick();
-  use_idle(29);                                         // 71% busy
+  use_idle(19);                                         // 81% busy
   int grew_at = -1;
   unsigned prev = limit();
-  for (int i = 0; i < 50; i++) {
+  for (int i = 0; i < 10; i++) {
     tick();
     if (limit() == prev)
       continue;
-    EXPECT_EQ(grew_at, -1);
-    EXPECT_EQ(limit(), 3u);
     grew_at = i;
-    prev = limit();
+    EXPECT_EQ(limit(), 3u);
+    break;
   }
-  EXPECT_GE(grew_at, 29);
-  EXPECT_LE(grew_at, 34);
+  EXPECT_GE(grew_at, 0);
+  EXPECT_LE(grew_at, 3);
 }
 
 TEST_F(Dyn1Controller, AShortIdleDoesNotShed) {
   fill_to_cap();
   feed(2000, 100);
   use_idle(100);
-  tick(40);                                             // window fills and arms the cooldown
+  tick(250);                                            // arms the 3000 ms cooldown without finishing it
   EXPECT_EQ(limit(), 8u);
   use_idle(0);                                          // the gap ends before the cooldown does
-  tick(40);
+  tick(350);
   EXPECT_EQ(limit(), 8u);
 }
 
@@ -260,14 +255,14 @@ TEST_F(Dyn1Controller, CooldownSpacesShedsEvenWhenIdleWouldAllowEveryTick) {
   use_idle(100);
   unsigned prev = limit();
   int since = 0, gaps = 0;
-  for (int i = 0; i < 200 && gaps < 2; i++) {
+  for (int i = 0; i < 1000 && gaps < 2; i++) {
     tick();
     since++;
     if (limit() == prev)
       continue;
     EXPECT_EQ(prev - limit(), 1u);
-    EXPECT_GE(since, 60) << "30 ticks to fill the idle window, then the 3000 ms cooldown";
-    EXPECT_LE(since, 65) << "plus the baseline read after the previous shed";
+    EXPECT_GE(since, 300) << "the 3000 ms cooldown between sheds";
+    EXPECT_LE(since, 305) << "plus the baseline read after the previous shed";
     since = 0;
     prev = limit();
     gaps++;

@@ -1,0 +1,9 @@
+extends: full_dyn-1.yaml
+
+experiment:
+  name: "Dyn-1 scheduler ablation: max util pct 100, min util pct 0 (Prime sideload)"
+  config:
+    utilization:
+      add-core-if-over: 100
+      remove-core-if-below: 0
+   

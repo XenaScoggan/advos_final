@@ -41,6 +41,8 @@ class Cpusets:
     def prepare(self, groups):
         """Create member cgroups. `groups` is (name, cpu list). Partition comes later."""
         self._enable()
+        for stale in sorted(ROOT.glob("advos-*")):
+            self._clear(stale)
         for name, cpus in groups:
             path = ROOT / name
             self._clear(path)
