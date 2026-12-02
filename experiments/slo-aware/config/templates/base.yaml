@@ -16,9 +16,9 @@ experiment:
     minimum-cores:
       # for floor, must be at least 1, else memcached may not run at all
       - p99-above-ms: 0
-        cores: 2
+        cores: 1
       - p99-above-ms: 300
-        cores: 3
+        cores: 2
       - p99-above-ms: 500
         cores: 4
     shedding:

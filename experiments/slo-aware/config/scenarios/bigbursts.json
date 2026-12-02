@@ -43,18 +43,6 @@
             "start_rate": 10000,
             "end_rate": 10000,
             "duration_ms": 3000
-        },
-        {
-            "phase": "burst",
-            "start_rate": 450000,
-            "end_rate": 450000,
-            "duration_ms": 5000
-        },
-        {
-            "phase": "low",
-            "start_rate": 10000,
-            "end_rate": 10000,
-            "duration_ms": 2000
         }
     ]
 }
