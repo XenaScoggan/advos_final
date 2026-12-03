@@ -16,8 +16,8 @@ OUT := build
 # Running kernel is 7.0; its BTF has no sub_attach/sub_detach/sub_cgroup_id.
 # The 7.1 headers still expect those members so SCX_OPS_OPEN can clear them.
 VMLINUX_LOCAL := $(OUT)/vmlinux.h
-BPF_OBJ := $(OUT)/scx_custom_static.bpf.o
-SKEL := $(OUT)/scx_custom_static.bpf.skel.h
+BPF_OBJ := $(OUT)/scx_heracles.bpf.o
+SKEL := $(OUT)/scx_heracles.bpf.skel.h
 BIN := $(OUT)/scx_heracles
 
 SYS_INCLUDES := $(shell $(CLANG) -v -E - </dev/null 2>&1 \
@@ -49,17 +49,17 @@ $(VMLINUX_H):
 $(VMLINUX_LOCAL): $(VMLINUX_H) patch_vmlinux.py | kernel-headers $(OUT)
 	python3 patch_vmlinux.py $(VMLINUX_H) $@
 
-$(BPF_OBJ): scx_custom_static.bpf.c $(VMLINUX_LOCAL) | $(OUT)
+$(BPF_OBJ): scx_heracles.bpf.c $(VMLINUX_LOCAL) | $(OUT)
 	$(CLANG) $(BPF_CFLAGS) -c $< -o $@
 
 $(SKEL): $(BPF_OBJ) | kernel-headers
-	$(BPFTOOL) gen object $(OUT)/scx_custom_static.bpf.linked1.o $<
-	$(BPFTOOL) gen object $(OUT)/scx_custom_static.bpf.linked2.o $(OUT)/scx_custom_static.bpf.linked1.o
-	$(BPFTOOL) gen object $(OUT)/scx_custom_static.bpf.linked3.o $(OUT)/scx_custom_static.bpf.linked2.o
-	$(BPFTOOL) gen skeleton $(OUT)/scx_custom_static.bpf.linked3.o name scx_custom_static > $@
+	$(BPFTOOL) gen object $(OUT)/scx_heracles.bpf.linked1.o $<
+	$(BPFTOOL) gen object $(OUT)/scx_heracles.bpf.linked2.o $(OUT)/scx_heracles.bpf.linked1.o
+	$(BPFTOOL) gen object $(OUT)/scx_heracles.bpf.linked3.o $(OUT)/scx_heracles.bpf.linked2.o
+	$(BPFTOOL) gen skeleton $(OUT)/scx_heracles.bpf.linked3.o name scx_heracles > $@
 
-$(BIN): scx_custom_static.c $(SKEL) | kernel-headers
-	$(CC) $(CFLAGS) -o $@ scx_custom_static.c $(LIBBPF) $(LDFLAGS)
+$(BIN): scx_heracles.c $(SKEL) | kernel-headers
+	$(CC) $(CFLAGS) -o $@ scx_heracles.c $(LIBBPF) $(LDFLAGS)
 
 $(OUT):
 	mkdir -p $(OUT)

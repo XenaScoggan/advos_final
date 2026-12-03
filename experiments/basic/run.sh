@@ -5,9 +5,8 @@
 
 set -euo pipefail
 
-
-if [[ $# -ne 2 || ( "$2" != linux && "$2" != simple && "$2" != custom_static && "$2" != cpuset ) ]]; then
-	echo "usage: $0 <cores> linux|simple|custom_static|cpuset" >&2
+if [[ $# -ne 2 || ( "$2" != linux && "$2" != simple && "$2" != custom_static && "$2" != heracles && "$2" != cpuset ) ]]; then
+	echo "usage: $0 <cores> linux|simple|custom_static|heracles|cpuset" >&2
 	exit 1
 fi
 
@@ -34,6 +33,8 @@ out="$root/experiments/basic/results/$(date +%Hh%M-%d-%m-%Y)-${sched}"
 scx=
 [[ "$sched" == simple ]] && scx="$root/scheduler/simple/build/scx_simple"
 [[ "$sched" == custom_static ]] && scx="$root/scheduler/custom_static/build/scx_custom_static"
+[[ "$sched" == heracles ]] && scx="$root/scheduler/heracles/build/scx_heracles"
+
 
 if [[ ! -x "$schbench" ]]; then
 	echo "missing schbench at $schbench" >&2
@@ -67,9 +68,17 @@ cleanup() {
 		sudo rmdir "$cg" 2>/dev/null || true
 		cg=
 	fi
+	
+	if [[ "$sched" == custom_static && -d "$be_cg" ]]; then
+		sudo rmdir "$be_cg" 2>/dev/null || true
+	fi
 }
 trap cleanup EXIT
 
+be_cg=/sys/fs/cgroup/be
+if [[ "$sched" == custom_static ]]; then
+	sudo mkdir -p "$be_cg"
+fi
 if [[ -n "$scx" ]]; then
 	if [[ ! -x "$scx" ]]; then
 		echo "missing $scx (build it first)" >&2
