@@ -1,0 +1,18 @@
+# started on Thu Dec  3 10:15:37 2026
+
+
+ Performance counter stats for process id '8619':
+
+         173973.42 msec task-clock                                                            
+               298      context-switches                                                      
+                 4      cpu-migrations                                                        
+                 0      page-faults                                                           
+      567233324337      cycles                                                                  (83.33%)
+      549732530228      instructions                                                            (83.33%)
+      131117062018      cache-references                                                        (83.33%)
+       83534447238      cache-misses                                                            (83.33%)
+      117583701304      l2_cache_accesses_from_dc_misses                                        (83.33%)
+       83421257569      l2_cache_misses_from_dc_misses                                          (83.33%)
+
+      43.503242656 seconds time elapsed
+

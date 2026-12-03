@@ -1,0 +1,18 @@
+# started on Thu Dec  3 10:11:27 2026
+
+
+ Performance counter stats for process id '5604':
+
+         173505.66 msec task-clock                                                            
+               945      context-switches                                                      
+                 7      cpu-migrations                                                        
+             37767      page-faults                                                           
+      564725567861      cycles                                                                  (83.33%)
+      578882795540      instructions                                                            (83.33%)
+      136565569052      cache-references                                                        (83.33%)
+       87014320365      cache-misses                                                            (83.33%)
+      122810764673      l2_cache_accesses_from_dc_misses                                        (83.33%)
+       86860417170      l2_cache_misses_from_dc_misses                                          (83.33%)
+
+      43.517180998 seconds time elapsed
+
