@@ -36,23 +36,19 @@ UEI_DEFINE(uei);
 //https://lwn.net/Articles/925371/ used to justify this choice
 //longer chunk of time for BE tasks to avoid context switches, however, 
 #define LC_SLICE_NS (2 * 1000 * 1000ULL)
-#define BE_SLICE_NS (10 * 1000 * 10000ULL)
+#define BE_SLICE_NS (10 * 1000 * 1000ULL)
 
 //vtime for each task on the cpus
 static u64 cur_vtime[MAX_CPUS];
 
 u64 slice_at_start[MAX_CPUS];
 
-//mask was suggestion by claude, makes verifying cpu type much easier and faster to check
-private(LC_MASK) struct bpf_cpumask __kptr *lc_mask;
-private(BE_MASK) struct bpf_cpu_mask __kptr *be_mask;
-
 //this struct records for each simple_select_cpu or simple_enqueue, respectively how many times a tasks got put on the local DSQ directly or got enqueued in global DSQ.
 struct {
   __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
   __uint(key_size, sizeof(u32));
   __uint(value_size, sizeof(u64));
-  __uint(max_entries, 3); /* [LC_DSQ, BED_DSQ, local] */
+  __uint(max_entries, 3); /* [LC_DSQ, BE_DSQ, local] */
 } stats SEC(".maps");
 
 static void stat_inc(u32 idx) {
@@ -60,7 +56,6 @@ static void stat_inc(u32 idx) {
   if (cnt_p)
     (*cnt_p)++;
 }
-
 
 //for each CPU, we map the CPU value (key) to the type of tasks it is current running (either lc or be)
 struct {
@@ -202,6 +197,7 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
   cpu = select_idle_cpu(p,scx_bpf_task_cpu(p), be);
   if (cpu >= 0) {
     scx_bpf_kick_cpu(cpu, SCX_KICK_IDLE);
+    return;
   }
   
   cpu = scx_bpf_task_cpu(p);
@@ -209,8 +205,10 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
   //this was missing from simple_scx
   //kick triggers the reschedule. 
   if (!be && (enq_flags & SCX_ENQ_WAKEUP) && !cpu_is_be(cpu) &&
-    time_before(vtime, cur_vtime[cpu & (MAX_CPUS - 1)]))
+    time_before(vtime, cur_vtime[cpu & (MAX_CPUS - 1)])) {
     scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
+  }
+    return;
 }
 
 //when a cpu can do so, this is called, and it takes from the DSQ of its class, to its local queue
@@ -230,6 +228,7 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
    */
    //we need the current time for the cpu currently running, so we add this also
   cur_vtime[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.dsq_vtime;
+  slice_at_start[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.slice;
   if (time_before(vtime_now, p->scx.dsq_vtime))
     vtime_now = p->scx.dsq_vtime;
 
@@ -310,4 +309,4 @@ SCX_OPS_DEFINE(custom_static_ops, .select_cpu = (void *)select_cpu,
                .running = (void *)custom_running,
                .stopping = (void *)custom_stopping,
                .enable = (void *)custom_enable, .init = (void *)custom_init,
-               .exit = (void *)custom_exit, .name = "simple");
+               .exit = (void *)custom_exit, .name = "custom_static");
