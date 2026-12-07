@@ -121,6 +121,7 @@ class PeakSampler:
                     handle.flush()
                 previous = (now, ops)
 
+
 def find_peak(csv_path, window=WINDOW):
     # over the given window, we find the highest qps value that still met the SLO
     rows = []
@@ -165,12 +166,14 @@ def find_peak(csv_path, window=WINDOW):
     # return the peak qps. Also return whether any of the failing qps have a higher mean than best. If it is the case than we can stop. A false indicates that there may be non-failing tests for higher qps values, so we need to continue
     return best, any(mean > best for mean in failing)
 
+
 def _key(cores, slo_us, memcached_args, memtier_args):
-        """The peak depends on all of these, so a change in any of them re-measures."""
+    """The peak depends on all of these, so a change in any of them re-measures."""
     blob = json.dumps([memcached_args, memtier_args], default=str)
     digest = hashlib.sha1(blob.encode()).hexdigest()[:8]
 
     return f"cores={cores},slo_us={slo_us},args={digest}"
+
 
 # for the particular args and cores given during an experiment, get the peak_qps found, stored in PEAK_FILE
 def _lookup(key):
@@ -179,6 +182,7 @@ def _lookup(key):
     except (OSError, ValueError):
         return None
     return float(entry["peak_qps"] if entry else None)
+
 
 def _store(key, peak_qps):
     try:
@@ -193,6 +197,7 @@ def _store(key, peak_qps):
         temporary = PEAK_FILE.with_suffix(".tmp")
         temporary.write_text(json.dumps(data, indent=2) + "\n")
         temporary.replace(PEAK_FILE)
+
 
 # using the segment from scenario.py, we construct the ramp_scenario that we need to send to memtier to run
 def _ramp_scenario(base):
@@ -227,6 +232,7 @@ def _ramp_scenario(base):
         "max_ops_per_memtier": base["max_ops_per_memtier"],
     }
 
+
 def ensure_peak(exp, out, test_cpus, memtier_cpus, memtier_group):
     # the function that is actually run during the start of an experiment
     # runs before the BPF loader
@@ -235,9 +241,7 @@ def ensure_peak(exp, out, test_cpus, memtier_cpus, memtier_group):
 
     if config.slo_us <= 0:
         raise SystemExit("peak : slo_us must be positive to measure the peak")
-        key = _key(
-            exp.cores, config.slo_us, config.memcached_args, config.memtier_args
-        )
+        key = _key(exp.cores, config.slo_us, config.memcached_args, config.memtier_args)
 
         # we can choose to remeasure the peak to verify it is correct
         # otherwise get the peak from the key produced
@@ -260,7 +264,7 @@ def ensure_peak(exp, out, test_cpus, memtier_cpus, memtier_group):
             # prepare cpus
             exp.cpusets.prepare(
                 [("advos-test", test_cpus), (memtier_group, memtier_cpus)]
-                )
+            )
             # memcached receive all cpus (test_cpus) for the peak load test
             exp.memcached.start(peak_out, test_cpus, config.memcached_args)
             exp.cpusets.add("advos-test", [memcached_pid()])
@@ -271,9 +275,9 @@ def ensure_peak(exp, out, test_cpus, memtier_cpus, memtier_group):
                 peak_out,
                 config.memtier_args,
                 _ramp_scenario(config.scenario),
-                   memtier_cpus,
-                   CGROUP_ROOT / memtier_group,
-                   feedback,
+                memtier_cpus,
+                CGROUP_ROOT / memtier_group,
+                feedback,
                 config.slo_us,
             )
         finally:
@@ -283,9 +287,7 @@ def ensure_peak(exp, out, test_cpus, memtier_cpus, memtier_group):
         best, knee = find_peak(samples)
         # add a margin for safety. If the peak is measured as larger than it is, heracles may allow SLO violations by going over the actual peak
         peak = best * MARGIN
-        print(
-            f"New peak QPS : best steady {best:.0f}, using {peak:.0f} ({MARGIN:.0%})"
-        )
+        print(f"New peak QPS : best steady {best:.0f}, using {peak:.0f} ({MARGIN:.0%})")
 
         if knee:
             _store(key, peak)

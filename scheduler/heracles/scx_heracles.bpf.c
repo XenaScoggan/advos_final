@@ -300,9 +300,13 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
     //count the number of leading zeroes for the 64 bit integer, subtract, and we get our bucket
     //this is faster than finding an interval- We use 32 because it is a power of 2 so we quickly sort into the interval according to number of bits
     //https://distlang.com/blog/histogram-bucket-design-for-latency-metrics/ explains why I decided logarithmic sized buckets instead of linear ones
-    if (latency > 0)
-      bucket = 63 - __builtin_clzll(latency);
-    
+  if (latency > 0) {
+      u64 value = latency;
+      while (value > 1) {
+          value >>= 1;
+          bucket++;
+      }
+  } 
     //in case we are above the max bucket we gave for latency
     if (bucket >= NR_BUCKETS)
       bucket = NR_BUCKETS - 1;
