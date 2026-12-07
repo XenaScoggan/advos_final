@@ -42,6 +42,8 @@ def extra_args(config, cores: int, out: Path) -> list[str]:
         args.extend(["-F", str(floor_cores(config, cores))])
     args.extend(
         [
+            "-P",
+            "1" if config.dyn1.enabled_p99_sampling else "0",
             "-b",
             "1" if config.dyn1.batch_enabled else "0",
             "-B",

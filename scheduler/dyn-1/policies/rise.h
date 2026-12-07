@@ -17,16 +17,21 @@ static __u32 p99_window[1];
 static __u32 p99_window_len;
 static __u32 rise_every_us;
 static bool rise_every_set;
+static bool rise_enabled = true;
 
-static inline void rise_init(bool configured, __u32 every_us) {
+static inline void rise_init(bool enabled, bool configured, __u32 every_us) {
+  rise_enabled = enabled;
   rise_every_set = configured;
   rise_every_us = every_us;
 }
 
 /* Cores to add for this new sample, then remember it. */
 static inline __u32 rise_cores(__u32 p99_us, __u32 slo_us) {
-  __u32 ago = p99_window_len == 1 ? p99_window[0] : 0;
-  __u32 step, add = 0;
+  __u32 ago, step, add = 0;
+
+  if (!rise_enabled)
+    return 0;
+  ago = p99_window_len == 1 ? p99_window[0] : 0;
 
   if (ago != 0 && p99_us > ago) {
     step = rise_every_set ? rise_every_us : slo_us / 10;

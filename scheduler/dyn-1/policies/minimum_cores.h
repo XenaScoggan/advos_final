@@ -16,6 +16,8 @@
 #include <linux/types.h>
 #include <stdbool.h>
 
+#include "utilization.h"
+
 #define MIN_LEVELS 64
 
 static __u32 slo_floor;
@@ -29,6 +31,7 @@ struct min_level {
 
 static struct min_level min_levels[MIN_LEVELS];
 static __u32 min_level_nr;
+static bool minimum_use_util;
 
 static inline void minimum_add(__u32 above_us, __u32 cores) {
   if (min_level_nr >= MIN_LEVELS)
@@ -46,8 +49,11 @@ static inline __u32 minimum_clamp(__u32 cores, __u32 cap) {
   return cores;
 }
 
-static inline void minimum_init(bool floor_set, __u32 floor_cores, __u32 cap) {
+static inline void minimum_init(bool use_util, bool floor_set, __u32 floor_cores,
+                                __u32 cap) {
   __u32 i, half;
+
+  minimum_use_util = use_util;
 
   if (min_level_nr == 0) {
     slo_floor = floor_set ? floor_cores : cap / 4;
@@ -68,13 +74,17 @@ static inline void minimum_init(bool floor_set, __u32 floor_cores, __u32 cap) {
 
 /* Cores the limit may not sit under for this sample. */
 static inline __u32 minimum_for(__u32 p99_us, __u32 slo_us) {
-  __u32 cores, i;
+  __u32 cores, i, metric;
 
-  if (min_level_nr == 0)
+  if (min_level_nr == 0) {
+    if (minimum_use_util)
+      return slo_floor;
     return p99_us >= slo_us / 2 ? slo_half : slo_floor;
+  }
+  metric = minimum_use_util ? util_percent() : p99_us;
   cores = slo_floor;
   for (i = 0; i < min_level_nr; ++i)
-    if (p99_us >= min_levels[i].above_us && min_levels[i].cores > cores)
+    if (metric >= min_levels[i].above_us && min_levels[i].cores > cores)
       cores = min_levels[i].cores;
   return cores;
 }

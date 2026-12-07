@@ -4,16 +4,18 @@
 class Dyn1:
     def __init__(self, raw):
         raw = raw or {}
+        self.enabled_p99_sampling = bool(raw.get("enabled-p99-sampling", True))
         floor = raw.get("floor")
         self.floor = None if floor is None else int(floor)
-        # (p99 at or above, cores). A list replaces `floor` and the half-SLO step.
+        # (p99 or util-over at or above, cores). A list replaces `floor` and the half-SLO step.
         self.minimum_cores = []
         levels = raw.get("minimum-cores") or []
+        above_key = "p99-above-ms" if self.enabled_p99_sampling else "util-over"
         if isinstance(levels, list):
             for level in levels:
                 if not isinstance(level, dict):
                     continue
-                above = level.get("p99-above-ms")
+                above = level.get(above_key)
                 cores = level.get("cores")
                 if above is None or cores is None:
                     continue
