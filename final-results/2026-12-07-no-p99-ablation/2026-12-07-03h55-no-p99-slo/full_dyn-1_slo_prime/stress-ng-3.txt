@@ -1,0 +1,11 @@
+stress-ng: info:  [38479] setting to a infinite run per stressor
+stress-ng: info:  [38479] dispatching hogs: 1 prime
+stress-ng: info:  [38479] note: /proc/sys/kernel/sched_autogroup_enabled is 1 and this can impact scheduling throughput for processes not attached to a tty. Setting this to 0 may improve performance metrics
+stress-ng: metrc: [38479] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [38479]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [38479] prime          24975864    421.58     84.09      0.01     59244.18      296980.72
+stress-ng: info:  [38479] skipped: 0
+stress-ng: info:  [38479] passed: 1: prime (1)
+stress-ng: info:  [38479] failed: 0
+stress-ng: info:  [38479] metrics untrustworthy: 0
+stress-ng: info:  [38479] successful run completed in 7 mins, 1.59 sec

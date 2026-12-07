@@ -1,0 +1,12 @@
+# started on Mon Dec  7 04:17:19 2026
+
+
+ Performance counter stats for process id '50819':
+
+        1364165.47 msec task-clock                                                            
+          43362793      context-switches                                                      
+           4691517      cpu-migrations                                                        
+               616      page-faults                                                           
+
+     419.214998572 seconds time elapsed
+
