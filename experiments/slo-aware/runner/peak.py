@@ -98,7 +98,7 @@ class PeakSampler:
             out = csv.writer(handle)
             #read the feedback file
             out.writerow(["t", "seq", "p99_us", "slo_us", "qps"])
-            while not self._stop.wait(0.05)
+            while not self._stop.wait(0.05):
                 sample = self._read_feedback()
                 if sample is None or sample[0] == last_seq:
                     continue
