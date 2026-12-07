@@ -15,6 +15,7 @@ run all different sideloads and schedulers in 1 command
 # ablation
 .venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/dyn-1_ablation.yaml
 .venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/dyn-1_no_p99.yaml
+.venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/dyn-1_no_p99_throughput.yaml
 .venv/bin/python experiments/slo-suite/main.py --config experiments/slo-suite/config/bigbursts.yaml
 
 

@@ -1,0 +1,7 @@
+experiments:
+  cores: 8
+  slo-us: 600
+
+jobs:
+  - ../slo-aware/config/dyn-1-ablation/no_p99.yaml
+  - ../slo-aware/config/dyn-1-ablation/full_dyn-1.yaml

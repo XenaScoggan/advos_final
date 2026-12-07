@@ -22,6 +22,7 @@ COLORS = {
     "simple": "#2ca02c",
     # same colors as data/plot_label.py's legend
     "dyn-1": "#2ca02c",
+    "dyn-1 (no p99 sampling)": "#1f77b4",
     "dyn-2": "#d62728",
 }
 
