@@ -20,10 +20,10 @@ experiment:
         util-over: 0
         cores: 1
       - p99-above-ms: 300
-        util-over: 30
+        util-over: 50
         cores: 2
       - p99-above-ms: 500
-        util-over: 50
+        util-over: 70
         cores: 4
     shedding:
       cooldown-ms: 0

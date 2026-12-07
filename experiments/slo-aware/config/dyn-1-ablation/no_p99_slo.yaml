@@ -3,9 +3,10 @@ extends:
   - ../templates/prime.yaml
 
 experiment:
-  name: "Dyn-1 scheduler ablation: full scheduler (Prime sideload)"
+  name: "Dyn-1 scheduler ablation: no p99 sampling (Prime sideload)"
   cores: 8
   sched: dyn-1
+  scenario: steps
   config:
     enabled-p99-sampling: false
 

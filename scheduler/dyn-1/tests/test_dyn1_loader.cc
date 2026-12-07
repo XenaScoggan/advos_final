@@ -241,7 +241,7 @@ TEST_F(Dyn1Loader, ReportMatchesWhatPlotCpusPyParses) {
   EXPECT_NE(py.find("dt_ms=(\\d+)"), std::string::npos) << "plot_cpus.py no longer parses dt_ms=";
 }
 
-TEST_F(Dyn1Loader, P99SamplingDisabledUsesUtilForMinimumAndDisablesRiseAndShedding) {
+TEST_F(Dyn1Loader, P99SamplingDisabledUsesUtilForMinimumAndShedding) {
   set_online("0-3");
   ASSERT_EQ(run({"-n", "-c", "4", "-P", "0", "-M", "0:1,30:2,50:4",
                  "-C", "0", "-A", "70", "-D", "50", "-f", feedback_, "-s", side_}), 0);
@@ -269,13 +269,20 @@ TEST_F(Dyn1Loader, P99SamplingDisabledUsesUtilForMinimumAndDisablesRiseAndSheddi
   EXPECT_EQ(limit(), 4u);
   EXPECT_EQ(slurp(side_), "0");
 
-  // 0% util (< 50 remove-core-if-below) does not shed when -P 0.
+  // 40% util (< 50 remove-core-if-below, >= 30 util-over) sheds down to 2, not below.
+  use_idle(60);
+  tick(10);
+  EXPECT_EQ(limit(), 2u);
+  EXPECT_EQ(slurp(side_), "2");
+
+  // 0% util (< 50 remove-core-if-below) sheds down to floor 1.
   use_idle(100);
-  tick(20);
-  EXPECT_EQ(limit(), 4u);
+  tick(10);
+  EXPECT_EQ(limit(), 1u);
+  EXPECT_EQ(slurp(side_), "3");
 }
 
-TEST_F(Dyn1Loader, P99SamplingDisabledStillGrowsOnHighUtilizationWithoutM) {
+TEST_F(Dyn1Loader, P99SamplingDisabledGrowsAndShedsOnUtilizationWithoutM) {
   set_online("0-3");
   ASSERT_EQ(run({"-n", "-c", "4", "-P", "0", "-F", "1", "-A", "70", "-D", "50", "-C", "0"}), 0);
   EXPECT_EQ(limit(), 1u);
@@ -285,8 +292,8 @@ TEST_F(Dyn1Loader, P99SamplingDisabledStillGrowsOnHighUtilizationWithoutM) {
   tick(2);
   EXPECT_EQ(limit(), 2u);
 
-  // 100% idle does not shed.
+  // 100% idle (0% util < 50 remove-core-if-below) sheds back to floor 1.
   use_idle(100);
-  tick(20);
-  EXPECT_EQ(limit(), 2u);
+  tick(10);
+  EXPECT_EQ(limit(), 1u);
 }

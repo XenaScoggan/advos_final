@@ -94,7 +94,7 @@ void seam_reset(void) {
   p99_sampling_enabled = true;
   policy_p99_sampling = true;
   minimum_use_util = false;
-  shedding_enabled = true;
+  shedding_check_p99 = true;
   rise_enabled = true;
   feedback_path = NULL; side_path = NULL;
   feedback_seq = feedback_p99_us = feedback_slo_us = 0;
