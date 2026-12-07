@@ -119,7 +119,7 @@ class PeakSampler:
                     handle.flush()
                 previous = (now,ops)
     
-    def find_peak(csv_path, window=WINDOW)
+    def find_peak(csv_path, window=WINDOW):
     #over the given window, we find the highest qps value that still met the SLO
         rows = []
         with open(csv_path, newline="") as handle:
