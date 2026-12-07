@@ -30,6 +30,7 @@ CGROUP_SCHEDS = {"custom_static", "heracles"}  # -b <BE cgroup> [-l <memcached c
 FEEDBACK_SCHEDS = {"heracles"}  # -f <memtier feedback file>
 CORES_SCHEDS = set()  # -c <test cores>
 SIDE_SCHEDS = set()  # -s <side-cores file>
+PEAK_SCHEDS = {"heracles"}  # -p  <peak qps measured offline>, -m <memcached port>
 
 
 class SchedLoad:
@@ -48,6 +49,8 @@ class SchedLoad:
         be_cgroup: Path | None = None,
         lc_cpus: int | None = None,
         extra: list[str] | None = None,
+        peak_qps: float | None = None,
+        mc_port: int | None = None,
     ):
         if sched == "linux" or sched == "linux-static":
             return
@@ -88,6 +91,10 @@ class SchedLoad:
             command += ["-b", str(be_cgroup)]
             if lc_cpus:
                 command += ["-l", str(lc_cpus)]
+        if sched in PEAK_SCHEDS and peak_qps:
+            command += ["-p", str(round(peak_qps))]
+            if mc_port:
+                command += ["-m", str(mc_port)]
         self._log = open(out / f"scx_{sched}.txt", "w")
         # add an arguments section so that we can send to it the cgroups of memcached, gapbs, the partition etc..
         self.proc = subprocess.Popen(

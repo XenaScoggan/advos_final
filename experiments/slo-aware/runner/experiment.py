@@ -20,11 +20,12 @@ from runner.cgroups import Cgroups
 from runner.cpuset import ROOT as CGROUP_ROOT
 from runner.cpuset import Cpusets
 from runner.gapbs import Gapbs
-from runner.memcached import Memcached
+from runner.memcached import Memcached, _port
 from runner.memtier import Memtier
 from runner.mpstat import Mpstat
+from runner.peak import ensure_peak
 from runner.perf import Perf, memcached_pid
-from runner.scheduler.sched_load import CGROUP_SCHEDS, SchedLoad, hooks
+from runner.scheduler.sched_load import CGROUP_SCHEDS, PEAK_SCHEDS, SchedLoad, hooks
 from runner.stress_ng import StressNg
 from runner.vm import disable_smt, online_cpus, setup_receive, virtio_nics
 
@@ -135,6 +136,11 @@ class Experiment:
         out.mkdir(parents=True, exist_ok=True)
         self.config.dump(out / "config.yaml")
 
+        # measure the peak qps in the case of heracles, given test_cpus for the test itself, memtier_cpus the cpus given to the client calling requests on memcached
+        peak_qps = None
+        if self.sched in PEAK_SCHEDS:
+            peak_qps = ensure_peak(self, out, test_cpus, memtier_cpus, MEMTIER_GROUP)
+
         feedback = out / "slo-feedback"
         hook = hooks(self.sched)
         extra = hook.extra_args(self.config, self.cores, out) if hook else []
@@ -153,6 +159,8 @@ class Experiment:
             be_cgroup=be_cgroup,
             lc_cpus=self.config.memcached_cores,
             extra=extra,
+            peak_qps=peak_qps,
+            mc_port=_port(self.config.memcached_args),
         )
         side_on = self.config.gapbs_enabled or self.config.stress_enabled
         if self.sched == "linux-static":
