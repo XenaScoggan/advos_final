@@ -22,19 +22,21 @@ static __u32 feedback_p99_us;
 static __u32 feedback_slo_us;
 static __u32 slo_limit;
 static __u32 slo_cap;
+static bool policy_p99_sampling = true;
 #include "minimum_cores.h"
 #include "rise.h"
 #include "shedding.h"
 
-static inline void policy_init(bool floor_set, __u32 floor_cores,
-                               __u32 shed_cooldown_ms, bool shed_stop_set,
-                               __u32 shed_stop_above_us, __u32 add_over_pct,
-                               __u32 remove_below_pct, bool rise_set,
-                               __u32 rise_every_us) {
-  minimum_init(floor_set, floor_cores, slo_cap);
-  shedding_init(shed_cooldown_ms, shed_stop_set, shed_stop_above_us,
-                add_over_pct, remove_below_pct);
-  rise_init(rise_set, rise_every_us);
+static inline void policy_init(bool p99_sampling, bool floor_set,
+                               __u32 floor_cores, __u32 shed_cooldown_ms,
+                               bool shed_stop_set, __u32 shed_stop_above_us,
+                               __u32 add_over_pct, __u32 remove_below_pct,
+                               bool rise_set, __u32 rise_every_us) {
+  policy_p99_sampling = p99_sampling;
+  minimum_init(!p99_sampling, floor_set, floor_cores, slo_cap);
+  shedding_init(p99_sampling, shed_cooldown_ms, shed_stop_set,
+                shed_stop_above_us, add_over_pct, remove_below_pct);
+  rise_init(p99_sampling, rise_set, rise_every_us);
   slo_limit = slo_floor;
 }
 
@@ -43,15 +45,17 @@ static inline void policy_on_feedback(__u32 seq, __u32 p99_us, __u32 slo_us) {
 
   add = 0;
   previous = slo_limit;
-  if (seq != feedback_seq) {
-    feedback_seq = seq;
-    feedback_p99_us = p99_us;
-    feedback_slo_us = slo_us;
-    add = rise_cores(p99_us, slo_us);
-  }
+  if (policy_p99_sampling) {
+    if (seq != feedback_seq) {
+      feedback_seq = seq;
+      feedback_p99_us = p99_us;
+      feedback_slo_us = slo_us;
+      add = rise_cores(p99_us, slo_us);
+    }
 
-  if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
-    add = 1;
+    if (add == 0 && feedback_p99_us >= feedback_slo_us - feedback_slo_us / 5)
+      add = 1;
+  }
   /* One core when the current set has stayed
    * over the utilization cap. */
   if (add == 0 && slo_limit < slo_cap && idle_needs_core())

@@ -91,6 +91,11 @@ void scx_dyn1__destroy(struct scx_dyn1 *skel) { (void)skel; }
 /* ---- seam API --------------------------------------------------------------------------------- */
 void seam_reset(void) {
   verbose = false; verify_only = false;
+  p99_sampling_enabled = true;
+  policy_p99_sampling = true;
+  minimum_use_util = false;
+  shedding_check_p99 = true;
+  rise_enabled = true;
   feedback_path = NULL; side_path = NULL;
   feedback_seq = feedback_p99_us = feedback_slo_us = 0;
   memset(p99_window, 0, sizeof p99_window); p99_window_len = 0;
@@ -109,7 +114,7 @@ void seam_reset(void) {
   fake_now_ms = 100000;
   last_shed_ms = 0;
   idle_ready_ms = 0;
-  idle_init(80, 60, 3000);
+  idle_init(80, 60);
   memset(stat_valid, 0, sizeof stat_valid);
   stat_epoch = idle_epoch;
 }
