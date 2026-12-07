@@ -121,180 +121,179 @@ class PeakSampler:
                     handle.flush()
                 previous = (now, ops)
 
-    def find_peak(csv_path, window=WINDOW):
-        # over the given window, we find the highest qps value that still met the SLO
-        rows = []
-        with open(csv_path, newline="") as handle:
-            # DictReader reads csv file as a dictionary (column names are the key for each row)
-            for row in csv.DictReader(handle):
-                rows.append(
-                    (
-                        int(row["seq"]),
-                        int(row["p99_us"]),
-                        int(row["slo_us"]),
-                        float(row["qps"]),
-                    )
+def find_peak(csv_path, window=WINDOW):
+    # over the given window, we find the highest qps value that still met the SLO
+    rows = []
+    with open(csv_path, newline="") as handle:
+        # DictReader reads csv file as a dictionary (column names are the key for each row)
+        for row in csv.DictReader(handle):
+            rows.append(
+                (
+                    int(row["seq"]),
+                    int(row["p99_us"]),
+                    int(row["slo_us"]),
+                    float(row["qps"]),
                 )
-        if len(rows) < window:
-            # we need a minimum of samples otherwise result is invalid
-            raise SystemExit(f"peak: only {len(rows)} samples, need at least {window}")
+            )
+    if len(rows) < window:
+        # we need a minimum of samples otherwise result is invalid
+        raise SystemExit(f"peak: only {len(rows)} samples, need at least {window}")
 
-        best = None
-        # will contain the SLO-violating qps means
-        failing = []
-        for index in range(len(rows) - window + 1):
-            chunk = rows[index : index + window]
-            # chunk[-1][0] is sequence number of last row in the chunk, chunk[0][0] is seq number of the first. We need exactly window-1 distinct samples. Lower values means repeats
-            if chunk[-1][0] - chunk[0][0] != window - 1:
-                continue
-            qps = [row[3] for row in chunk]
-            mean = sum(qps) / window
-            # check that the qps is steady enough throughout the window
-            if mean <= 0 or max(qps) - min(qps) > STEADY * mean:
-                continue
-            # check that the new measurement has no slo violations, and if the new mean is greater than the best we found so far, we replace the best to eventually get the largest possible qps
-            if max(row[1] for row in chunk) <= chunk[0][2]:
-                if best is None or mean > best:
-                    best = mean
-            else:
-                failing.append(mean)
-        # no qps was found: possibly no steady enough, WINDOW long window
-        if best is None:
-            raise SystemExit(f"peak: no steady {window}-second window met the SLO")
+    best = None
+    # will contain the SLO-violating qps means
+    failing = []
+    for index in range(len(rows) - window + 1):
+        chunk = rows[index : index + window]
+        # chunk[-1][0] is sequence number of last row in the chunk, chunk[0][0] is seq number of the first. We need exactly window-1 distinct samples. Lower values means repeats
+        if chunk[-1][0] - chunk[0][0] != window - 1:
+            continue
+        qps = [row[3] for row in chunk]
+        mean = sum(qps) / window
+        # check that the qps is steady enough throughout the window
+        if mean <= 0 or max(qps) - min(qps) > STEADY * mean:
+            continue
+        # check that the new measurement has no slo violations, and if the new mean is greater than the best we found so far, we replace the best to eventually get the largest possible qps
+        if max(row[1] for row in chunk) <= chunk[0][2]:
+            if best is None or mean > best:
+                best = mean
+        else:
+            failing.append(mean)
+    # no qps was found: possibly no steady enough, WINDOW long window
+    if best is None:
+        raise SystemExit(f"peak: no steady {window}-second window met the SLO")
 
-        # return the peak qps. Also return whether any of the failing qps have a higher mean than best. If it is the case than we can stop. A false indicates that there may be non-failing tests for higher qps values, so we need to continue
-        return best, any(mean > best for mean in failing)
+    # return the peak qps. Also return whether any of the failing qps have a higher mean than best. If it is the case than we can stop. A false indicates that there may be non-failing tests for higher qps values, so we need to continue
+    return best, any(mean > best for mean in failing)
 
-    def _key(cores, slo_us, memcached_args, memtier_args):
+def _key(cores, slo_us, memcached_args, memtier_args):
         """The peak depends on all of these, so a change in any of them re-measures."""
-        blob = json.dumps([memcached_args, memtier_args], default=str)
-        digest = hashlib.sha1(blob.encode()).hexdigest()[:8]
+    blob = json.dumps([memcached_args, memtier_args], default=str)
+    digest = hashlib.sha1(blob.encode()).hexdigest()[:8]
 
-        return f"cores={cores},slo_us={slo_us},args={digest}"
+    return f"cores={cores},slo_us={slo_us},args={digest}"
 
-    # for the particular args and cores given during an experiment, get the peak_qps found, stored in PEAK_FILE
-    def _lookup(key):
-        try:
-            entry = json.loads(PEAK_FILE.read_text()).get(key)
-        except (OSError, ValueError):
-            return None
-        return float(entry["peak_qps"] if entry else None)
+# for the particular args and cores given during an experiment, get the peak_qps found, stored in PEAK_FILE
+def _lookup(key):
+    try:
+        entry = json.loads(PEAK_FILE.read_text()).get(key)
+    except (OSError, ValueError):
+        return None
+    return float(entry["peak_qps"] if entry else None)
 
-    def _store(key, peak_qps):
-        try:
-            data = json.loads(PEAK_FILE.read_text())
-        except (OSError, ValueError):
-            data = {}
-            data[key] = {
-                "peak_qps": round(peak_qps),
-                "measured": datetime.now().isoformat(timespec="seconds"),
+def _store(key, peak_qps):
+    try:
+        data = json.loads(PEAK_FILE.read_text())
+    except (OSError, ValueError):
+        data = {}
+        data[key] = {
+            "peak_qps": round(peak_qps),
+            "measured": datetime.now().isoformat(timespec="seconds"),
+        }
+        # write to temp then replace the file (COW)
+        temporary = PEAK_FILE.with_suffix(".tmp")
+        temporary.write_text(json.dumps(data, indent=2) + "\n")
+        temporary.replace(PEAK_FILE)
+
+# using the segment from scenario.py, we construct the ramp_scenario that we need to send to memtier to run
+def _ramp_scenario(base):
+    # each segment in the scenario is either rising or falling, so the max is either at start or end. Out of all the segments in the scenario, find the largest one and set as the top
+    top = max(
+        max(segment["start_rate"], segment["end_rate"])
+        for segment in base["memtier_rate"]
+    )
+
+    if top <= 0:
+        raise SystemExit("peak: the scenario offers no load to size the ramp from")
+    # in order to have good measure of qps relative to what our scenario will give, we give double of what the max requests the scenario will produce
+    ceiling = top * HEADROOM
+    segments = []
+    rate = ceiling * START_FRACTION
+    while True:
+        segments.append(
+            {
+                "start_rate": round(rate),
+                "end_rate": round(rate),
+                "duration_ms": STEP_SECONDS * 1000,
             }
-            # write to temp then replace the file (COW)
-            temporary = PEAK_FILE.with_suffix(".tmp")
-            temporary.write_text(json.dumps(data, indent=2) + "\n")
-            temporary.replace(PEAK_FILE)
-
-    # using the segment from scenario.py, we construct the ramp_scenario that we need to send to memtier to run
-    def _ramp_scenario(base):
-        # each segment in the scenario is either rising or falling, so the max is either at start or end. Out of all the segments in the scenario, find the largest one and set as the top
-        top = max(
-            max(segment["start_rate"], segment["end_rate"])
-            for segment in base["memtier_rate"]
         )
 
-        if top <= 0:
-            raise SystemExit("peak: the scenario offers no load to size the ramp from")
-        # in order to have good measure of qps relative to what our scenario will give, we give double of what the max requests the scenario will produce
-        ceiling = top * HEADROOM
-        segments = []
-        rate = ceiling * START_FRACTION
-        while True:
-            segments.append(
-                {
-                    "start_rate": round(rate),
-                    "end_rate": round(rate),
-                    "duration_ms": STEP_SECONDS * 1000,
-                }
-            )
+        if rate >= ceiling:
+            break
+        # increase rate exponentially, peak precision matters less the higher the value
+        rate = min(rate * RAMP_FACTOR, ceiling)
+    return {
+        "name": "peak-ramp",
+        "memtier_rate": segments,
+        "max_ops_per_memtier": base["max_ops_per_memtier"],
+    }
 
-            if rate >= ceiling:
-                break
-            # increase rate exponentially, peak precision matters less the higher the value
-            rate = min(rate * RAMP_FACTOR, ceiling)
-        return {
-            "name": "peak-ramp",
-            "memtier_rate": segments,
-            "max_ops_per_memtier": base["max_ops_per_memtier"],
-        }
+def ensure_peak(exp, out, test_cpus, memtier_cpus, memtier_group):
+    # the function that is actually run during the start of an experiment
+    # runs before the BPF loader
 
-    def ensure_peak(exp, out, test_cpus, memtier_cpus, memtier_group):
-        # the function that is actually run during the start of an experiment
-        # runs before the BPF loader
+    config = exp.config
 
-        config = exp.config
+    if config.slo_us <= 0:
+        raise SystemExit("peak : slo_us must be positive to measure the peak")
+        key = _key(
+            exp.cores, config.slo_us, config.memcached_args, config.memtier_args
+        )
 
-        if config.slo_us <= 0:
-            raise SystemExit("peak : slo_us must be positive to measure the peak")
-            key = _key(
-                exp.cores, config.slo_us, config.memcached_args, config.memtier_args
-            )
+        # we can choose to remeasure the peak to verify it is correct
+        # otherwise get the peak from the key produced
+        peak = None if os.environ.get("REMEASURE_PEAK") else _lookup(key)
 
-            # we can choose to remeasure the peak to verify it is correct
-            # otherwise get the peak from the key produced
-            peak = None if os.environ.get("REMEASURE_PEAK") else _lookup(key)
+        if peak is not None:
+            print(f"Found peak QPS {peak:.0f} from {PEAK_FILE.name} ({key})")
+        else:
+            print("Measuring peak QPS...")
+            peak_out = Path(out) / "peak"
+            peak_out.mkdir(parents=True, exist_ok=True)
+            feedback = peak_out / "slo-feedback"
+            samples = peak_out / "samples.csv"
 
-            if peak is not None:
-                print(f"Found peak QPS {peak:.0f} from {PEAK_FILE.name} ({key})")
-            else:
-                print("Measuring peak QPS...")
-                peak_out = Path(out) / "peak"
-                peak_out.mkdir(parents=True, exist_ok=True)
-                feedback = peak_out / "slo-feedback"
-                samples = peak_out / "samples.csv"
+            # create sampler
+            sampler = PeakSampler(_port(config.memcached_args), feedback, samples)
 
-                # create sampler
-                sampler = PeakSampler(_port(config.memcached_args), feedback, samples)
-
-            # same procedure as in experiment.py
-            try:
-                # prepare cpus
-                exp.cpusets.prepare(
-                    [("advos-test", test_cpus), (memtier_group, memtier_cpus)]
+        # same procedure as in experiment.py
+        try:
+            # prepare cpus
+            exp.cpusets.prepare(
+                [("advos-test", test_cpus), (memtier_group, memtier_cpus)]
                 )
-                # memcached receive all cpus (test_cpus) for the peak load test
-                exp.memcached.start(peak_out, test_cpus, config.memcached_args)
-                exp.cpusets.add("advos-test", [memcached_pid()])
-                exp.cpusets.seal()
-                # start sampling, and run memtier which produces memcached requests
-                sampler.start()
-                exp.memtier.run(
-                    peak_out,
-                    config.memtier_args,
-                    _ramp_scenario(config.scenario),
-                    memtier_cpus,
-                    CGROUP_ROOT / memtier_group,
-                    feedback,
-                    config.slo_us,
-                )
-            finally:
-                sampler.stop()
-                exp.memcached.stop()
-                exp.cpusets.stop()
-            best, knee = find_peak(samples)
-            # add a margin for safety. If the peak is measured as larger than it is, heracles may allow SLO violations by going over the actual peak
-            peak = best * MARGIN
+            # memcached receive all cpus (test_cpus) for the peak load test
+            exp.memcached.start(peak_out, test_cpus, config.memcached_args)
+            exp.cpusets.add("advos-test", [memcached_pid()])
+            exp.cpusets.seal()
+            # start sampling, and run memtier which produces memcached requests
+            sampler.start()
+            exp.memtier.run(
+                peak_out,
+                config.memtier_args,
+                _ramp_scenario(config.scenario),
+                   memtier_cpus,
+                   CGROUP_ROOT / memtier_group,
+                   feedback,
+                config.slo_us,
+            )
+        finally:
+            sampler.stop()
+            exp.memcached.stop()
+            exp.cpusets.stop()
+        best, knee = find_peak(samples)
+        # add a margin for safety. If the peak is measured as larger than it is, heracles may allow SLO violations by going over the actual peak
+        peak = best * MARGIN
+        print(
+            f"New peak QPS : best steady {best:.0f}, using {peak:.0f} ({MARGIN:.0%})"
+        )
 
+        if knee:
+            _store(key, peak)
+        else:
             print(
-                f"New peak QPS : best steady {best:.0f}, using {peak:.0f} ({MARGIN:.0%})"
+                "No steady window at a higher QPS missed the slow. Raise HEADROOM, or memtier clients are the bottleneck."
             )
 
-            if knee:
-                _store(key, peak)
-            else:
-                print(
-                    "No steady window at a higher QPS missed the slow. Raise HEADROOM, or memtier clients are the bottleneck."
-                )
+        (Path(out) / "peak-qps.txt").write_text(f"{peak:.0f}\n")
 
-            (Path(out) / "peak-qps.txt").write_text(f"{peak:.0f}\n")
-
-            return peak
+        return peak
