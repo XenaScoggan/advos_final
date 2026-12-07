@@ -141,7 +141,7 @@ class PeakSampler:
             qps = [row[3] for row in chunk]
             mean = sum(qps) / window
             #check that the qps is steady enough throughout the window
-            if mean <= 0 or max(qps) - min(qps) > STEADY * mean
+            if mean <= 0 or max(qps) - min(qps) > STEADY * mean:
                 continue
             #check that the new measurement has no slo violations, and if the new mean is greater than the best we found so far, we replace the best to eventually get the largest possible qps
             if max(row[1] for row in chunk) <= chunk[0][2]:
