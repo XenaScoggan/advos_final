@@ -189,7 +189,7 @@ class PeakSampler:
         #each segment in the scenario is either rising or falling, so the max is either at start or end. Out of all the segments in the scenario, find the largest one and set as the top
         top = max(max(segment["start_rate"], segment["end_rate"]) for segment in base["memtier_rate"])
         
-        if top <= 0
+        if top <= 0:
             raise SystemExit("peak: the scenario offers no load to size the ramp from")
         #in order to have good measure of qps relative to what our scenario will give, we give double of what the max requests the scenario will produce
         ceiling = top * HEADROOM
