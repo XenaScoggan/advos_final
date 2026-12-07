@@ -240,3 +240,53 @@ TEST_F(Dyn1Loader, ReportMatchesWhatPlotCpusPyParses) {
   EXPECT_NE(py.find("slo_cpus=(\\S+)"), std::string::npos) << "plot_cpus.py no longer parses slo_cpus=";
   EXPECT_NE(py.find("dt_ms=(\\d+)"), std::string::npos) << "plot_cpus.py no longer parses dt_ms=";
 }
+
+TEST_F(Dyn1Loader, P99SamplingDisabledUsesUtilForMinimumAndDisablesRiseAndShedding) {
+  set_online("0-3");
+  ASSERT_EQ(run({"-n", "-c", "4", "-P", "0", "-M", "0:1,30:2,50:4",
+                 "-C", "0", "-A", "70", "-D", "50", "-f", feedback_, "-s", side_}), 0);
+  EXPECT_EQ(state().floor, 1u);
+  EXPECT_EQ(limit(), 1u);
+
+  // High p99 and large p99 rise are ignored when -P 0; 10% util stays at floor 1.
+  use_idle(90);
+  feed(1, 500);
+  tick(2);
+  feed(2, 950);
+  tick(2);
+  EXPECT_EQ(limit(), 1u);
+  EXPECT_EQ(state().feedback_p99_us, 0u);
+
+  // 35% util (>= 30) raises minimum-cores to 2.
+  use_idle(65);
+  tick(2);
+  EXPECT_EQ(limit(), 2u);
+  EXPECT_EQ(slurp(side_), "2");
+
+  // 55% util (>= 50) raises minimum-cores to 4.
+  use_idle(45);
+  tick(2);
+  EXPECT_EQ(limit(), 4u);
+  EXPECT_EQ(slurp(side_), "0");
+
+  // 0% util (< 50 remove-core-if-below) does not shed when -P 0.
+  use_idle(100);
+  tick(20);
+  EXPECT_EQ(limit(), 4u);
+}
+
+TEST_F(Dyn1Loader, P99SamplingDisabledStillGrowsOnHighUtilizationWithoutM) {
+  set_online("0-3");
+  ASSERT_EQ(run({"-n", "-c", "4", "-P", "0", "-F", "1", "-A", "70", "-D", "50", "-C", "0"}), 0);
+  EXPECT_EQ(limit(), 1u);
+
+  // 80% util (> 70 add-core-if-over) adds a core, without jumping to half.
+  use_idle(20);
+  tick(2);
+  EXPECT_EQ(limit(), 2u);
+
+  // 100% idle does not shed.
+  use_idle(100);
+  tick(20);
+  EXPECT_EQ(limit(), 2u);
+}

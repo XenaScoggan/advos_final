@@ -31,17 +31,21 @@ static const char help_fmt[] =
     "and at least half once p99 is at or above half the SLO. -M replaces both\n"
     "with a list of p99 levels.\n"
     "\n"
-    "Usage: %s [-nv] [-c N] [-F N] [-M LIST] [-C MS] [-A PCT] [-D PCT] [-S US] "
-    "[-R US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
+    "Usage: %s [-nv] [-c N] [-F N] [-M LIST] [-P 0|1] [-C MS] [-A PCT] [-D PCT] "
+    "[-S US] [-R US] [-b 0|1] [-B MS] [-f FILE] [-s FILE]\n"
     "\n"
     "  -c N          Test set size. Memcached starts at the floor, never "
     "drops\n"
     "                below it, and may grow to N. Without -M it returns to at\n"
     "                least N/2 when p99 is at least half the SLO\n"
     "  -F N          Floor when -M is omitted. At least 1\n"
-    "  -M LIST       Minimum cores by p99, as above:cores pairs separated by\n"
-    "                commas. 0:2,500:4 keeps 2 cores, and 4 once p99 is at\n"
-    "                least 500. Replaces -F and the half-SLO step\n"
+    "  -M LIST       Minimum cores by p99 (or utilization %% when -P 0), as\n"
+    "                above:cores pairs separated by commas. 0:2,500:4 keeps 2\n"
+    "                cores, and 4 once p99 is at least 500. Replaces -F and\n"
+    "                the half-SLO step\n"
+    "  -P 0|1        Sample p99 latency for policy decisions (default 1). When\n"
+    "                0, -M thresholds match utilization %%, and rise and\n"
+    "                shedding are disabled\n"
     "  -C MS         Shedding cooldown in ms (default 3000). Starts when the\n"
     "                idle window first allows a shed\n"
     "  -A PCT        Add-core utilization threshold (default 80, PCT is "
@@ -67,6 +71,7 @@ static const char help_fmt[] =
 
 static bool verbose;
 static bool verify_only;
+static bool p99_sampling_enabled = true;
 static const char *feedback_path;
 static const char *side_path;
 static volatile int exit_requested;
@@ -269,6 +274,15 @@ static void read_feedback(struct scx_dyn1 *skel) {
   FILE *file;
   __u32 seq, p99_us, slo_us, previous;
 
+  if (!p99_sampling_enabled) {
+    previous = slo_limit;
+    policy_on_feedback(0, 0, 0);
+    if (previous != slo_limit)
+      publish_side();
+    write_limit(skel);
+    return;
+  }
+
   if (!feedback_path)
     return;
   file = fopen(feedback_path, "r");
@@ -375,10 +389,13 @@ int main(int argc, char **argv) {
   optind = 1;
   slo_cap = count_online();
   skel = open_scheduler();
-  while ((option = getopt(argc, argv, "nvhC:A:D:S:R:M:b:B:F:f:c:s:")) != -1) {
+  while ((option = getopt(argc, argv, "nvhP:C:A:D:S:R:M:b:B:F:f:c:s:")) != -1) {
     __u32 managed;
 
     switch (option) {
+    case 'P':
+      p99_sampling_enabled = atoi(optarg) != 0;
+      break;
     case 'c':
       managed = atoi(optarg);
       if (managed > 0 && (slo_cap == 0 || managed < slo_cap))
@@ -432,9 +449,9 @@ int main(int argc, char **argv) {
     }
   }
 
-  policy_init(floor_set, floor_cores, shed_cooldown_ms, shed_stop_set,
-              shed_stop_above_us, util_add_over_pct, util_remove_below_pct,
-              rise_set, rise_every_us);
+  policy_init(p99_sampling_enabled, floor_set, floor_cores, shed_cooldown_ms,
+              shed_stop_set, shed_stop_above_us, util_add_over_pct,
+              util_remove_below_pct, rise_set, rise_every_us);
   skel->rodata->batch_on = batch_enabled;
   skel->rodata->batch_ns = (__u64)batch_ms * 1000000ULL;
   skel->rodata->slo_floor = slo_floor;

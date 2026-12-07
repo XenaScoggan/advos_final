@@ -25,6 +25,7 @@ static __u64 idle_ready_ms;
 static __u32 shed_cooldown_ms = 3000;
 static __u32 shed_stop_above_us;
 static bool shed_stop_set;
+static bool shedding_enabled = true;
 
 static inline __u64 mono_ms(void) {
   struct timespec now;
@@ -33,9 +34,10 @@ static inline __u64 mono_ms(void) {
   return (__u64)now.tv_sec * 1000 + now.tv_nsec / 1000000;
 }
 
-static inline void shedding_init(__u32 cooldown_ms, bool stop_set,
+static inline void shedding_init(bool enabled, __u32 cooldown_ms, bool stop_set,
                                  __u32 stop_above_us, __u32 add_over_pct,
                                  __u32 remove_below_pct) {
+  shedding_enabled = enabled;
   shed_cooldown_ms = cooldown_ms;
   shed_stop_set = stop_set;
   shed_stop_above_us = stop_above_us;
@@ -60,8 +62,15 @@ static inline void shedding_note_growth(void) {
  * in that window starts the wait over. */
 static inline __u32 shedding_apply(__u32 limit, __u32 p99_us, __u32 slo_us,
                                    __u32 previous) {
-  __u32 low = minimum_for(p99_us, slo_us);
-  __u64 now = mono_ms();
+  __u32 low;
+  __u64 now;
+
+  if (!shedding_enabled) {
+    idle_ready_ms = 0;
+    return limit;
+  }
+  low = minimum_for(p99_us, slo_us);
+  now = mono_ms();
 
   if (limit > previous) {
     last_shed_ms = now;

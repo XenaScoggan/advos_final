@@ -8,6 +8,7 @@ experiment:
 
   # dyn-1 only
   config:
+    enabled-p99-sampling: true
     batch-background-jobs:
       # TODO: currently it causes kworker to fail to run on steps scenario
       enabled: false 
@@ -16,10 +17,13 @@ experiment:
     minimum-cores:
       # for floor, must be at least 1, else memcached may not run at all
       - p99-above-ms: 0
+        util-over: 0
         cores: 1
       - p99-above-ms: 300
+        util-over: 30
         cores: 2
       - p99-above-ms: 500
+        util-over: 50
         cores: 4
     shedding:
       cooldown-ms: 0
