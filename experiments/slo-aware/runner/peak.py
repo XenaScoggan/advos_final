@@ -180,7 +180,7 @@ class PeakSampler:
             data = {}
             data[key] = {"peak_qps" : round(peak_qps), "measured" : datetime.now().isoformat(timespec="seconds"),}
             #write to temp then replace the file (COW)
-            temporary = PEAK_FILE.with_suffix(".tmp")}
+            temporary = PEAK_FILE.with_suffix(".tmp")
             temporary.write_text(json.dumps(data, indent = 2) + "\n")
             temporary.replace(PEAK_FILE)
          
