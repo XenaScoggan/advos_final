@@ -158,11 +158,11 @@ class PeakSampler:
         
     def _key(cores, slo_us, memcached_args, memtier_args):
     
-    """The peak depends on all of these, so a change in any of them re-measures."""
-    blob = json.dumps([memcached_args, memtier_args], default=str)
-    digest = hashlib.sha1(blob.encode()).hexdigest()[:8]
-    
-    return f"cores={cores},slo_us={slo_us},args={digest}"
+        """The peak depends on all of these, so a change in any of them re-measures."""
+        blob = json.dumps([memcached_args, memtier_args], default=str)
+        digest = hashlib.sha1(blob.encode()).hexdigest()[:8]
+        
+        return f"cores={cores},slo_us={slo_us},args={digest}"
     
     
     #for the particular args and cores given during an experiment, get the peak_qps found, stored in PEAK_FILE
