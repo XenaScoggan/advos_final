@@ -94,7 +94,7 @@ class SchedLoad:
             if lc_cpus:
                 command += ["-l", str(lc_cpus)]
             if sched in NESTED_CGROUP_SCHEDS and lc_cgroup is not None:
-                command += ["L", str(lc_cgroup)]
+                command += ["-L", str(lc_cgroup)]
         if sched in PEAK_SCHEDS and peak_qps:
             command += ["-p", str(round(peak_qps))]
             if mc_port:

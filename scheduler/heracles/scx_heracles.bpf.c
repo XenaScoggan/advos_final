@@ -100,7 +100,7 @@ static u8 cpu_class(s32 cpu){
 
 
 //returns the class of the particular task
-static bool task_class(struct task_struct *p) {
+static u8 task_class(struct task_struct *p) {
   //bpf help function that find the cgroup for task p
   struct cgroup *cgrp = scx_bpf_task_cgroup(p);
   
