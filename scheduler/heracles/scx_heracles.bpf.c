@@ -12,7 +12,7 @@ const volatile u64 be_cgrp_id;
 const volatile u64 lc_cgrp_id;
 const volatile u64 other_cgrp_id;
 const volatile u32 nr_lc_cpus;
-const volatile u32 nr_be_cpus;
+volatile u32 nr_be_cpus;
 //global vtime
 static u64 vtime_now;
 UEI_DEFINE(uei);
