@@ -7,8 +7,6 @@
 
 char _license[] SEC("license") = "GPL";
 
-const volatile bool fifo_sched;
-
 //these two variables are given by the loader, they specify the id given to the be groups and the number of cpus dedicated to the lc task
 const volatile u64 be_cgrp_id;
 const volatile u64 lc_cgrp_id;
@@ -18,14 +16,6 @@ const volatile u32 nr_lc_cpus;
 static u64 vtime_now;
 UEI_DEFINE(uei);
 
-/*
- * Built-in DSQs such as SCX_DSQ_GLOBAL cannot be used as priority queues
- * (meaning, cannot be dispatched to with scx_bpf_dsq_insert_vtime()). We
- * therefore create a separate DSQ with ID 0 that we dispatch to and consume
- * from. If scx_simple only supported global FIFO scheduling, then we could just
- * use SCX_DSQ_GLOBAL.
- */
- 
 //may need to change this value according to what we are running on
 #define MAX_CPUS 1024
 
