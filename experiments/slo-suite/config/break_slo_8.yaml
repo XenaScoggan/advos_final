@@ -14,7 +14,7 @@ sideloads:
   # memory-bound
   - pr
   # compute-bound
-  #- prime
+  - prime
 
 memcached:
   threads: 8

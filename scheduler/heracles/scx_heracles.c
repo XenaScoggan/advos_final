@@ -36,8 +36,8 @@
 #define SLACK_GROW 0.10
 #define SLACK_SHRINK 0.05
 
-//BE increments its cpus by 1, so starts with 1 once it is enabled
-#define MIN_LC_CPUS 1
+//BE increments its cpus by 1 when slack is good. Need a minimum of lc cpus to avoid latency violations
+#define MIN_LC_CPUS 2
 
 //heracles does not give a minimum amount of lc cores, could this be interesting to change? See dyn for an implementation that gives a min amount for lc
 #define MIN_BE_CPUS 1
