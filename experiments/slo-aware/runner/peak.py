@@ -250,6 +250,7 @@ def ensure_peak(exp, out, test_cpus, memtier_cpus, memtier_group):
 
     if peak is not None:
         print(f"Found peak QPS {peak:.0f} from {PEAK_FILE.name} ({key})")
+        return peak
     else:
         print("Measuring peak QPS...")
         peak_out = Path(out) / "peak"
@@ -260,41 +261,43 @@ def ensure_peak(exp, out, test_cpus, memtier_cpus, memtier_group):
         # create sampler
         sampler = PeakSampler(_port(config.memcached_args), feedback, samples)
 
-    # same procedure as in experiment.py
-    try:
-        # prepare cpus
-        exp.cpusets.prepare([("advos-test", test_cpus), (memtier_group, memtier_cpus)])
-        # memcached receive all cpus (test_cpus) for the peak load test
-        exp.memcached.start(peak_out, test_cpus, config.memcached_args)
-        exp.cpusets.add("advos-test", [memcached_pid()])
-        exp.cpusets.seal()
-        # start sampling, and run memtier which produces memcached requests
-        sampler.start()
-        exp.memtier.run(
-            peak_out,
-            config.memtier_args,
-            _ramp_scenario(config.scenario),
-            memtier_cpus,
-            CGROUP_ROOT / memtier_group,
-            feedback,
-            config.slo_us,
-        )
-    finally:
-        sampler.stop()
-        exp.memcached.stop()
-        exp.cpusets.stop()
-    best, knee = find_peak(samples)
-    # add a margin for safety. If the peak is measured as larger than it is, heracles may allow SLO violations by going over the actual peak
-    peak = best * MARGIN
-    print(f"New peak QPS : best steady {best:.0f}, using {peak:.0f} ({MARGIN:.0%})")
+        # same procedure as in experiment.py
+        try:
+            # prepare cpus
+            exp.cpusets.prepare(
+                [("advos-test", test_cpus), (memtier_group, memtier_cpus)]
+            )
+            # memcached receive all cpus (test_cpus) for the peak load test
+            exp.memcached.start(peak_out, test_cpus, config.memcached_args)
+            exp.cpusets.add("advos-test", [memcached_pid()])
+            exp.cpusets.seal()
+            # start sampling, and run memtier which produces memcached requests
+            sampler.start()
+            exp.memtier.run(
+                peak_out,
+                config.memtier_args,
+                _ramp_scenario(config.scenario),
+                memtier_cpus,
+                CGROUP_ROOT / memtier_group,
+                feedback,
+                config.slo_us,
+            )
+        finally:
+            sampler.stop()
+            exp.memcached.stop()
+            exp.cpusets.stop()
+        best, knee = find_peak(samples)
+        # add a margin for safety. If the peak is measured as larger than it is, heracles may allow SLO violations by going over the actual peak
+        peak = best * MARGIN
+        print(f"New peak QPS : best steady {best:.0f}, using {peak:.0f} ({MARGIN:.0%})")
 
-    if knee:
-        _store(key, peak)
-    else:
-        print(
-            "No steady window at a higher QPS missed the slow. Raise HEADROOM, or memtier clients are the bottleneck."
-        )
+        if knee:
+            _store(key, peak)
+        else:
+            print(
+                "No steady window at a higher QPS missed the slow. Raise HEADROOM, or memtier clients are the bottleneck."
+            )
 
-    (Path(out) / "peak-qps.txt").write_text(f"{peak:.0f}\n")
+        (Path(out) / "peak-qps.txt").write_text(f"{peak:.0f}\n")
 
-    return peak
+        return peak
