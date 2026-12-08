@@ -37,7 +37,7 @@
 #define SLACK_SHRINK 0.05
 
 //BE increments its cpus by 1 when slack is good. Need a minimum of lc cpus to avoid latency violations
-#define MIN_LC_CPUS 2
+#define MIN_LC_CPUS 1
 
 //heracles does not give a minimum amount of lc cores, could this be interesting to change? See dyn for an implementation that gives a min amount for lc
 #define MIN_BE_CPUS 1
@@ -71,7 +71,7 @@ static const char *side_path;
 static double peak_qps;
 //default port, memcached.py sets it as default in the wrapper
 static int mc_port = 11211;
-static int ctrl_sec = 2; //from heracles, how many times we make a decision to control the cores (NEEDS EMPIRICAL TUNING)
+static int ctrl_sec = 1; //from heracles, how many times we make a decision to control the cores (NEEDS EMPIRICAL TUNING)
 static int n_test;
 static int nr_lc_init = -1;
 
