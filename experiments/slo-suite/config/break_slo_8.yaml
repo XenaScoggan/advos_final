@@ -5,9 +5,9 @@ experiments:
 
 schedulers:
   #- linux
+  - heracles
   - linux-static
   - dyn-1
-  - heracles
   # - dyn-2
 
 sideloads:
