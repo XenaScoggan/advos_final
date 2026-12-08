@@ -553,7 +553,7 @@ int main(int argc, char **argv) {
   signal(SIGINT, sigint_handler);
   signal(SIGTERM, sigint_handler);
 
-  while ((opt = getopt(argc, argv, "fvhb:l:c:p:m:s:i:C:")) != -1) {
+  while ((opt = getopt(argc, argv, "vhf:b:l:c:p:m:s:i:C:")) != -1) {
     switch (opt) {
       case 'b':
         be_path = optarg;
