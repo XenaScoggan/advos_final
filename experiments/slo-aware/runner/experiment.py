@@ -158,6 +158,7 @@ class Experiment:
                 groups.append(("advos-side", side_cpus))
         else:
             groups = [("advos-test", test_cpus)]
+        groups.append((MEMTIER_GROUP, memtier_cpus))
         # we create the cgroups before the loader opens, since it must read the BE id
         lc_cgroup = be_cgroup = None
         nested = self.sched in NESTED_CGROUP_SCHEDS
@@ -181,7 +182,6 @@ class Experiment:
             mc_port=_port(self.config.memcached_args),
             lc_cgroup=lc_cgroup,
         )
-        groups.append((MEMTIER_GROUP, memtier_cpus))
         if not nested:
             self.cpusets.prepare(groups)
 
