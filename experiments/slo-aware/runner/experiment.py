@@ -25,7 +25,13 @@ from runner.memtier import Memtier
 from runner.mpstat import Mpstat
 from runner.peak import ensure_peak
 from runner.perf import Perf, memcached_pid
-from runner.scheduler.sched_load import CGROUP_SCHEDS, PEAK_SCHEDS, SchedLoad, hooks
+from runner.scheduler.sched_load import (
+    CGROUP_SCHEDS,
+    PEAK_SCHEDS,
+    NESTED_CGROUP_SCHEDS,
+    SchedLoad,
+    hooks,
+)
 from runner.stress_ng import StressNg
 from runner.vm import disable_smt, online_cpus, setup_receive, virtio_nics
 
@@ -62,8 +68,8 @@ class Experiment:
         self.mpstat_memtier.stop()
         self.perf.stop()
         self.sched_load.stop()
-        self.cpusets.stop()
         self.cgroups.destroy()
+        self.cpusets.stop()
 
     def _validate_cores(self, online):
         if (
@@ -145,9 +151,21 @@ class Experiment:
         hook = hooks(self.sched)
         extra = hook.extra_args(self.config, self.cores, out) if hook else []
 
+        side_on = self.config.gapbs_enabled or self.config.stress_enabled
+        if self.sched == "linux-static":
+            groups = [("advos-memcached", memcached_cpus)]
+            if side_on:
+                groups.append(("advos-side", side_cpus))
+        else:
+            groups = [("advos-test", test_cpus)]
         # we create the cgroups before the loader opens, since it must read the BE id
         lc_cgroup = be_cgroup = None
-        if self.sched in CGROUP_SCHEDS:
+        nested = self.sched in NESTED_CGROUP_SCHEDS
+        # in the case of heracles we use a different parents than the root, advos-test
+        if nested:
+            self.cpusets.prepare(groups)
+            lc_cgroup, be_cgroup = self.cgroups.create(CGROUP_ROOT / groups[0][0])
+        elif self.sched in CGROUP_SCHEDS:
             lc_cgroup, be_cgroup = self.cgroups.create()
 
         self.sched_load.start(
@@ -161,19 +179,17 @@ class Experiment:
             extra=extra,
             peak_qps=peak_qps,
             mc_port=_port(self.config.memcached_args),
+            lc_cgroup=lc_cgroup,
         )
-        side_on = self.config.gapbs_enabled or self.config.stress_enabled
-        if self.sched == "linux-static":
-            groups = [("advos-memcached", memcached_cpus)]
-            if side_on:
-                groups.append(("advos-side", side_cpus))
-        else:
-            groups = [("advos-test", test_cpus)]
         groups.append((MEMTIER_GROUP, memtier_cpus))
-        self.cpusets.prepare(groups)
+        if not nested:
+            self.cpusets.prepare(groups)
 
         self.memcached.start(out, memcached_cpus, self.config.memcached_args, lc_cgroup)
-        memcached_group = groups[0][0]
+        if nested:
+            memcached_group = "advos-test/lc"
+        else:
+            memcached_group = groups[0][0]
         self.cpusets.add(memcached_group, [memcached_pid()])
 
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
@@ -185,7 +201,10 @@ class Experiment:
         else:
             side_workers = max(self.cores // 2, 1)
         side_file = hook.side_path(out) if hook else None
-        side_group = "advos-side" if self.sched == "linux-static" else "advos-test"
+        if nested:
+            side_group = "advos-test/be"
+        else:
+            side_group = "advos-side" if self.sched == "linux-static" else "advos-test"
         side_unit = hook.side_unit() if hook else "threads"
         if self.config.gapbs_enabled:
             gapbs_label = f"{side_workers} {side_unit}"

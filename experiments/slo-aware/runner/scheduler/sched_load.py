@@ -31,6 +31,7 @@ FEEDBACK_SCHEDS = {"heracles"}  # -f <memtier feedback file>
 CORES_SCHEDS = {"heracles"}  # -c <test cores>
 SIDE_SCHEDS = set()  # -s <side-cores file>
 PEAK_SCHEDS = {"heracles"}  # -p  <peak qps measured offline>, -m <memcached port>
+NESTED_CGROUP_SCHEDS = {"heracles"}
 
 
 class SchedLoad:
@@ -51,6 +52,7 @@ class SchedLoad:
         extra: list[str] | None = None,
         peak_qps: float | None = None,
         mc_port: int | None = None,
+        lc_cgroup: Path | None = None,
     ):
         if sched == "linux" or sched == "linux-static":
             return
@@ -91,6 +93,8 @@ class SchedLoad:
             command += ["-b", str(be_cgroup)]
             if lc_cpus:
                 command += ["-l", str(lc_cpus)]
+            if sched in NESTED_CGROUP_SCHEDS and lc_cgroup is not None:
+                command += ["L", str(lc_cgroup)]
         if sched in PEAK_SCHEDS and peak_qps:
             command += ["-p", str(round(peak_qps))]
             if mc_port:

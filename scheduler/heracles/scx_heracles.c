@@ -553,7 +553,7 @@ int main(int argc, char **argv) {
   signal(SIGINT, sigint_handler);
   signal(SIGTERM, sigint_handler);
 
-  while ((opt = getopt(argc, argv, "vhf:b:l:c:p:m:s:i:C:")) != -1) {
+  while ((opt = getopt(argc, argv, "vhL:f:b:l:c:p:m:s:i:C:")) != -1) {
     switch (opt) {
       case 'b':
         be_path = optarg;
@@ -585,11 +585,16 @@ int main(int argc, char **argv) {
       case 'v':
         verbose = true;
         break;
+      case 'L':
+        lc_path = optarg;
+        break;
       default:
         fprintf(stderr, help_fmt, basename(argv[0]));
         return opt != 'h';
     }
   }
+  
+  be_floor = side_path ? 0 : 1;
   
   //bounds checks
   if (n_test < 2 || n_test > MAX_TEST_CPUS || peak_qps <= 0 || !feedback_path ||

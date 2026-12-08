@@ -106,8 +106,7 @@ static bool task_class(struct task_struct *p) {
   
   //the path cgrp->kn->id contains the id of the cgrp we just got. 
   //BPF_CORE_READ shortens this writing (explained by claude)
-  u64 id = BPF_CORE_READ(cgrp, kn, id) == be_cgrp_id;
-  
+  u64 id = BPF_CORE_READ(cgrp, kn, id);
   //https://docs.ebpf.io/linux/kfuncs/bpf_cgroup_release/, example use in scx_flatcg
   //must be used to release cgroup once we are done with it
   bpf_cgroup_release(cgrp);
