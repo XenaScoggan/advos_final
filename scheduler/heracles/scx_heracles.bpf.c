@@ -100,7 +100,7 @@ static u8 cpu_class(s32 cpu){
 
 
 //returns the class of the particular task
-static u8 task_class(struct task_struct *p) {
+/*static u8 task_class(struct task_struct *p) {
   //bpf help function that find the cgroup for task p
   struct cgroup *cgrp = scx_bpf_task_cgroup(p);
   
@@ -111,6 +111,12 @@ static u8 task_class(struct task_struct *p) {
   //must be used to release cgroup once we are done with it
   bpf_cgroup_release(cgrp);
   
+  if (id == be_cgrp_id) return TASK_BE;
+  if (id == lc_cgrp_id) return TASK_LC;
+  return TASK_OTHER;
+}*/
+static u8 task_class(struct task_struct *p) {
+  u64 id = BPF_CORE_READ(p, cgroups, dfl_cgrp, kn, id);
   if (id == be_cgrp_id) return TASK_BE;
   if (id == lc_cgrp_id) return TASK_LC;
   return TASK_OTHER;
@@ -250,10 +256,21 @@ void BPF_STRUCT_OPS(custom_dispatch, s32 cpu, struct task_struct *prev)
 {
   //static partition: a cpu only consumes from the DSQ of its own class, no need to look at other cpus
   u8 cls = cpu_class(cpu);
-  if (scx_bpf_dsq_move_to_local(cls, 0))
+  if (cls == TASK_LC) {
+    if (scx_bpf_dsq_move_to_local(LC_DSQ, 0))
+      return;
+    //drain from the other DSQ if there is nothing on LC. Also take from BE if there are no BE DSQ enabled to avoid triggering watchdog
+    if (scx_bpf_dsq_move_to_local(OTHER_DSQ, 0))
+      return;
+    if (nr_be_cpus == 0)
+      scx_bpf_dsq_move_to_local(BE_DSQ, 0);
     return;
-  if (cls == TASK_LC)                       /* idle LC CPU helps with "other" work */
-    scx_bpf_dsq_move_to_local(OTHER_DSQ, 0);
+  }
+
+  if (scx_bpf_dsq_move_to_local(OTHER_DSQ, 0))
+    return;
+  if (cls == TASK_BE)
+    scx_bpf_dsq_move_to_local(BE_DSQ, 0);
 }
 
 //when the task starts running, this is called. In non-fifo mode, it will update the vtime to the running task's vtime

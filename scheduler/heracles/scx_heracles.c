@@ -71,12 +71,12 @@ static const char *side_path;
 static double peak_qps;
 //default port, memcached.py sets it as default in the wrapper
 static int mc_port = 11211;
-static int ctrl_sec = 15; //from heracles, how many times we make a decision to control the cores (NEEDS EMPIRICAL TUNING)
+static int ctrl_sec = 2; //from heracles, how many times we make a decision to control the cores (NEEDS EMPIRICAL TUNING)
 static int n_test;
 static int nr_lc_init = -1;
 
 //value from heracles, determined through empirical tuning. We should tune for our own values (NEEDS EMPIRICAL TUNING ON OUR END, PROBABLY TOO LARGE DUE TO THE SMALLER SIZE OF OUR TESTING COMPARED TO HERACLES)
-static int cooldown_sec = 300;
+static int cooldown_sec = 15;
 
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format,
                            va_list args) {
@@ -291,6 +291,8 @@ static int read_online_cpus(int *ids, int max) {
   return n;
 } 
 
+static struct scx_heracles *g_skel;
+
 //class of cpus keps in on_CPU (see bpf code). During dynamic partition, loader updates regularly the class so this is required
 static void set_cpu_class(int cpu, __u8 cls) {
   __u32 key = cpu;
@@ -338,6 +340,9 @@ static void set_lc_count(int k) {
     for (int i = 0; i < n_test; i++)
       set_cpu_class(test_cpu[i], i<k ? TASK_LC : TASK_BE);
     lc_count = k;
+    
+    //set nr be cpus, needed for the bpf program
+    g_skel->bss->nr_be_cpus = n_test - k;
     //n_test - lc_count gives be cpus. Publish
     publish_side(n_test - lc_count);
 }
@@ -440,6 +445,8 @@ static __u64 run(void) {
   bool have_ops = false;
   double t_ops_prev = 0;
   double t_last = now_sec();
+  
+  g_skel = skel;
   
   //out with exit if the layout did not work
   if (init_layout() < 0)
