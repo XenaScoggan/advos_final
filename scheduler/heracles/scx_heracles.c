@@ -71,9 +71,10 @@ static const char *side_path;
 static double peak_qps;
 //default port, memcached.py sets it as default in the wrapper
 static int mc_port = 11211;
-static int ctrl_sec = 1; //from heracles, how many times we make a decision to control the cores (NEEDS EMPIRICAL TUNING)
+static int ctrl_sec = 2; //from heracles, how many times we make a decision to control the cores (NEEDS EMPIRICAL TUNING)
 static int n_test;
 static int nr_lc_init = -1;
+static int borrow_be; //allows BE to borrow an idle LC cpus
 
 //value from heracles, determined through empirical tuning. We should tune for our own values (NEEDS EMPIRICAL TUNING ON OUR END, PROBABLY TOO LARGE DUE TO THE SMALLER SIZE OF OUR TESTING COMPARED TO HERACLES)
 static int cooldown_sec = 5;
@@ -96,12 +97,12 @@ static double now_sec(void) {
 static void read_stats(struct scx_heracles *skel, __u64 *stats) {
   int nr_cpus = libbpf_num_possible_cpus();
   assert(nr_cpus > 0);
-  __u64 cnts[3][nr_cpus];
+  __u64 cnts[4][nr_cpus];
   __u32 idx;
 
-  memset(stats, 0, sizeof(stats[0]) * 3);
+  memset(stats, 0, sizeof(stats[0]) * 4);
 
-  for (idx = 0; idx < 3; idx++) {
+  for (idx = 0; idx < 4; idx++) {
     int ret, cpu;
 
     ret = bpf_map_lookup_elem(bpf_map__fd(skel->maps.stats), &idx, cnts[idx]);
@@ -168,8 +169,8 @@ static int memcached_ops(__u64 *ops) {
   if (fd < 0)
     return -1;
     
-  //give 1 second for read and write on the socket
-  struct timeval tv = {.tv_sec = 1};
+  //give 2ms for read and write on the socket
+  struct timeval tv = {.tv_sec = 0, .tv_usec = 200000};
   setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
     
@@ -408,9 +409,11 @@ static void controller_step(double load, double slack, double now) {
       //more sensitive to noise but produces faster relief to the SLO. This is beneficial because our priority should be not to violate SLO
       set_lc_count(n_test - MIN_BE_CPUS);
   } else {
-  //only grow the be count if slack is large enough(otherwise it is disabled)
+  //only grow the be count if slack is large enough(otherwise it is disabled), and if the remaining LC cpus can still carry the current load: load is qps for all n_test cpus
   //hinted at in algorithm 2 (Add(1) when in GROW_CORES mode)
-    set_lc_count(lc_count - 1);
+  //we add additionally a condition where the remaining LC-cpus (after removing one) can still support the load. load = qps for n_test cpus -> qps * n_test / (lc_count - 1) is per-LC-cpu for remaining CPUs. 
+    if (lc_count > MIN_LC_CPUS && load * n_test / (lc_count - 1) < LOAD_LO)
+      set_lc_count(lc_count - 1);
   }
 }
 
@@ -423,6 +426,7 @@ static __u64 run(void) {
   skel->rodata->be_cgrp_id = cgroup_id(be_path);
   skel->rodata->lc_cgrp_id = cgroup_id(lc_path);
   skel->rodata->nr_lc_cpus = nr_lc_init;
+  skel->rodata->borrow_be = borrow_be;
 
   SCX_OPS_LOAD(skel, heracles_ops, scx_heracles, uei);
   link = SCX_OPS_ATTACH(skel, heracles_ops, scx_heracles);
@@ -560,7 +564,7 @@ int main(int argc, char **argv) {
   signal(SIGINT, sigint_handler);
   signal(SIGTERM, sigint_handler);
 
-  while ((opt = getopt(argc, argv, "vhL:f:b:l:c:p:m:s:i:C:")) != -1) {
+  while ((opt = getopt(argc, argv, "vhL:f:b:l:c:p:m:s:i:C:w:")) != -1) {
     switch (opt) {
       case 'b':
         be_path = optarg;
@@ -582,6 +586,9 @@ int main(int argc, char **argv) {
         break;
       case 's':
         side_path = optarg;
+        break;
+      case 'w':
+        borrow_be = atoi(optarg);
         break;
       case 'i':
         ctrl_sec = atoi(optarg);

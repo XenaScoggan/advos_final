@@ -12,6 +12,7 @@ const volatile u64 be_cgrp_id;
 const volatile u64 lc_cgrp_id;
 const volatile u64 other_cgrp_id;
 const volatile u32 nr_lc_cpus;
+const volatile bool borrow_be = false;
 volatile u32 nr_be_cpus;
 //global vtime
 static u64 vtime_now;
@@ -41,6 +42,10 @@ UEI_DEFINE(uei);
 
 //vtime for each task on the cpus
 static u64 cur_vtime[MAX_CPUS];
+
+//task class of the current running task on a cpu
+static u8 run_cls[MAX_CPUS];
+#define BORROW_SLICE_NS (500 * 1000ULL)
 
 u64 slice_at_start[MAX_CPUS];
 
@@ -157,6 +162,25 @@ static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, u8 cls) {
   return -1;
 }
 
+static bool preempt_be_on_lc(struct task_struct *p, s32 prev_cpu) {
+  s32 nr = scx_bpf_nr_cpu_ids();
+  s32 cpu;
+  if (prev_cpu >= 0 && cpu_class(prev_cpu) == TASK_LC &&
+      run_cls[prev_cpu & (MAX_CPUS - 1)] == TASK_BE &&
+      bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr)) {
+    scx_bpf_kick_cpu(prev_cpu, SCX_KICK_PREEMPT);
+    return true;
+  }
+  bpf_for(cpu, 0, nr) {
+    if (cpu_class(cpu) != TASK_LC || run_cls[cpu & (MAX_CPUS - 1)] != TASK_BE ||
+        !bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
+      continue;
+    scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
+    return true;
+  }
+  return false;
+}
+
 
 //the default select is now split into: first finding a CPU which is idle, if not present, put in queue of the prev_cpu (this should be improved upon, we could try the placement algorithm of lab 3?)
 //same parameters as in simple_select, and also returns the selected cpu
@@ -241,6 +265,9 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
     return;
   }
   
+  if (cls == TASK_LC && preempt_be_on_lc(p, scx_bpf_task_cpu(p)))
+    return;
+    
   cpu = scx_bpf_task_cpu(p);
   //a waking lc task can preempt the running one if it is more urgent. be tasks do not preempt, as they are less urgent for latency
   //this was missing from simple_scx
@@ -283,6 +310,11 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
    * live with it.
    */
    //we need the current time for the cpu currently running, so we add this also
+   
+  u32 me = bpf_get_smp_processor_id() & (MAX_CPUS - 1);
+  u8 pcls = task_class(p);
+  run_cls[me] = pcls;
+  
   cur_vtime[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.dsq_vtime;
   slice_at_start[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.slice;
   if (time_before(vtime_now, p->scx.dsq_vtime))
@@ -343,12 +375,20 @@ void BPF_STRUCT_OPS(custom_stopping, struct task_struct *p, bool runnable) {
    */
   //functions with larger weight have smaller delta, so they advance less when charged, allowing more priority
   u32 cpu = bpf_get_smp_processor_id() & (MAX_CPUS - 1);
+  run_cls[cpu] = TASK_OTHER;
   u64 start = slice_at_start[cpu];
   u64 used = start > p->scx.slice ? start - p->scx.slice : 0;
   u64 delta = scale_by_task_weight_inverse(p, used);
   
   //increment the dsq vtime in order to charge for the run it just finished
   scx_bpf_task_set_dsq_vtime(p, p->scx.dsq_vtime + delta);
+}
+
+void BPF_STRUCT_OPS(custom_tick, struct task_struct *p) {
+  u32 cpu = bpf_get_smp_processor_id();
+  if (cpu_class(cpu) == TASK_LC && task_class(p) == TASK_BE &&
+      scx_bpf_dsq_nr_queued(LC_DSQ) > 0)
+    p->scx.slice = 0;
 }
 
 //called when a task joins the scheduler, its vtime must be set to the current global vtime
@@ -421,6 +461,7 @@ SCX_OPS_DEFINE(heracles_ops, .select_cpu = (void *)select_cpu,
                .enqueue = (void *)custom_enqueue,
                .dispatch = (void *)custom_dispatch,
                .running = (void *)custom_running,
+               .tick = (void *)custom_tick,
                .runnable = (void *)custom_runnable,
                .stopping = (void *)custom_stopping,
                .enable = (void *)custom_enable, .init = (void *)custom_init,
