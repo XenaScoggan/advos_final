@@ -33,8 +33,8 @@
 //parameters from the heracles algorithm
 #define LOAD_HI 0.85
 #define LOAD_LO 0.80
-#define SLACK_GROW 0.25
-#define SLACK_SHRINK 0.10
+#define SLACK_GROW 0.15
+#define SLACK_SHRINK 0.05
 
 //BE increments its cpus by 1 when slack is good. Need a minimum of lc cpus to avoid latency violations
 #define MIN_LC_CPUS 1
