@@ -99,7 +99,7 @@ static void read_stats(struct scx_heracles *skel, __u64 *stats) {
   __u64 cnts[3][nr_cpus];
   __u32 idx;
 
-  memset(stats, 0, sizeof(stats[0]) * 3);
+  memset(stats, 0, sizeof(stats[0]) * 4);
 
   for (idx = 0; idx < 3; idx++) {
     int ret, cpu;
@@ -402,7 +402,7 @@ static void controller_step(double load, double slack, double now) {
     return; //be was disabled or just changed state to enabled
   }
   
-  if (slack < SLACK_GROW) {
+  if (slack < SLACK_GROW || load > LOAD_LO) {
     if (slack < SLACK_SHRINK)
       //send to the floor. Heracles removes all but 2 CPUs for be, since we have less cores we remove all but 1
       //more sensitive to noise but produces faster relief to the SLO. This is beneficial because our priority should be not to violate SLO
@@ -410,10 +410,7 @@ static void controller_step(double load, double slack, double now) {
   } else {
   //only grow the be count if slack is large enough(otherwise it is disabled)
   //hinted at in algorithm 2 (Add(1) when in GROW_CORES mode)
-    if (lc_count > 2)
-      set_lc_count(lc_count - 2);
-    else
-      set_lc_count(lc_count -1);
+    set_lc_count(lc_count -1);
   }
 }
 
