@@ -181,7 +181,7 @@ def _lookup(key):
         entry = json.loads(PEAK_FILE.read_text()).get(key)
     except (OSError, ValueError):
         return None
-    return float(entry["peak_qps"] if entry else None)
+    return float(entry["peak_qps"]) if entry else None
 
 
 def _store(key, peak_qps):
