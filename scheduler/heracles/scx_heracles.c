@@ -33,7 +33,7 @@
 //parameters from the heracles algorithm
 #define LOAD_HI 0.85
 #define LOAD_LO 0.80
-#define SLACK_GROW 0.10
+#define SLACK_GROW 0.15
 #define SLACK_SHRINK 0.05
 
 //BE increments its cpus by 1 when slack is good. Need a minimum of lc cpus to avoid latency violations
@@ -71,7 +71,7 @@ static const char *side_path;
 static double peak_qps;
 //default port, memcached.py sets it as default in the wrapper
 static int mc_port = 11211;
-static int ctrl_sec = 1; //from heracles, how many times we make a decision to control the cores (NEEDS EMPIRICAL TUNING)
+static int ctrl_sec = 2; //from heracles, how many times we make a decision to control the cores (NEEDS EMPIRICAL TUNING)
 static int n_test;
 static int nr_lc_init = -1;
 

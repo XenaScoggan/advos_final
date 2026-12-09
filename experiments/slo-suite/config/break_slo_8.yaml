@@ -4,8 +4,8 @@ experiments:
   scenario: steps
 
 schedulers:
-  - linux
-  - linux-static
+  #- linux
+  #- linux-static
   - dyn-1
   - heracles
   # - dyn-2
@@ -14,7 +14,7 @@ sideloads:
   # memory-bound
   - pr
   # compute-bound
-  - prime
+  #- prime
 
 memcached:
   threads: 8
