@@ -33,8 +33,8 @@
 //parameters from the heracles algorithm
 #define LOAD_HI 0.85
 #define LOAD_LO 0.80
-#define SLACK_GROW 0.15
-#define SLACK_SHRINK 0.05
+#define SLACK_GROW 0.25
+#define SLACK_SHRINK 0.10
 
 //BE increments its cpus by 1 when slack is good. Need a minimum of lc cpus to avoid latency violations
 #define MIN_LC_CPUS 1
@@ -402,7 +402,7 @@ static void controller_step(double load, double slack, double now) {
     return; //be was disabled or just changed state to enabled
   }
   
-  if (slack < SLACK_GROW || load > LOAD_LO) {
+  if (slack < SLACK_GROW) {
     if (slack < SLACK_SHRINK)
       //send to the floor. Heracles removes all but 2 CPUs for be, since we have less cores we remove all but 1
       //more sensitive to noise but produces faster relief to the SLO. This is beneficial because our priority should be not to violate SLO
