@@ -34,7 +34,7 @@
 #define LOAD_HI 0.85
 #define LOAD_LO 0.80
 #define SLACK_GROW 0.15
-#define SLACK_SHRINK 0.1
+#define SLACK_SHRINK 0.05
 
 //BE increments its cpus by 1 when slack is good. Need a minimum of lc cpus to avoid latency violations
 #define MIN_LC_CPUS 1
@@ -76,7 +76,7 @@ static int n_test;
 static int nr_lc_init = -1;
 
 //value from heracles, determined through empirical tuning. We should tune for our own values (NEEDS EMPIRICAL TUNING ON OUR END, PROBABLY TOO LARGE DUE TO THE SMALLER SIZE OF OUR TESTING COMPARED TO HERACLES)
-static int cooldown_sec = 15;
+static int cooldown_sec = 10;
 
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format,
                            va_list args) {
@@ -410,7 +410,10 @@ static void controller_step(double load, double slack, double now) {
   } else {
   //only grow the be count if slack is large enough(otherwise it is disabled)
   //hinted at in algorithm 2 (Add(1) when in GROW_CORES mode)
-    set_lc_count(lc_count - 1);
+    if (lc_count > 2)
+      set_lc_count(lc_count - 2);
+    else
+      set_lc_count(lc_count -1);
   }
 }
 
