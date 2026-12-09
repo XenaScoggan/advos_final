@@ -3,7 +3,7 @@
 Cpuset stops everyone you did not launch from using the test cores. taskset only limits the one process it wraps.
 
 - linux, dyn-1, dyn-2: memcached and the side load in one partition
-- linux-static: 2 partitions, one for each workload
+- linux-static, custom-static, heracles: 2 partitions, one for each workload
 
 The partition type is "root": other userspace and unbound kernel work
 leave these CPUs, and load balancing stays on.
@@ -16,6 +16,7 @@ cores under test and the OS cannot land on the memtier cores.
 import subprocess
 import time
 from pathlib import Path
+from runner.cgroups import remove_group
 
 ROOT = Path("/sys/fs/cgroup")
 
@@ -100,6 +101,9 @@ class Cpusets:
         procs = (path / "cgroup.procs").read_text().split()
         if procs:
             raise SystemExit(f"{path} still has pids {' '.join(procs)}")
+        for child in sorted(item for item in path.iterdir() if item.is_dir()):
+            remove_group(child)
+
         partition = path / "cpuset.cpus.partition"
         if partition.exists():
             state = partition.read_text().strip()

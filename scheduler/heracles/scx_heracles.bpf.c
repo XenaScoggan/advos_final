@@ -7,33 +7,28 @@
 
 char _license[] SEC("license") = "GPL";
 
-const volatile bool fifo_sched;
-
 //these two variables are given by the loader, they specify the id given to the be groups and the number of cpus dedicated to the lc task
 const volatile u64 be_cgrp_id;
+const volatile u64 lc_cgrp_id;
+const volatile u64 other_cgrp_id;
 const volatile u32 nr_lc_cpus;
+volatile u32 nr_be_cpus;
 //global vtime
 static u64 vtime_now;
 UEI_DEFINE(uei);
 
-/*
- * Built-in DSQs such as SCX_DSQ_GLOBAL cannot be used as priority queues
- * (meaning, cannot be dispatched to with scx_bpf_dsq_insert_vtime()). We
- * therefore create a separate DSQ with ID 0 that we dispatch to and consume
- * from. If scx_simple only supported global FIFO scheduling, then we could just
- * use SCX_DSQ_GLOBAL.
- */
- 
 //may need to change this value according to what we are running on
 #define MAX_CPUS 1024
 
 //values representing the type of task. In the on_CPU array, the value for each key is one or the other (and is u8 as either 0 or 1)
 #define TASK_LC 0
 #define TASK_BE 1
+#define TASK_OTHER 2
 
 //two separate queues for the LC and BE tasks
 #define LC_DSQ 0
 #define BE_DSQ 1
+#define OTHER_DSQ 2
 
 //number of buckets for the histogram (WHY CHOOSE THIS VALUES?)
 #define NR_BUCKETS 64
@@ -54,7 +49,7 @@ struct {
   __uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
   __uint(key_size, sizeof(u32));
   __uint(value_size, sizeof(u64));
-  __uint(max_entries, 3); /* [LC_DSQ, BE_DSQ, local] */
+  __uint(max_entries, 4); /* [LC_DSQ, BE_DSQ, OTHER_DSQ, local] */
 } stats SEC(".maps");
 
 static void stat_inc(u32 idx) {
@@ -94,44 +89,49 @@ struct {
 } latency_hist SEC(".maps");
 
 
-
-//return whether the CPU given by the id cpu, is running be. 
-//sched_ext uses s32 to represent cpu id.
-static bool cpu_is_be(s32 cpu) {
+//return the class of the given CPU, either LC, BE or Other
+static u8 cpu_class(s32 cpu){
   u32 c = cpu;
   //bpf_map_lookup_elem : looks up the key c, returns value (which is either TASK_BE or TASK_LC)
   //https://docs.ebpf.io/linux/helper-function/bpf_map_lookup_elem/
-  u8 *current_task = bpf_map_lookup_elem(&on_CPU, &c);
-  //check first if the lookup failed (in which case we have a NULL pointer and current_task will return false), then if the task is TASK_BE.
-  return current_task &&  *current_task == TASK_BE;
+  u8 *cls = bpf_map_lookup_elem(&on_CPU, &c);
+  //if no class found for this cpu, it is of type other
+  return cls ? *cls : TASK_OTHER;
 }
 
 
-//check for a task p, whether its cgroup is returns the associated lc or be class
-static bool task_is_be(struct task_struct *p) {
+//returns the class of the particular task
+/*static u8 task_class(struct task_struct *p) {
   //bpf help function that find the cgroup for task p
   struct cgroup *cgrp = scx_bpf_task_cgroup(p);
-  bool be;
   
   //the path cgrp->kn->id contains the id of the cgrp we just got. 
   //BPF_CORE_READ shortens this writing (explained by claude)
-  be = BPF_CORE_READ(cgrp, kn, id) == be_cgrp_id;
-  
+  u64 id = BPF_CORE_READ(cgrp, kn, id);
   //https://docs.ebpf.io/linux/kfuncs/bpf_cgroup_release/, example use in scx_flatcg
   //must be used to release cgroup once we are done with it
   bpf_cgroup_release(cgrp);
   
-  return be;
+  if (id == be_cgrp_id) return TASK_BE;
+  if (id == lc_cgrp_id) return TASK_LC;
+  return TASK_OTHER;
+}*/
+static u8 task_class(struct task_struct *p) {
+  u64 id = BPF_CORE_READ(p, cgroups, dfl_cgrp, kn, id);
+  if (id == be_cgrp_id) return TASK_BE;
+  if (id == lc_cgrp_id) return TASK_LC;
+  return TASK_OTHER;
 }
 
 //return slice for the task type
-static inline u64 slice_for(bool be) {
-  return be ? BE_SLICE_NS : LC_SLICE_NS;
+//other class has LC slice size
+static inline u64 slice_for(u8 cls) {
+  return cls == TASK_BE ? BE_SLICE_NS : LC_SLICE_NS;
 }
 
 
 //modified from select_simple : we no longer use scx_bpf_select_cpu_dfl as the default selection of idle cpu. Instead, we select according to if the cpu is be or lc.
-static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, bool be) {
+static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, u8 cls) {
         
   //gets the number of valid cpu ids. Suggested by claude
   s32 nr = scx_bpf_nr_cpu_ids();
@@ -140,7 +140,7 @@ static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, bool be) {
   //Claude suggested the appropriate helper functions that I needed to perform this
   //we want to take the previous cpu first to encourage locality when possible
   //p->cpus_ptr contains the affinity of task p.
-  if (cpu_is_be(prev_cpu) == be &&
+  if (cpu_class(prev_cpu) == cls &&
       bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr) &&
       scx_bpf_test_and_clear_cpu_idle(prev_cpu)) {
     return prev_cpu;
@@ -149,7 +149,7 @@ static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, bool be) {
     //bpf for loop that make iterations easier
   //find any other cpu which is in the affinity, which has the correct associated task (be or lc), and which is idle. We return -1 is none was found
   bpf_for(cpu, 0, nr) {
-    if (cpu_is_be(cpu) != be || !bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
+    if (cpu_class(cpu) != cls || !bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
       continue;
     if (scx_bpf_test_and_clear_cpu_idle(cpu))
       return cpu;
@@ -164,27 +164,39 @@ static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, bool be) {
 //this is a placement hint, when the cpu is not idle, enqueue is the one that makes the actual placement
 //if insert is used, enqueue is overrided and it does make the placement
 s32 BPF_STRUCT_OPS(select_cpu, struct task_struct *p, s32 prev_cpu, u64 wake_flags) {
-  bool be = task_is_be(p);
+  u8 cls = task_class(p);
+  s32 cpu;
+  if (cls == TASK_OTHER) {
+    bool is_idle = false;
+    //built in select, insert directly into local dsq if idle
+    cpu = scx_bpf_select_cpu_dfl(p, prev_cpu, wake_flags, &is_idle);
+    if (is_idle) {
+      stat_inc(2);
+      scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cls), 0);
+    }
+    return cpu;
+  }
+    
   
   //a task pinned to a single cpu (for example per cpu kthreads) must stay there, whatever the class of that cpu is
   if (p->nr_cpus_allowed == 1) {
     if (scx_bpf_test_and_clear_cpu_idle(prev_cpu)) {
       stat_inc(2);
-      scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cpu_is_be(prev_cpu)), 0);
+      scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cpu_class(prev_cpu)), 0);
     }
     return prev_cpu;
   }
   
   //find either prev cpu, or another idle, or shortest queue
   //sets cpu to -1 if not found
-  s32 cpu = select_idle_cpu(p, prev_cpu, be);
+  cpu = select_idle_cpu(p, prev_cpu, cls);
 
   //only a direct insert if cpu is idle
   if (cpu >= 0) {
     //added to the local dsq, increments stat as in simple
     //same insert procedure as in simple, once the cpu is found. Enqueue is skipped(see sched_ext overview)
     stat_inc(2);
-    scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(be), 0);
+    scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cls), 0);
     
     return cpu;
   } 
@@ -197,33 +209,33 @@ s32 BPF_STRUCT_OPS(select_cpu, struct task_struct *p, s32 prev_cpu, u64 wake_fla
 void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
   //one issue that can occur: a task has an affinity corresponding only to CPUs that are of a different task from that task
   //first check if all cpus are allowed, then this should not be an issue
-  bool be;
+  u8 cls;
   s32 cpu;
   //get the task's vtime
   u64 vtime = p->scx.dsq_vtime;
 
   //pinned task: it goes to the local queue of its cpu, bypassing the class DSQs
   if (p->nr_cpus_allowed == 1) {
-    scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cpu_is_be(scx_bpf_task_cpu(p))), enq_flags);
+    scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cpu_class(scx_bpf_task_cpu(p))), enq_flags);
     return;
   }
   
-  be = task_is_be(p);
+  cls = task_class(p);
   
   /*
     * Limit the amount of budget that an idling task can accumulate
     * to one slice.
     */
   //vtime corresponds to credit that a tasks receive, when it is lower, it has an advantage. To prevent tasks from accumulate much of this advantage, it can only be one slice behind (a slice is the max time a task can run before kernel takes back CPU)
-  if (time_before(vtime, vtime_now - slice_for(be)))
-    vtime = vtime_now - slice_for(be);
+  if (time_before(vtime, vtime_now - slice_for(cls)))
+    vtime = vtime_now - slice_for(cls);
     //increment the global LC or BE dsq, depending on which queue we chose
-  stat_inc(be);
+  stat_inc(cls);
   //insert according to vtime, this allows for fairer scheduling
   //we place in the appropriate dsq according to class
-  scx_bpf_dsq_insert_vtime(p, be ? BE_DSQ : LC_DSQ, slice_for(be), vtime, enq_flags);
+  scx_bpf_dsq_insert_vtime(p, cls, slice_for(cls), vtime, enq_flags);
   //if available, first try waking an idle cpu of the class, it will take the task from the DSQ into local dsq
-  cpu = select_idle_cpu(p,scx_bpf_task_cpu(p), be);
+  cpu = select_idle_cpu(p,scx_bpf_task_cpu(p), cls);
   if (cpu >= 0) {
     scx_bpf_kick_cpu(cpu, SCX_KICK_IDLE);
     return;
@@ -233,7 +245,7 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
   //a waking lc task can preempt the running one if it is more urgent. be tasks do not preempt, as they are less urgent for latency
   //this was missing from simple_scx
   //kick triggers the reschedule. 
-  if (!be && (enq_flags & SCX_ENQ_WAKEUP) && !cpu_is_be(cpu) &&
+  if (cls != TASK_BE && (enq_flags & SCX_ENQ_WAKEUP) && cpu_class(cpu) == cls &&
     time_before(vtime, cur_vtime[cpu & (MAX_CPUS - 1)])) {
     scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
   }
@@ -244,7 +256,22 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
 void BPF_STRUCT_OPS(custom_dispatch, s32 cpu, struct task_struct *prev)
 {
   //static partition: a cpu only consumes from the DSQ of its own class, no need to look at other cpus
-  scx_bpf_dsq_move_to_local(cpu_is_be(cpu) ? BE_DSQ : LC_DSQ, 0);
+  u8 cls = cpu_class(cpu);
+  if (cls == TASK_LC) {
+    if (scx_bpf_dsq_move_to_local(LC_DSQ, 0))
+      return;
+    //drain from the other DSQ if there is nothing on LC. Also take from BE if there are no BE DSQ enabled to avoid triggering watchdog
+    if (scx_bpf_dsq_move_to_local(OTHER_DSQ, 0))
+      return;
+    if (nr_be_cpus == 0)
+      scx_bpf_dsq_move_to_local(BE_DSQ, 0);
+    return;
+  }
+
+  if (scx_bpf_dsq_move_to_local(OTHER_DSQ, 0))
+    return;
+  if (cls == TASK_BE)
+    scx_bpf_dsq_move_to_local(BE_DSQ, 0);
 }
 
 //when the task starts running, this is called. In non-fifo mode, it will update the vtime to the running task's vtime
@@ -262,7 +289,7 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
     vtime_now = p->scx.dsq_vtime;
     
   //tasks that are be are ignored and never placed in the histogram
-  if (task_is_be(p))
+  if (task_class(p) != TASK_LC)
     return;
     
   u32 pid = p->pid;
@@ -280,9 +307,13 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
     //count the number of leading zeroes for the 64 bit integer, subtract, and we get our bucket
     //this is faster than finding an interval- We use 32 because it is a power of 2 so we quickly sort into the interval according to number of bits
     //https://distlang.com/blog/histogram-bucket-design-for-latency-metrics/ explains why I decided logarithmic sized buckets instead of linear ones
-    if (latency > 0)
-      bucket = 63 - __builtin_clzll(latency);
-    
+  if (latency > 0) {
+      u64 value = latency;
+      while (value > 1) {
+          value >>= 1;
+          bucket++;
+      }
+  } 
     //in case we are above the max bucket we gave for latency
     if (bucket >= NR_BUCKETS)
       bucket = NR_BUCKETS - 1;
@@ -350,12 +381,18 @@ s32 BPF_STRUCT_OPS_SLEEPABLE(custom_init) {
     return ret;
   }
   
+  ret = scx_bpf_create_dsq(OTHER_DSQ, -1);
+  if (ret) {
+    scx_bpf_error("failed to create OTHER DSQ (%d)", ret);
+    return ret;
+  }
+  
   s32 cpu_2;
   //before starting, we also set the map of CPU and what type of class is run on each
   bpf_for(cpu_2, 0, nr) {
     u32 c = cpu_2;
-    //the frst nr_lc cpus are set to lc, others are for be
-    u8 class_type = c < nr_lc_cpus ? TASK_LC : TASK_BE;
+    //the frst nr_lc cpus are set to lc, others are for be, this is done by the loader.
+    u8 class_type = TASK_OTHER;
     bpf_map_update_elem(&on_CPU, &c, &class_type, BPF_ANY);
   }
 
@@ -370,7 +407,7 @@ void BPF_STRUCT_OPS(custom_exit, struct scx_exit_info *ei) {
 //we add a runnable structure compared to the simple scheduler, this poles for timestamps and will allow to measure latency
 void BPF_STRUCT_OPS(custom_runnable, struct task_struct *p, u64 enq_flags) {
   //since we are only polling latency for LC tasks, we do not need the timestamps for be tasks
-  if (task_is_be(p))
+  if (task_class(p) != TASK_LC)
     return;
   __u32 pid = p->pid;
   __u64 now = bpf_ktime_get_ns();
