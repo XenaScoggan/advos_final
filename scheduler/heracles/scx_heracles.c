@@ -33,10 +33,10 @@
 //parameters from the heracles algorithm
 #define LOAD_HI 0.85
 #define LOAD_LO 0.80
-#define SLACK_GROW 0.15
+#define SLACK_GROW 0.10
 #define SLACK_SHRINK 0.05
 
-//BE increments its cpus by 1 when slack is good. Need a minimum of lc cpus to avoid latency violations
+//BE increments its cpus by 1, so starts with 1 once it is enabled
 #define MIN_LC_CPUS 1
 
 //heracles does not give a minimum amount of lc cores, could this be interesting to change? See dyn for an implementation that gives a min amount for lc
@@ -76,7 +76,7 @@ static int n_test;
 static int nr_lc_init = -1;
 
 //value from heracles, determined through empirical tuning. We should tune for our own values (NEEDS EMPIRICAL TUNING ON OUR END, PROBABLY TOO LARGE DUE TO THE SMALLER SIZE OF OUR TESTING COMPARED TO HERACLES)
-static int cooldown_sec = 10;
+static int cooldown_sec = 15;
 
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format,
                            va_list args) {
@@ -99,7 +99,7 @@ static void read_stats(struct scx_heracles *skel, __u64 *stats) {
   __u64 cnts[3][nr_cpus];
   __u32 idx;
 
-  memset(stats, 0, sizeof(stats[0]) * 4);
+  memset(stats, 0, sizeof(stats[0]) * 3);
 
   for (idx = 0; idx < 3; idx++) {
     int ret, cpu;
@@ -410,7 +410,7 @@ static void controller_step(double load, double slack, double now) {
   } else {
   //only grow the be count if slack is large enough(otherwise it is disabled)
   //hinted at in algorithm 2 (Add(1) when in GROW_CORES mode)
-    set_lc_count(lc_count -1);
+    set_lc_count(lc_count - 1);
   }
 }
 
