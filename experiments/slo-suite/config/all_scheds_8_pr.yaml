@@ -9,6 +9,7 @@ schedulers:
   - lab3-aless
   - dyn-1
   - dyn-2
+  - heracles
 
 sideloads:
   - pr
