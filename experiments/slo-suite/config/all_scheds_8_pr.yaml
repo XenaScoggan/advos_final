@@ -6,7 +6,9 @@ schedulers:
   - linux
   - linux-static
   - lab3-idhibhat
+  - lab3-aless
   - dyn-1
+  - dyn-2
 
 sideloads:
   - pr
