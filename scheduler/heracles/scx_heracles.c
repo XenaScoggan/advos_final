@@ -48,7 +48,7 @@
 
 // replace the LC_TARGET_UTIL / LC_SHRINK_UTIL defines with:
 #define LC_SPARE 1                 // keep this many LC CPUs above the load-derived need
-static double lc_target_util = 0.60;
+static double lc_target_util = 0.80;
 
 //needs tuning through experimentation. We try 2.5 ms so that we sample a few times per second so as to not miss samples (feedback file holds p99 for most recent second only)
 #define SAMPLE_USEC 250000
