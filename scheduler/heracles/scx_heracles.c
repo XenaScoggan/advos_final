@@ -42,12 +42,13 @@
 //heracles does not give a minimum amount of lc cores, could this be interesting to change? See dyn for an implementation that gives a min amount for lc
 #define MIN_BE_CPUS 1
 
-// feedforward: LC must have enough CPUs that per-core utilization stays below this
-#define LC_TARGET_UTIL 0.60
-// hysteresis: only hand a CPU to BE if utilization AFTER removal stays below this
-#define LC_SHRINK_UTIL 0.45
+
 // on a slack-triggered violation (slack < SLACK_SHRINK), give LC this many extra CPUs
 #define LC_SLACK_BUMP 2
+
+// replace the LC_TARGET_UTIL / LC_SHRINK_UTIL defines with:
+#define LC_SPARE 1                 // keep this many LC CPUs above the load-derived need
+static double lc_target_util = 0.60;
 
 //needs tuning through experimentation. We try 2.5 ms so that we sample a few times per second so as to not miss samples (feedback file holds p99 for most recent second only)
 #define SAMPLE_USEC 250000
@@ -405,7 +406,7 @@ static void enable_be(double load) {
 }
 
 static void controller_step(double load, double slack, double now) {
-  int need = lc_needed(load, LC_TARGET_UTIL);
+  int need = lc_needed(load, lc_target_util);
 
   // cooldown: BE stays off, nothing to do (LC already has every CPU)
   if (now < cooldown_until)
@@ -449,11 +450,11 @@ static void controller_step(double load, double slack, double now) {
   if (slack < SLACK_GROW)
     return;
 
-  // plenty of slack: hand one CPU to BE, but only if the remaining LC CPUs
-  // would still be under LC_SHRINK_UTIL (hysteresis vs LC_TARGET_UTIL above)
-  if (lc_count > MIN_LC_CPUS &&
-      load * n_test / (lc_count - 1) < LC_SHRINK_UTIL)
-    set_lc_count(lc_count - 1);
+  // plenty of slack: go straight to the load-derived size plus a spare,
+  // instead of -1 per interval. The spare acts as the hysteresis band.
+  int want = need + LC_SPARE;
+  if (lc_count > want)
+    set_lc_count(want);
 }
 
 static __u64 run(void) {
