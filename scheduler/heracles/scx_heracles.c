@@ -411,8 +411,6 @@ static void controller_step(double load, double slack, double now) {
   // cooldown: BE stays off, nothing to do (LC already has every CPU)
   if (now < cooldown_until)
     return;
-  //modify lc_borrow. When slack is high enough, we allow be cpus to borrow lc cpus rather than letting them idle
-  g_skel->bss->lc_borrow = (be_on && slack >= SLACK_GROW);
 
   // hard violation: disable BE and back off
   if (slack < 0) {
@@ -496,9 +494,6 @@ static __u64 run(void) {
   //out with exit if the layout did not work
   if (init_layout() < 0)
     exit_req = 1;
-  
-  //start enabled as slack is hgih when nothing runs
-  skel->bss->lc_borrow = 1;
   
   //before OPEN and after LOAD
   //sets the path to recognize a be task as such, loads in the path and the nr of lc_cpus for the bpf program to use

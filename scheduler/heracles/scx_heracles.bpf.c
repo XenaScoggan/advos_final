@@ -45,7 +45,6 @@ static u64 cur_vtime[MAX_CPUS];
 //task class of the current running task on a cpu
 static u8 run_cls[MAX_CPUS];
 #define BORROW_SLICE_NS (500 * 1000ULL)
-volatile u32 lc_borrow;
 
 u64 slice_at_start[MAX_CPUS];
 
@@ -162,18 +161,15 @@ static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, u8 cls) {
   return -1;
 }
 
-//kick out a BE task with woken lc task if BE is on an LC cpu. LC shouldnt wait behind
 static bool preempt_be_on_lc(struct task_struct *p, s32 prev_cpu) {
   s32 nr = scx_bpf_nr_cpu_ids();
   s32 cpu;
-  //first attempt on the previous cpu that the task used
   if (prev_cpu >= 0 && cpu_class(prev_cpu) == TASK_LC &&
       run_cls[prev_cpu & (MAX_CPUS - 1)] == TASK_BE &&
       bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr)) {
     scx_bpf_kick_cpu(prev_cpu, SCX_KICK_PREEMPT);
     return true;
   }
-  //if previous can't be preempted, find another lc cpu running be tasks to kick out
   bpf_for(cpu, 0, nr) {
     if (cpu_class(cpu) != TASK_LC || run_cls[cpu & (MAX_CPUS - 1)] != TASK_BE ||
         !bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
@@ -268,16 +264,6 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
     return;
   }
   
-  //if we have enough slack, lc_borrow is enabled and we can run be tasks on lc cpus, helping throughput
-  if (cls == TASK_BE && lc_borrow) {
-    cpu = select_idle_cpu(p, scx_bpf_task_cpu(p), TASK_LC);
-    if (cpu >= 0) {
-      scx_bpf_kick_cpu(cpu, SCX_KICK_IDLE);
-      return;
-    }
-  }
-  
-  //if the task is LC, kick out a BE cpu running on an LC cpus as it has priority
   if (cls == TASK_LC && preempt_be_on_lc(p, scx_bpf_task_cpu(p)))
     return;
     
@@ -303,8 +289,7 @@ void BPF_STRUCT_OPS(custom_dispatch, s32 cpu, struct task_struct *prev)
     //drain from the other DSQ if there is nothing on LC. Also take from BE if there are no BE DSQ enabled to avoid triggering watchdog
     if (scx_bpf_dsq_move_to_local(OTHER_DSQ, 0))
       return;
-    //when there is slack we can rnu be tasks on lc cpus instead of idling. Also if no be cpus are available we drain the queue on an lc cpus
-    if (lc_borrow || nr_be_cpus == 0)
+    if (nr_be_cpus == 0)
       scx_bpf_dsq_move_to_local(BE_DSQ, 0);
     return;
   }
@@ -328,9 +313,6 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
   u32 me = bpf_get_smp_processor_id() & (MAX_CPUS - 1);
   u8 pcls = task_class(p);
   run_cls[me] = pcls;
-  
-  if (pcls == TASK_BE && cpu_class(me) == TASK_LC)
-    p->scx.slice = BORROW_SLICE_NS;
   
   cur_vtime[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.dsq_vtime;
   slice_at_start[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.slice;
