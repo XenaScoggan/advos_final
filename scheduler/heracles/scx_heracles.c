@@ -397,7 +397,7 @@ static void disable_be(void) {
 // re-enable BE with one spare LC CPU above what the load needs, instead of
 // starting from the floor and regrowing one CPU per interval
 static void enable_be(double load) {
-  int k = lc_needed(load, LC_TARGET_UTIL) + 1;
+  int k = lc_needed(load, lc_target_util) + 1;
 
   if (k > n_test - MIN_BE_CPUS)
     k = n_test - MIN_BE_CPUS;
