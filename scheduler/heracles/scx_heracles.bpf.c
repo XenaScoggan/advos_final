@@ -12,8 +12,6 @@ const volatile u64 be_cgrp_id;
 const volatile u64 lc_cgrp_id;
 const volatile u64 other_cgrp_id;
 const volatile u32 nr_lc_cpus;
-//when true, idle LC cpus may run BE tasks for short slices; they are preempted the moment LC work is waiting (work conservation)
-const volatile bool borrow_be = true;
 volatile u32 nr_be_cpus;
 //global vtime
 static u64 vtime_now;
@@ -39,17 +37,16 @@ UEI_DEFINE(uei);
 //WHY CHOOSE THESE VALUES?
 //longer chunk of time for BE tasks to avoid context switches, however, 
 #define LC_SLICE_NS (2 * 1000 * 1000ULL)
-#define BE_SLICE_NS (4 * 1000 * 1000ULL)
-//slice of a BE task running on a cpu currently classed LC (borrowed)
-#define BORROW_SLICE_NS (500 * 1000ULL)
+#define BE_SLICE_NS (10 * 1000 * 1000ULL)
 
 //vtime for each task on the cpus
 static u64 cur_vtime[MAX_CPUS];
 
-u64 slice_at_start[MAX_CPUS];
-
-//class of the task currently running on each cpu (TASK_OTHER when idle / not BE or LC). Used to find BE tasks to preempt on LC cpus
+//task class of the current running task on a cpu
 static u8 run_cls[MAX_CPUS];
+#define BORROW_SLICE_NS (500 * 1000ULL)
+
+u64 slice_at_start[MAX_CPUS];
 
 //this struct records for each simple_select_cpu or simple_enqueue, respectively how many times a tasks got put on the local DSQ directly or got enqueued in global DSQ.
 struct {
@@ -164,9 +161,6 @@ static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, u8 cls) {
   return -1;
 }
 
-
-//an LC task is waiting and no LC cpu is idle: kick an LC-classed cpu that is running a BE task (a cpu that was just flipped BE->LC, or a borrowing one).
-//without this, a flipped cpu keeps running its BE task for the whole slice, which was the source of the multi-ms p99 spikes
 static bool preempt_be_on_lc(struct task_struct *p, s32 prev_cpu) {
   s32 nr = scx_bpf_nr_cpu_ids();
   s32 cpu;
@@ -185,6 +179,7 @@ static bool preempt_be_on_lc(struct task_struct *p, s32 prev_cpu) {
   }
   return false;
 }
+
 
 //the default select is now split into: first finding a CPU which is idle, if not present, put in queue of the prev_cpu (this should be improved upon, we could try the placement algorithm of lab 3?)
 //same parameters as in simple_select, and also returns the selected cpu
@@ -209,7 +204,7 @@ s32 BPF_STRUCT_OPS(select_cpu, struct task_struct *p, s32 prev_cpu, u64 wake_fla
   //a task pinned to a single cpu (for example per cpu kthreads) must stay there, whatever the class of that cpu is
   if (p->nr_cpus_allowed == 1) {
     if (scx_bpf_test_and_clear_cpu_idle(prev_cpu)) {
-      stat_inc(2);
+      stat_inc(3);
       scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cpu_class(prev_cpu)), 0);
     }
     return prev_cpu;
@@ -223,7 +218,7 @@ s32 BPF_STRUCT_OPS(select_cpu, struct task_struct *p, s32 prev_cpu, u64 wake_fla
   if (cpu >= 0) {
     //added to the local dsq, increments stat as in simple
     //same insert procedure as in simple, once the cpu is found. Enqueue is skipped(see sched_ext overview)
-    stat_inc(2);
+    stat_inc(3);
     scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cls), 0);
     
     return cpu;
@@ -269,20 +264,9 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
     return;
   }
   
-  //BE task and no idle BE cpu: wake an idle LC cpu to borrow it (it will be preempted as soon as LC work arrives)
-  if (cls == TASK_BE) {
-    if (borrow_be) {
-      cpu = select_idle_cpu(p, scx_bpf_task_cpu(p), TASK_LC);
-      if (cpu >= 0)
-        scx_bpf_kick_cpu(cpu, SCX_KICK_IDLE);
-    }
-    return;
-  }
-
-  //LC task, every LC cpu busy: first reclaim an LC cpu that is running BE work
   if (cls == TASK_LC && preempt_be_on_lc(p, scx_bpf_task_cpu(p)))
     return;
-
+    
   cpu = scx_bpf_task_cpu(p);
   //a waking lc task can preempt the running one if it is more urgent. be tasks do not preempt, as they are less urgent for latency
   //this was missing from simple_scx
@@ -305,8 +289,7 @@ void BPF_STRUCT_OPS(custom_dispatch, s32 cpu, struct task_struct *prev)
     //drain from the other DSQ if there is nothing on LC. Also take from BE if there are no BE DSQ enabled to avoid triggering watchdog
     if (scx_bpf_dsq_move_to_local(OTHER_DSQ, 0))
       return;
-    //idle LC cpu: borrow it for BE work (or drain BE if there are no BE cpus, to avoid the watchdog)
-    if (borrow_be || nr_be_cpus == 0)
+    if (nr_be_cpus == 0)
       scx_bpf_dsq_move_to_local(BE_DSQ, 0);
     return;
   }
@@ -326,12 +309,11 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
    * live with it.
    */
    //we need the current time for the cpu currently running, so we add this also
+   
   u32 me = bpf_get_smp_processor_id() & (MAX_CPUS - 1);
   u8 pcls = task_class(p);
   run_cls[me] = pcls;
-  //a BE task on a cpu classed LC only gets a short slice
-  if (pcls == TASK_BE && cpu_class(me) == TASK_LC)
-    p->scx.slice = BORROW_SLICE_NS;
+  
   cur_vtime[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.dsq_vtime;
   slice_at_start[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.slice;
   if (time_before(vtime_now, p->scx.dsq_vtime))
@@ -401,7 +383,6 @@ void BPF_STRUCT_OPS(custom_stopping, struct task_struct *p, bool runnable) {
   scx_bpf_task_set_dsq_vtime(p, p->scx.dsq_vtime + delta);
 }
 
-//every tick: a BE task sitting on a cpu that is now LC (flipped by the controller) yields as soon as LC work is queued
 void BPF_STRUCT_OPS(custom_tick, struct task_struct *p) {
   u32 cpu = bpf_get_smp_processor_id();
   if (cpu_class(cpu) == TASK_LC && task_class(p) == TASK_BE &&

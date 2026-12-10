@@ -30,22 +30,27 @@
 #define MAX_CPUS 1024
 #define MAX_TEST_CPUS 256
 
-//controller parameters.
-//The original (load > 85% of the 8-core peak => disable BE, slack<0 => 5 s cooldown, BE regrows 1 cpu/s) was too slow for bursts and
-//also let BE shrink LC to 1 cpu whenever slack was high, because the load was never compared with the capacity of the LC cpus actually granted.
-//Now the number of LC cpus is derived from the measured qps (feed-forward), and slack is only a backstop.
-#define SLACK_GROW 0.20     //slack needed before a cpu may be given back to BE
-#define SLACK_SHRINK 0.05   //slack below this: emergency, add LC cpus at once
-#define TARGET_UTIL 0.65    //target utilisation of an LC cpu at the measured qps
-#define LC_HEADROOM 1       //spare LC cpus kept above the estimate, absorbs bursts faster than the controller
-#define LEAD_SEC 1.0        //extrapolate the qps trend this far ahead
-#define SHRINK_TICKS 5      //consecutive calm ticks before one cpu is returned to BE
-#define MIN_LC_CPUS 1
+//parameters from the heracles algorithm
+#define LOAD_HI 0.85
+#define LOAD_LO 0.80
+#define SLACK_GROW 0.10
+#define SLACK_SHRINK 0.05
+
+//BE increments its cpus by 1, so starts with 1 once it is enabled
+#define MIN_LC_CPUS 2
+
+//heracles does not give a minimum amount of lc cores, could this be interesting to change? See dyn for an implementation that gives a min amount for lc
 #define MIN_BE_CPUS 1
 
-//controller period, and feedback sampling period
-#define CTRL_MS_DEFAULT 200
-#define SAMPLE_USEC 50000
+// feedforward: LC must have enough CPUs that per-core utilization stays below this
+#define LC_TARGET_UTIL 0.60
+// hysteresis: only hand a CPU to BE if utilization AFTER removal stays below this
+#define LC_SHRINK_UTIL 0.45
+// on a slack-triggered violation (slack < SLACK_SHRINK), give LC this many extra CPUs
+#define LC_SLACK_BUMP 2
+
+//needs tuning through experimentation. We try 2.5 ms so that we sample a few times per second so as to not miss samples (feedback file holds p99 for most recent second only)
+#define SAMPLE_USEC 250000
 
 const char help_fmt[] =
     "A heracles-inspired sched_ext scheduler.\n"
@@ -73,14 +78,12 @@ static const char *side_path;
 static double peak_qps;
 //default port, memcached.py sets it as default in the wrapper
 static int mc_port = 11211;
-static int ctrl_ms = CTRL_MS_DEFAULT; //controller period in ms
-static double target_util = TARGET_UTIL;
-static int borrow_be = 1;
+static int ctrl_sec = 2; //from heracles, how many times we make a decision to control the cores (NEEDS EMPIRICAL TUNING)
 static int n_test;
 static int nr_lc_init = -1;
 
 //value from heracles, determined through empirical tuning. We should tune for our own values (NEEDS EMPIRICAL TUNING ON OUR END, PROBABLY TOO LARGE DUE TO THE SMALLER SIZE OF OUR TESTING COMPARED TO HERACLES)
-static int cooldown_sec = 2; //after an SLO scare, BE may not regain cpus for this long
+static int cooldown_sec = 2;
 
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format,
                            va_list args) {
@@ -172,8 +175,8 @@ static int memcached_ops(__u64 *ops) {
   if (fd < 0)
     return -1;
     
-  //give 1 second for read and write on the socket
-  struct timeval tv = {.tv_sec = 0, .tv_usec = 100000}; //never stall the controller for long when memcached is saturated
+  //give 2ms for read and write on the socket
+  struct timeval tv = {.tv_sec = 0, .tv_usec = 200000};
   setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
     
@@ -303,7 +306,6 @@ static void set_cpu_class(int cpu, __u8 cls) {
   
   if (bpf_map_update_elem(on_cpu_fd, &key, &cls, BPF_ANY))
     fprintf(stderr, "CPU class update failed");
-  
 }
 
 //updates info to the side_load file about number of side load CPUs
@@ -368,46 +370,90 @@ static int init_layout(void) {
   return 0;
 }
 
-static double hold_until; //BE may not regain cpus before this time
-static int calm_ticks;
+static bool be_on = true;
+static double cooldown_until;
 
-//number of LC cpus needed for a given qps
-static int lc_needed(double qps, double qps_slope) {
-  double cap_core = peak_qps / n_test;
-  double pred = qps + (qps_slope > 0 ? qps_slope * LEAD_SEC : 0);
-  int need = (int)(pred / (cap_core * target_util) + 0.999) + LC_HEADROOM;
+// number of LC CPUs needed so that per-LC-core utilization is <= util.
+// load is a fraction of peak QPS for all n_test CPUs, so load * n_test is
+// the number of CPU-equivalents the workload needs.
+static int lc_needed(double load, double util) {
+  int need = (int)(load * n_test / util + 0.999);
+  int max_k = n_test - be_floor;
+
   if (need < MIN_LC_CPUS)
     need = MIN_LC_CPUS;
+  if (need > max_k)
+    need = max_k;
   return need;
 }
 
-//feed-forward on load, feedback on slack. LC cpus are added immediately and given back slowly.
-static void controller_step(double qps, double qps_slope, bool have_slack, double slack, double now) {
-  int need = lc_needed(qps, qps_slope);
-  int target = lc_count;
+// all be cpus become lc
+static void disable_be(void) {
+  set_lc_count(n_test);
+  be_on = false;
+}
 
-  if (have_slack && slack < SLACK_SHRINK) {
-    //SLO in danger: jump, do not creep
-    target = lc_count + (slack < 0 ? 2 : 1);
-    if (target < need + 1)
-      target = need + 1;
-    hold_until = now + cooldown_sec;
-    calm_ticks = 0;
-  } else if (need > lc_count) {
-    target = need;
-    hold_until = now + 1.0;
-    calm_ticks = 0;
-  } else if (need < lc_count && now >= hold_until &&
-             (!have_slack || slack >= SLACK_GROW)) {
-    if (++calm_ticks >= SHRINK_TICKS) {
-      target = lc_count - 1;
-      calm_ticks = 0;
-    }
-  } else {
-    calm_ticks = 0;
+// re-enable BE with one spare LC CPU above what the load needs, instead of
+// starting from the floor and regrowing one CPU per interval
+static void enable_be(double load) {
+  int k = lc_needed(load, LC_TARGET_UTIL) + 1;
+
+  if (k > n_test - MIN_BE_CPUS)
+    k = n_test - MIN_BE_CPUS;
+  set_lc_count(k);
+  be_on = true;
+}
+
+static void controller_step(double load, double slack, double now) {
+  int need = lc_needed(load, LC_TARGET_UTIL);
+
+  // cooldown: BE stays off, nothing to do (LC already has every CPU)
+  if (now < cooldown_until)
+    return;
+
+  // hard violation: disable BE and back off
+  if (slack < 0) {
+    disable_be();
+    cooldown_until = now + cooldown_sec;
+    return;
   }
-  if (target != lc_count)
-    set_lc_count(target);
+
+  // very high load: BE gets nothing
+  if (load > LOAD_HI) {
+    if (be_on)
+      disable_be();
+    return;
+  }
+
+  // BE currently off: bring it back once load and slack are both comfortable
+  if (!be_on) {
+    if (load < LOAD_LO && slack >= SLACK_GROW)
+      enable_be(load);
+    return;
+  }
+
+  // feedforward: load says LC needs more CPUs than it has. Act now, don't wait
+  // for p99 to blow up (slack is a lagging signal, load is the leading one)
+  if (lc_count < need) {
+    set_lc_count(need);
+    return;
+  }
+
+  // feedback: slack is thin even though load looks fine (interference, bursts)
+  if (slack < SLACK_SHRINK) {
+    set_lc_count(lc_count + LC_SLACK_BUMP);
+    return;
+  }
+
+  // slack in [SLACK_SHRINK, SLACK_GROW): hold
+  if (slack < SLACK_GROW)
+    return;
+
+  // plenty of slack: hand one CPU to BE, but only if the remaining LC CPUs
+  // would still be under LC_SHRINK_UTIL (hysteresis vs LC_TARGET_UTIL above)
+  if (lc_count > MIN_LC_CPUS &&
+      load * n_test / (lc_count - 1) < LC_SHRINK_UTIL)
+    set_lc_count(lc_count - 1);
 }
 
 static __u64 run(void) {
@@ -419,7 +465,6 @@ static __u64 run(void) {
   skel->rodata->be_cgrp_id = cgroup_id(be_path);
   skel->rodata->lc_cgrp_id = cgroup_id(lc_path);
   skel->rodata->nr_lc_cpus = nr_lc_init;
-  skel->rodata->borrow_be = borrow_be;
 
   SCX_OPS_LOAD(skel, heracles_ops, scx_heracles, uei);
   link = SCX_OPS_ATTACH(skel, heracles_ops, scx_heracles);
@@ -436,9 +481,8 @@ static __u64 run(void) {
   win_max_p99 = 0;
   slo_us = 0;
   win_samples = 0;
-  hold_until = 0;
-  calm_ticks = 0;
-  double prev_qps = 0;
+  be_on = true;
+  cooldown_until = 0;
   __u64 ops_prev = 0;
   bool have_ops = false;
   double t_ops_prev = 0;
@@ -467,9 +511,8 @@ static __u64 run(void) {
     
     double now = now_sec();
     //skip the controller change if we haven't reached the polling time (15 sec)
-    if ((now - t_last) * 1000.0 < ctrl_ms)
+    if (now - t_last < ctrl_sec)
       continue;
-    double dt = now - t_last;
     t_last = now;
     
     __u64 change[NR_BUCKETS] = {0};
@@ -499,13 +542,13 @@ static __u64 run(void) {
     
     __u64 sched_p95_ns = tail_latency(change);
     
-    double qps = -1;
+    double load = -1;
     __u64 ops_now;
     double t_ops = now_sec();
     if (memcached_ops(&ops_now) == 0) {
       if (have_ops && ops_now >= ops_prev && t_ops > t_ops_prev){
         //compare current qps with the peak qps to get the load (at what percentage of requests to the memcached have we reached)
-        qps = (double)(ops_now - ops_prev) / (t_ops - t_ops_prev);
+        load = (double)(ops_now - ops_prev) / (t_ops - t_ops_prev) / peak_qps;
         }
       ops_prev = ops_now;
         
@@ -525,22 +568,17 @@ static __u64 run(void) {
     win_samples = 0;
       
     //only take the controller step if we computed a new load and slack
-    double slope = 0;
-    if (qps >= 0) {
-      slope = (qps - prev_qps) / dt;
-      prev_qps = qps;
-      controller_step(qps, slope, have_slack, slack, now);
-    }
-    double load = qps < 0 ? -1 : qps / peak_qps;
+    if (load >= 0 && have_slack)
+      controller_step(load,slack,now);
     
     __u64 stats[4];
 
     read_stats(skel, stats);
     printf("lc_dsq=%llu be_dsq=%llu other_dsq=%llu local=%llu\n", stats[0], stats[1], stats[2], stats[3]);
     printf("ctl: load=%.3f p99_us=%llu slo_us=%llu slack=%.3f lc_cpus=%d "
-           "be_cpus=%d qps=%.0f sched_p95_ns=%llu\n",
+           "be_cpus=%d be_on=%d sched_p95_ns=%llu\n",
            load, (unsigned long long)p99_us, (unsigned long long)slo_us, slack,
-           lc_count, n_test - lc_count, qps, (unsigned long long)sched_p95_ns);
+           lc_count, n_test - lc_count, be_on, (unsigned long long)sched_p95_ns);
     fflush(stdout);
   }
   
@@ -564,7 +602,7 @@ int main(int argc, char **argv) {
   signal(SIGINT, sigint_handler);
   signal(SIGTERM, sigint_handler);
 
-  while ((opt = getopt(argc, argv, "vhL:f:b:l:c:p:m:s:i:C:u:w:")) != -1) {
+  while ((opt = getopt(argc, argv, "vhL:f:b:l:c:p:m:s:i:C:w:")) != -1) {
     switch (opt) {
       case 'b':
         be_path = optarg;
@@ -587,14 +625,8 @@ int main(int argc, char **argv) {
       case 's':
         side_path = optarg;
         break;
-      case 'u':
-        target_util = atof(optarg);
-        break;
-      case 'w':
-        borrow_be = atoi(optarg);
-        break;
       case 'i':
-        ctrl_ms = atoi(optarg);
+        ctrl_sec = atoi(optarg);
         break;
       case 'C':
         cooldown_sec = atoi(optarg);
@@ -614,10 +646,10 @@ int main(int argc, char **argv) {
   be_floor = side_path ? 0 : 1;
   
   //bounds checks
-  if (n_test < 2 || n_test > MAX_TEST_CPUS || peak_qps <= 0 || !feedback_path ||
-      ctrl_ms < 50 || target_util <= 0 || target_util > 1) {
-    fprintf(stderr, "need -n (2..%d), -p > 0, -F, and -i >= 50 (ms)\n", MAX_TEST_CPUS);
-    fprintf(stderr, help_fmt, basename(argv[0]));
+if (n_test < MIN_LC_CPUS + be_floor || n_test > MAX_TEST_CPUS || peak_qps <= 0 ||
+    !feedback_path || ctrl_sec < 1) {
+  fprintf(stderr, "need -c (>=%d..%d), -p > 0, -f <feedback>, and -i >= 1\n",
+          MIN_LC_CPUS + be_floor, MAX_TEST_CPUS);
     return 1;
   }
   if (nr_lc_init < 0)
