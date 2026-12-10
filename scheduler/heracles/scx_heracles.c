@@ -444,7 +444,7 @@ static void controller_step(double load, double slack, double now) {
 
   // feedback: slack is thin even though load looks fine (interference, bursts)
   if (slack < SLACK_SHRINK) {
-    set_lc_count(lc_count + LC_SLACK_BUMP);
+    set_lc_count(n_test - MIN_BE_CPUS);
     return;
   }
 
