@@ -6,8 +6,11 @@ schedulers:
   - linux
   - linux-static
   - lab3-idhibhat
-  - dyn-1
   - lab3-aless
+  - lab3-aless-nopreempt
+  - dyn-1
+  - dyn-2
+  - heracles
 
 sideloads:
   - pr

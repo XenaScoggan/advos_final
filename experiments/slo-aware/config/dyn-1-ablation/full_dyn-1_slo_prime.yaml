@@ -1,0 +1,15 @@
+extends:
+  - ../templates/base.yaml
+  - ../templates/prime.yaml
+
+experiment:
+  name: "Dyn-1 scheduler ablation: full scheduler (Prime sideload)"
+  cores: 8
+  sched: dyn-1
+  scenario: steps
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4

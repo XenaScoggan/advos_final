@@ -58,6 +58,13 @@ static inline __u32 idle_percent(void) {
   return (__u32)((idle_accum * 100ull) / idle_total);
 }
 
+/* Percent utilization in the latest sample. 0 before the first sample. */
+static inline __u32 util_percent(void) {
+  if (idle_total == 0)
+    return 0;
+  return (__u32)(((idle_total - idle_accum) * 100ull) / idle_total);
+}
+
 /* True when the latest sample is busier than util_add_over_pct. */
 static inline bool idle_needs_core(void) {
   if (idle_total == 0)
