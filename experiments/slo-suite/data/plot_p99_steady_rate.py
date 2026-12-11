@@ -112,26 +112,6 @@ def plot(results):
                 label=label,
             )
 
-            if violation is not None:
-                rate, p99 = violation
-                axis.axvline(
-                    rate,
-                    color="red",
-                    linestyle="--",
-                    linewidth=1.0,
-                    alpha=0.8,
-                )
-                axis.annotate(
-                    f"{rate / 1000:g}k req/s",
-                    xy=(rate, p99),
-                    xytext=(5, 8),
-                    textcoords="offset points",
-                    fontsize=8,
-                    color="red",
-                    rotation=90,
-                    va="bottom",
-                )
-
         for slo in slo_values:
             axis.axhline(
                 slo,
