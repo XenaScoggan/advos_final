@@ -1,0 +1,6 @@
+{
+  "cores=8,slo_us=600,args=538c1eba": {
+    "peak_qps": 274670,
+    "measured": "2026-12-10T05:23:43"
+  }
+}

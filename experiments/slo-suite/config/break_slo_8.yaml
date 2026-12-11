@@ -7,7 +7,11 @@ schedulers:
   - linux
   - linux-static
   - dyn-1
-  # - dyn-2
+  - dyn-2
+  - heracles
+  - lab3-aless
+  - lab3-aless-nopreempt
+
 
 sideloads:
   # memory-bound
