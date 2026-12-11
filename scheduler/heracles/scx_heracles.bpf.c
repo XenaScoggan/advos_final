@@ -42,6 +42,11 @@ UEI_DEFINE(uei);
 //vtime for each task on the cpus
 static u64 cur_vtime[MAX_CPUS];
 
+//task class of the current running task on a cpu
+static u8 run_cls[MAX_CPUS];
+#define BORROW_SLICE_NS (1000 * 1000ULL)
+volatile u32 lc_borrow;
+
 u64 slice_at_start[MAX_CPUS];
 
 //this struct records for each simple_select_cpu or simple_enqueue, respectively how many times a tasks got put on the local DSQ directly or got enqueued in global DSQ.
@@ -59,7 +64,7 @@ static void stat_inc(u32 idx) {
 }
 
 //may need to change this value according to what we are running on
-#define MAX_PROCESSES 1024 //(WHIY THIS CHOICE?) depends on size of experiment
+#define MAX_PROCESSES 1024 //choice depends on size of experiment
 
 //for each CPU, we map the CPU value (key) to the type of tasks it is current running (either lc or be)
 struct {
@@ -69,7 +74,7 @@ struct {
   __uint(value_size, sizeof(u8));
   __uint(max_entries, MAX_CPUS);
 } on_CPU SEC(".maps");
-
+/*
 //we use this map to register timestamps of when a task was runnable
 //this map is according PID -> timestamp, so we use a hash map rather than array (dynamic like processes, unlike CPU)
 struct {
@@ -88,7 +93,7 @@ struct {
   __uint(max_entries, NR_BUCKETS);
 } latency_hist SEC(".maps");
 
-
+*/
 //return the class of the given CPU, either LC, BE or Other
 static u8 cpu_class(s32 cpu){
   u32 c = cpu;
@@ -101,21 +106,6 @@ static u8 cpu_class(s32 cpu){
 
 
 //returns the class of the particular task
-/*static u8 task_class(struct task_struct *p) {
-  //bpf help function that find the cgroup for task p
-  struct cgroup *cgrp = scx_bpf_task_cgroup(p);
-  
-  //the path cgrp->kn->id contains the id of the cgrp we just got. 
-  //BPF_CORE_READ shortens this writing (explained by claude)
-  u64 id = BPF_CORE_READ(cgrp, kn, id);
-  //https://docs.ebpf.io/linux/kfuncs/bpf_cgroup_release/, example use in scx_flatcg
-  //must be used to release cgroup once we are done with it
-  bpf_cgroup_release(cgrp);
-  
-  if (id == be_cgrp_id) return TASK_BE;
-  if (id == lc_cgrp_id) return TASK_LC;
-  return TASK_OTHER;
-}*/
 static u8 task_class(struct task_struct *p) {
   u64 id = BPF_CORE_READ(p, cgroups, dfl_cgrp, kn, id);
   if (id == be_cgrp_id) return TASK_BE;
@@ -157,6 +147,28 @@ static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, u8 cls) {
   return -1;
 }
 
+//kick out a BE task with woken lc task if BE is on an LC cpu. LC shouldnt wait behind
+static bool preempt_be_on_lc(struct task_struct *p, s32 prev_cpu) {
+  s32 nr = scx_bpf_nr_cpu_ids();
+  s32 cpu;
+  //first attempt on the previous cpu that the task used
+  if (prev_cpu >= 0 && cpu_class(prev_cpu) == TASK_LC &&
+      run_cls[prev_cpu & (MAX_CPUS - 1)] == TASK_BE &&
+      bpf_cpumask_test_cpu(prev_cpu, p->cpus_ptr)) {
+    scx_bpf_kick_cpu(prev_cpu, SCX_KICK_PREEMPT);
+    return true;
+  }
+  //if previous can't be preempted, find another lc cpu running be tasks to kick out
+  bpf_for(cpu, 0, nr) {
+    if (cpu_class(cpu) != TASK_LC || run_cls[cpu & (MAX_CPUS - 1)] != TASK_BE ||
+        !bpf_cpumask_test_cpu(cpu, p->cpus_ptr))
+      continue;
+    scx_bpf_kick_cpu(cpu, SCX_KICK_PREEMPT);
+    return true;
+  }
+  return false;
+}
+
 
 //the default select is now split into: first finding a CPU which is idle, if not present, put in queue of the prev_cpu (this should be improved upon, we could try the placement algorithm of lab 3?)
 //same parameters as in simple_select, and also returns the selected cpu
@@ -181,7 +193,7 @@ s32 BPF_STRUCT_OPS(select_cpu, struct task_struct *p, s32 prev_cpu, u64 wake_fla
   //a task pinned to a single cpu (for example per cpu kthreads) must stay there, whatever the class of that cpu is
   if (p->nr_cpus_allowed == 1) {
     if (scx_bpf_test_and_clear_cpu_idle(prev_cpu)) {
-      stat_inc(2);
+      stat_inc(3);
       scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cpu_class(prev_cpu)), 0);
     }
     return prev_cpu;
@@ -195,7 +207,7 @@ s32 BPF_STRUCT_OPS(select_cpu, struct task_struct *p, s32 prev_cpu, u64 wake_fla
   if (cpu >= 0) {
     //added to the local dsq, increments stat as in simple
     //same insert procedure as in simple, once the cpu is found. Enqueue is skipped(see sched_ext overview)
-    stat_inc(2);
+    stat_inc(3);
     scx_bpf_dsq_insert(p, SCX_DSQ_LOCAL, slice_for(cls), 0);
     
     return cpu;
@@ -241,6 +253,19 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
     return;
   }
   
+  //if we have enough slack, lc_borrow is enabled and we can run be tasks on lc cpus, helping throughput
+  if (cls == TASK_BE && lc_borrow) {
+    cpu = select_idle_cpu(p, scx_bpf_task_cpu(p), TASK_LC);
+    if (cpu >= 0) {
+      scx_bpf_kick_cpu(cpu, SCX_KICK_IDLE);
+      return;
+    }
+  }
+  
+  //if the task is LC, kick out a BE cpu running on an LC cpus as it has priority
+  if (cls == TASK_LC && preempt_be_on_lc(p, scx_bpf_task_cpu(p)))
+    return;
+    
   cpu = scx_bpf_task_cpu(p);
   //a waking lc task can preempt the running one if it is more urgent. be tasks do not preempt, as they are less urgent for latency
   //this was missing from simple_scx
@@ -255,7 +280,9 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
 //when a cpu can do so, this is called, and it takes from the DSQ of its class, to its local queue
 void BPF_STRUCT_OPS(custom_dispatch, s32 cpu, struct task_struct *prev)
 {
-  //static partition: a cpu only consumes from the DSQ of its own class, no need to look at other cpus
+  //a cpu only consumes from the DSQ of its own class, no need to look at other cpus
+ //be tasks may borrow lc cpus if current load is low, and if LC queue is empty, we may also take from the other queue
+ //also if be cpus are disabled, to avoid a long wait, be tasks may use lc cpus if the LC queue is empty. LC tasks always have priority
   u8 cls = cpu_class(cpu);
   if (cls == TASK_LC) {
     if (scx_bpf_dsq_move_to_local(LC_DSQ, 0))
@@ -263,11 +290,13 @@ void BPF_STRUCT_OPS(custom_dispatch, s32 cpu, struct task_struct *prev)
     //drain from the other DSQ if there is nothing on LC. Also take from BE if there are no BE DSQ enabled to avoid triggering watchdog
     if (scx_bpf_dsq_move_to_local(OTHER_DSQ, 0))
       return;
-    if (nr_be_cpus == 0)
+    //when there is slack we can rnu be tasks on lc cpus instead of idling. Also if no be cpus are available we drain the queue on an lc cpus
+    if (lc_borrow || nr_be_cpus == 0)
       scx_bpf_dsq_move_to_local(BE_DSQ, 0);
     return;
   }
 
+  //run other queue is non-empty, before be tasks, on the be  cpus when available. These are important to run the scheduler so have priority over be tasks.
   if (scx_bpf_dsq_move_to_local(OTHER_DSQ, 0))
     return;
   if (cls == TASK_BE)
@@ -283,11 +312,20 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
    * live with it.
    */
    //we need the current time for the cpu currently running, so we add this also
+   
+  u32 me = bpf_get_smp_processor_id() & (MAX_CPUS - 1);
+  u8 pcls = task_class(p);
+  run_cls[me] = pcls;
+  
+  if (pcls == TASK_BE && cpu_class(me) == TASK_LC)
+    p->scx.slice = BORROW_SLICE_NS;
+  
   cur_vtime[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.dsq_vtime;
   slice_at_start[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.slice;
   if (time_before(vtime_now, p->scx.dsq_vtime))
     vtime_now = p->scx.dsq_vtime;
-    
+//originally for polling p95 latency, replaced by feedback file read
+ /*   
   //tasks that are be are ignored and never placed in the histogram
   if (task_class(p) != TASK_LC)
     return;
@@ -327,7 +365,7 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
     
     //once we are done, we measured the total difference of the task between being runnable and running (ie. the total time waiting) so it should be deleted as we are now running
     bpf_map_delete_elem(&last_runnable, &pid);
-  }
+  }*/
 }
 
 //called whenever a task stops to charge it by updating its vtime
@@ -343,12 +381,20 @@ void BPF_STRUCT_OPS(custom_stopping, struct task_struct *p, bool runnable) {
    */
   //functions with larger weight have smaller delta, so they advance less when charged, allowing more priority
   u32 cpu = bpf_get_smp_processor_id() & (MAX_CPUS - 1);
+  run_cls[cpu] = TASK_OTHER;
   u64 start = slice_at_start[cpu];
   u64 used = start > p->scx.slice ? start - p->scx.slice : 0;
   u64 delta = scale_by_task_weight_inverse(p, used);
   
   //increment the dsq vtime in order to charge for the run it just finished
   scx_bpf_task_set_dsq_vtime(p, p->scx.dsq_vtime + delta);
+}
+
+void BPF_STRUCT_OPS(custom_tick, struct task_struct *p) {
+  u32 cpu = bpf_get_smp_processor_id();
+  if (cpu_class(cpu) == TASK_LC && task_class(p) == TASK_BE &&
+      scx_bpf_dsq_nr_queued(LC_DSQ) > 0)
+    p->scx.slice = 0;
 }
 
 //called when a task joins the scheduler, its vtime must be set to the current global vtime
@@ -403,7 +449,7 @@ s32 BPF_STRUCT_OPS_SLEEPABLE(custom_init) {
 void BPF_STRUCT_OPS(custom_exit, struct scx_exit_info *ei) {
   UEI_RECORD(uei, ei);
 }
-
+/*
 //we add a runnable structure compared to the simple scheduler, this poles for timestamps and will allow to measure latency
 void BPF_STRUCT_OPS(custom_runnable, struct task_struct *p, u64 enq_flags) {
   //since we are only polling latency for LC tasks, we do not need the timestamps for be tasks
@@ -413,7 +459,7 @@ void BPF_STRUCT_OPS(custom_runnable, struct task_struct *p, u64 enq_flags) {
   __u64 now = bpf_ktime_get_ns();
   
   bpf_map_update_elem(&last_runnable, &pid, &now, BPF_ANY);
-}
+}*/
 
 //associates all of the functions to kernel callbacks. The kernel can now run the policy
 //https://www.techveda.live/2025/09/16/the-sched_ext-architecture/ for a good description of sched_ext framework
@@ -421,7 +467,8 @@ SCX_OPS_DEFINE(heracles_ops, .select_cpu = (void *)select_cpu,
                .enqueue = (void *)custom_enqueue,
                .dispatch = (void *)custom_dispatch,
                .running = (void *)custom_running,
-               .runnable = (void *)custom_runnable,
+               .tick = (void *)custom_tick,
+               //.runnable = (void *)custom_runnable,
                .stopping = (void *)custom_stopping,
                .enable = (void *)custom_enable, .init = (void *)custom_init,
                .exit = (void *)custom_exit, .name = "heracles");

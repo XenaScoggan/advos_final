@@ -33,14 +33,22 @@
 //parameters from the heracles algorithm
 #define LOAD_HI 0.85
 #define LOAD_LO 0.80
-#define SLACK_GROW 0.15
+#define SLACK_GROW 0.10
 #define SLACK_SHRINK 0.05
 
-//BE increments its cpus by 1 when slack is good. Need a minimum of lc cpus to avoid latency violations
-#define MIN_LC_CPUS 1
+//BE increments its cpus by 1, so starts with 1 once it is enabled
+#define MIN_LC_CPUS 2
 
 //heracles does not give a minimum amount of lc cores, could this be interesting to change? See dyn for an implementation that gives a min amount for lc
 #define MIN_BE_CPUS 1
+
+
+// on a slack-triggered violation (slack < SLACK_SHRINK), give LC this many extra CPUs
+#define LC_SLACK_BUMP 2
+
+// replace the LC_TARGET_UTIL / LC_SHRINK_UTIL defines with:
+#define LC_SPARE 1                 // keep this many LC CPUs above the load-derived need
+static double lc_target_util = 0.80;
 
 //needs tuning through experimentation. We try 2.5 ms so that we sample a few times per second so as to not miss samples (feedback file holds p99 for most recent second only)
 #define SAMPLE_USEC 250000
@@ -76,7 +84,7 @@ static int n_test;
 static int nr_lc_init = -1;
 
 //value from heracles, determined through empirical tuning. We should tune for our own values (NEEDS EMPIRICAL TUNING ON OUR END, PROBABLY TOO LARGE DUE TO THE SMALLER SIZE OF OUR TESTING COMPARED TO HERACLES)
-static int cooldown_sec = 10;
+static int cooldown_sec = 2;
 
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format,
                            va_list args) {
@@ -96,12 +104,12 @@ static double now_sec(void) {
 static void read_stats(struct scx_heracles *skel, __u64 *stats) {
   int nr_cpus = libbpf_num_possible_cpus();
   assert(nr_cpus > 0);
-  __u64 cnts[3][nr_cpus];
+  __u64 cnts[4][nr_cpus];
   __u32 idx;
 
   memset(stats, 0, sizeof(stats[0]) * 4);
 
-  for (idx = 0; idx < 3; idx++) {
+  for (idx = 0; idx < 4; idx++) {
     int ret, cpu;
 
     ret = bpf_map_lookup_elem(bpf_map__fd(skel->maps.stats), &idx, cnts[idx]);
@@ -129,7 +137,7 @@ static __u64 cgroup_id(const char *path)
 //in the end, CPU allocation will be a decision made in userspace; kernel space will make lower level scheduling decisions, userspace decides higher level CPU allocation (this is a design choice on my part)
 //for now it computes p95 latency (change to other latency metric perhaps)
 //original way I polled for latency, now only diagnostic
-static __u64 tail_latency(__u64 hist[NR_BUCKETS]) {
+/*static __u64 tail_latency(__u64 hist[NR_BUCKETS]) {
   __u64 total = 0;
   
   for (int i = 0; i < NR_BUCKETS; i++)
@@ -154,7 +162,7 @@ static __u64 tail_latency(__u64 hist[NR_BUCKETS]) {
     }
   }
   return 0;
-}
+}*/
 
 //we measure the LC load here
 //heracles does not specify what exactly this value is and how they get it, but we assume here it is the number of requests per second that memcached receives
@@ -168,8 +176,8 @@ static int memcached_ops(__u64 *ops) {
   if (fd < 0)
     return -1;
     
-  //give 1 second for read and write on the socket
-  struct timeval tv = {.tv_sec = 1};
+  //give 2ms for read and write on the socket
+  struct timeval tv = {.tv_sec = 0, .tv_usec = 200000};
   setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
     
@@ -219,7 +227,7 @@ static int memcached_ops(__u64 *ops) {
 static __u64 last_seq, win_max_p99, slo_us;
 static int win_samples;
 
-//called every 15 seconds by heracles, (SHOULD WE MAKE THIS SHORTER?)
+//called every 15 seconds by heracles, we made this shorter as we perform smaller scale experiments
 //places in pointers the values for p99 latency and slo, and the sequence (gives the id of the update)
 static int read_feedback(const char *path, __u64 *seq, __u64 *p99, __u64 *slo) {
   FILE *f = fopen(path, "r");
@@ -299,7 +307,6 @@ static void set_cpu_class(int cpu, __u8 cls) {
   
   if (bpf_map_update_elem(on_cpu_fd, &key, &cls, BPF_ANY))
     fprintf(stderr, "CPU class update failed");
-  
 }
 
 //updates info to the side_load file about number of side load CPUs
@@ -367,51 +374,91 @@ static int init_layout(void) {
 static bool be_on = true;
 static double cooldown_until;
 
-//all be cpus become lc
+// number of LC CPUs needed so that per-LC-core utilization is <= util.
+// load is a fraction of peak QPS for all n_test CPUs, so load * n_test is
+// the number of CPU-equivalents the workload needs.
+static int lc_needed(double load, double util) {
+  //divide by util (0.80) so that load does not exceed 80%. 0.999 for ceil 
+  int need = (int)(load * n_test / util + 0.999);
+  int max_k = n_test - be_floor;
+
+  if (need < MIN_LC_CPUS)
+    need = MIN_LC_CPUS;
+  if (need > max_k)
+    need = max_k;
+  return need;
+}
+
+// all be cpus become lc
 static void disable_be(void) {
   set_lc_count(n_test);
   be_on = false;
 }
 
-static void enable_be(void){
-  set_lc_count(n_test - MIN_BE_CPUS);
+// re-enable BE with one spare LC CPU above what the load needs, instead of
+// starting from the floor and regrowing one CPU per interval
+static void enable_be(double load) {
+  int k = lc_needed(load, lc_target_util) + 1;
+
+  if (k > n_test - MIN_BE_CPUS)
+    k = n_test - MIN_BE_CPUS;
+  set_lc_count(k);
   be_on = true;
 }
 
-static double cooldown_until;
-
-//Algorithm 1 in the heracles paper
-//a slight change was made from the pseudocode: it incorrectly used elif statements, but this would skip over the slack condition that disallows for growth when the load is under 80%. We use separate if statements instead
 static void controller_step(double load, double slack, double now) {
-  //cooldown mode, activated by slack being negative, nothing changes and we stay LC (BE was disabled just before)
+  int need = lc_needed(load, lc_target_util);
+
+  // cooldown: BE stays off, nothing to do (LC already has every CPU)
   if (now < cooldown_until)
     return;
-    
-  bool was_on = be_on;
-  
+  //modify lc_borrow. When slack is high enough, we allow be cpus to borrow lc cpus rather than letting them idle
+  //found no significant improvement in latency or throughput when performing this, but kept to show the concept. Suffices to remove this line and set lc_borrow to 0 to disable borrowing
+  g_skel->bss->lc_borrow = (be_on && slack >= SLACK_SHRINK);
+
+  // hard violation: disable BE and back off
   if (slack < 0) {
     disable_be();
     cooldown_until = now + cooldown_sec;
-  } else if (load > LOAD_HI) {
-    disable_be();
-  } else if (load < LOAD_LO && !be_on) {
-    enable_be();
+    return;
   }
-  
-  if (!(was_on && be_on)) {
-    return; //be was disabled or just changed state to enabled
+
+  // very high load: BE gets nothing
+  if (load > LOAD_HI) {
+    if (be_on)
+      disable_be();
+    return;
   }
-  
-  if (slack < SLACK_GROW) {
-    if (slack < SLACK_SHRINK)
-      //send to the floor. Heracles removes all but 2 CPUs for be, since we have less cores we remove all but 1
-      //more sensitive to noise but produces faster relief to the SLO. This is beneficial because our priority should be not to violate SLO
-      set_lc_count(n_test - MIN_BE_CPUS);
-  } else {
-  //only grow the be count if slack is large enough(otherwise it is disabled)
-  //hinted at in algorithm 2 (Add(1) when in GROW_CORES mode)
-    set_lc_count(lc_count -1);
+
+  // BE currently off: bring it back once load and slack are both comfortable
+  if (!be_on) {
+    if (load < LOAD_LO && slack >= SLACK_GROW)
+      enable_be(load);
+    return;
   }
+
+  //load says LC needs more CPUs than it has. Act now, don't wait
+  // for p99 to blow up (slack is a lagging signal, load is the leading one)
+  if (lc_count < need) {
+    set_lc_count(need);
+    return;
+  }
+
+  //slack very low even though load looks fine (interference, bursts)
+  if (slack < SLACK_SHRINK) {
+    set_lc_count(n_test - MIN_BE_CPUS);
+    return;
+  }
+
+  // slack in [SLACK_SHRINK, SLACK_GROW): hold
+  if (slack < SLACK_GROW)
+    return;
+
+  // plenty of slack: go straight to the load-derived size plus a spare,
+  // instead of -1 per interval. The spare acts as the hysteresis band.
+  int want = need + LC_SPARE;
+  if (lc_count > want)
+    set_lc_count(want);
 }
 
 static __u64 run(void) {
@@ -430,7 +477,7 @@ static __u64 run(void) {
     //skel contains the info on all the maps defined in bpf
   //bpf_map__fd produces the file descriptor of the given file
   //see usage in read_stats above
-  int hist_fd = bpf_map__fd(skel->maps.latency_hist);
+ // int hist_fd = bpf_map__fd(skel->maps.latency_hist);
   
   //get the cpu class map from the bpf 
   on_cpu_fd = bpf_map__fd(skel->maps.on_CPU);
@@ -452,6 +499,9 @@ static __u64 run(void) {
   if (init_layout() < 0)
     exit_req = 1;
   
+  //start enabled as slack is hgih when nothing runs. Set to 0 to disable borrowing
+  skel->bss->lc_borrow = 1;
+  
   //before OPEN and after LOAD
   //sets the path to recognize a be task as such, loads in the path and the nr of lc_cpus for the bpf program to use
   
@@ -459,7 +509,7 @@ static __u64 run(void) {
   __u64 *values = calloc(nr_cpus, sizeof(__u64));
   
   //will contain the previous histogram values
-  static __u64 previous[NR_BUCKETS] = {0};
+ // static __u64 previous[NR_BUCKETS] = {0};
   
   //this is our infinite loop, notice we sleep n seconds (time set to 1 but this is yet to be decided as well) and after some time we poll for latency
   while (!exit_req && !UEI_EXITED(skel, uei)) { 
@@ -473,9 +523,9 @@ static __u64 run(void) {
       continue;
     t_last = now;
     
-    __u64 change[NR_BUCKETS] = {0};
+   // __u64 change[NR_BUCKETS] = {0};
     
-    for (__u32 bucket = 0; bucket < NR_BUCKETS ; bucket++) {
+   /* for (__u32 bucket = 0; bucket < NR_BUCKETS ; bucket++) {
     
       //place the percpu array contained in bucket, in the dynamically allocated array values
       if (bpf_map_lookup_elem(hist_fd, &bucket, values) != 0) {
@@ -499,7 +549,7 @@ static __u64 run(void) {
     }
     
     __u64 sched_p95_ns = tail_latency(change);
-    
+    */
     double load = -1;
     __u64 ops_now;
     double t_ops = now_sec();
@@ -534,9 +584,9 @@ static __u64 run(void) {
     read_stats(skel, stats);
     printf("lc_dsq=%llu be_dsq=%llu other_dsq=%llu local=%llu\n", stats[0], stats[1], stats[2], stats[3]);
     printf("ctl: load=%.3f p99_us=%llu slo_us=%llu slack=%.3f lc_cpus=%d "
-           "be_cpus=%d be_on=%d sched_p95_ns=%llu\n",
+           "be_cpus=%d be_on=%d\n",
            load, (unsigned long long)p99_us, (unsigned long long)slo_us, slack,
-           lc_count, n_test - lc_count, be_on, (unsigned long long)sched_p95_ns);
+           lc_count, n_test - lc_count, be_on);
     fflush(stdout);
   }
   
@@ -560,7 +610,7 @@ int main(int argc, char **argv) {
   signal(SIGINT, sigint_handler);
   signal(SIGTERM, sigint_handler);
 
-  while ((opt = getopt(argc, argv, "vhL:f:b:l:c:p:m:s:i:C:")) != -1) {
+  while ((opt = getopt(argc, argv, "vhL:f:b:l:c:p:m:s:i:C:w:")) != -1) {
     switch (opt) {
       case 'b':
         be_path = optarg;
@@ -604,10 +654,10 @@ int main(int argc, char **argv) {
   be_floor = side_path ? 0 : 1;
   
   //bounds checks
-  if (n_test < 2 || n_test > MAX_TEST_CPUS || peak_qps <= 0 || !feedback_path ||
-      ctrl_sec < 1) {
-    fprintf(stderr, "need -n (2..%d), -p > 0, -F, and -i >= 1\n", MAX_TEST_CPUS);
-    fprintf(stderr, help_fmt, basename(argv[0]));
+if (n_test < MIN_LC_CPUS + be_floor || n_test > MAX_TEST_CPUS || peak_qps <= 0 ||
+    !feedback_path || ctrl_sec < 1) {
+  fprintf(stderr, "need -c (>=%d..%d), -p > 0, -f <feedback>, and -i >= 1\n",
+          MIN_LC_CPUS + be_floor, MAX_TEST_CPUS);
     return 1;
   }
   if (nr_lc_init < 0)

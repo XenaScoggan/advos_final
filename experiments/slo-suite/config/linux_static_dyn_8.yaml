@@ -6,6 +6,7 @@ schedulers:
   - linux
   - linux-static
   - dyn-1
+  - heracles
 
 sideloads:
   # Streaming, bandwidth-bound
