@@ -1,0 +1,123 @@
+Generate Time:       3.73391
+Build Time:          3.43430
+Graph has 1048576 nodes and 15699691 undirected edges for degree: 14
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.60049
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.60865
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.61055
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.61629
+Shiloach-Vishkin took 2 iterations
+Trial Time:          1.13973
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.58471
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.36051
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24109
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24139
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24088
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24122
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.46419
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.49647
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24052
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23934
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23975
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23938
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.36174
+Shiloach-Vishkin took 2 iterations
+Trial Time:          1.65038
+Shiloach-Vishkin took 2 iterations
+Trial Time:          8.29237
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24053
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24094
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24059
+Shiloach-Vishkin took 2 iterations
+Trial Time:          5.44003
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24071
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24064
+Shiloach-Vishkin took 2 iterations
+Trial Time:          2.34259
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24092
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24068
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24062
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.28084
+Shiloach-Vishkin took 2 iterations
+Trial Time:          2.06183
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24005
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23995
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23984
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.45400
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.61561
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.37532
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24062
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24037
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24065
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.68683
+Shiloach-Vishkin took 2 iterations
+Trial Time:          4.69645
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24065
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24042
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24077
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.75146
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.87732
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.92749
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23964
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.49702
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.93238
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.68846
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.49321
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23977
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23951
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23987
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23739
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23718
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23658

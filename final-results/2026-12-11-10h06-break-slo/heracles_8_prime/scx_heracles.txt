@@ -1,0 +1,424 @@
+libbpf: struct_ops heracles_ops: member sub_attach not found in kernel, skipping it as it's set to zero
+libbpf: struct_ops heracles_ops: member sub_detach not found in kernel, skipping it as it's set to zero
+libbpf: struct_ops heracles_ops: member sub_cgroup_id not found in kernel, skipping it as it's set to zero
+lc_dsq=127 be_dsq=7 other_dsq=6960 local=6208
+ctl: load=-1.000 p99_us=0 slo_us=0 slack=0.000 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=132 be_dsq=17 other_dsq=29909 local=46719
+ctl: load=0.073 p99_us=87 slo_us=600 slack=0.855 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=132 be_dsq=18 other_dsq=52133 local=86994
+ctl: load=0.073 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=136 be_dsq=18 other_dsq=74566 local=127595
+ctl: load=0.073 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=168 be_dsq=40 other_dsq=96942 local=167910
+ctl: load=0.073 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=191 be_dsq=51 other_dsq=119168 local=208452
+ctl: load=0.073 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=195 be_dsq=51 other_dsq=141087 local=249002
+ctl: load=0.073 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=196 be_dsq=51 other_dsq=162972 local=289235
+ctl: load=0.073 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=199 be_dsq=51 other_dsq=184727 local=329814
+ctl: load=0.073 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=203 be_dsq=51 other_dsq=206515 local=370161
+ctl: load=0.073 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=203 be_dsq=55 other_dsq=224838 local=403862
+ctl: load=0.061 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=541 be_dsq=67 other_dsq=241910 local=455252
+ctl: load=0.094 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=561 be_dsq=78 other_dsq=268257 local=536204
+ctl: load=0.146 p99_us=63 slo_us=600 slack=0.895 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=579 be_dsq=81 other_dsq=293909 local=617200
+ctl: load=0.146 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=596 be_dsq=87 other_dsq=319320 local=698149
+ctl: load=0.146 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=610 be_dsq=93 other_dsq=344622 local=779074
+ctl: load=0.146 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=627 be_dsq=100 other_dsq=370061 local=859853
+ctl: load=0.146 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=627 be_dsq=102 other_dsq=395718 local=940313
+ctl: load=0.146 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=628 be_dsq=104 other_dsq=421822 local=1020768
+ctl: load=0.146 p99_us=63 slo_us=600 slack=0.895 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=636 be_dsq=106 other_dsq=447622 local=1101484
+ctl: load=0.146 p99_us=63 slo_us=600 slack=0.895 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=641 be_dsq=110 other_dsq=473447 local=1181801
+ctl: load=0.146 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=1323 be_dsq=115 other_dsq=484180 local=1224527
+ctl: load=0.080 p99_us=63 slo_us=600 slack=0.895 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=3244 be_dsq=117 other_dsq=495910 local=1342387
+ctl: load=0.218 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=5308 be_dsq=119 other_dsq=507153 local=1460771
+ctl: load=0.218 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=6835 be_dsq=125 other_dsq=516874 local=1579306
+ctl: load=0.218 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=8323 be_dsq=126 other_dsq=526018 local=1697966
+ctl: load=0.218 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=9834 be_dsq=131 other_dsq=535315 local=1816693
+ctl: load=0.218 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=11405 be_dsq=131 other_dsq=544484 local=1934996
+ctl: load=0.218 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=12835 be_dsq=131 other_dsq=553857 local=2052871
+ctl: load=0.218 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=14237 be_dsq=131 other_dsq=563210 local=2171583
+ctl: load=0.218 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=15660 be_dsq=131 other_dsq=572267 local=2289325
+ctl: load=0.218 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=17116 be_dsq=133 other_dsq=580536 local=2390897
+ctl: load=0.187 p99_us=111 slo_us=600 slack=0.815 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=27226 be_dsq=141 other_dsq=613318 local=2479639
+ctl: load=0.182 p99_us=79 slo_us=600 slack=0.868 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=43077 be_dsq=150 other_dsq=664266 local=2624516
+ctl: load=0.291 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=57381 be_dsq=150 other_dsq=713607 local=2770884
+ctl: load=0.291 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=70055 be_dsq=150 other_dsq=762047 local=2918716
+ctl: load=0.291 p99_us=79 slo_us=600 slack=0.868 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=83305 be_dsq=150 other_dsq=810378 local=3066368
+ctl: load=0.291 p99_us=79 slo_us=600 slack=0.868 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=96076 be_dsq=150 other_dsq=858449 local=3214135
+ctl: load=0.291 p99_us=79 slo_us=600 slack=0.868 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=109897 be_dsq=150 other_dsq=906513 local=3360923
+ctl: load=0.291 p99_us=79 slo_us=600 slack=0.868 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=122958 be_dsq=150 other_dsq=954092 local=3508474
+ctl: load=0.291 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=135970 be_dsq=150 other_dsq=1002023 local=3656051
+ctl: load=0.291 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=149887 be_dsq=150 other_dsq=1050179 local=3802696
+ctl: load=0.291 p99_us=79 slo_us=600 slack=0.868 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=160709 be_dsq=152 other_dsq=1073671 local=3871294
+ctl: load=0.147 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=207206 be_dsq=155 other_dsq=1113908 local=4024036
+ctl: load=0.364 p99_us=111 slo_us=600 slack=0.815 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=209155 be_dsq=171 other_dsq=1143918 local=4221437
+ctl: load=0.364 p99_us=103 slo_us=600 slack=0.828 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=211715 be_dsq=186 other_dsq=1174548 local=4417769
+ctl: load=0.364 p99_us=103 slo_us=600 slack=0.828 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=212917 be_dsq=195 other_dsq=1205094 local=4615463
+ctl: load=0.364 p99_us=103 slo_us=600 slack=0.828 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=213921 be_dsq=206 other_dsq=1235609 local=4813436
+ctl: load=0.364 p99_us=87 slo_us=600 slack=0.855 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=215700 be_dsq=230 other_dsq=1265919 local=5010813
+ctl: load=0.364 p99_us=95 slo_us=600 slack=0.842 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=216843 be_dsq=261 other_dsq=1296725 local=5208557
+ctl: load=0.364 p99_us=87 slo_us=600 slack=0.855 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=218916 be_dsq=278 other_dsq=1326189 local=5405523
+ctl: load=0.364 p99_us=103 slo_us=600 slack=0.828 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=220673 be_dsq=280 other_dsq=1356080 local=5603514
+ctl: load=0.364 p99_us=95 slo_us=600 slack=0.842 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=222617 be_dsq=307 other_dsq=1383251 local=5777127
+ctl: load=0.321 p99_us=103 slo_us=600 slack=0.828 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=239768 be_dsq=332 other_dsq=1405754 local=5894743
+ctl: load=0.261 p99_us=95 slo_us=600 slack=0.842 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=272311 be_dsq=346 other_dsq=1444351 local=6090325
+ctl: load=0.437 p99_us=95 slo_us=600 slack=0.842 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=307393 be_dsq=8740 other_dsq=1486206 local=6282213
+ctl: load=0.437 p99_us=95 slo_us=600 slack=0.842 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=343547 be_dsq=17377 other_dsq=1526828 local=6468349
+ctl: load=0.437 p99_us=95 slo_us=600 slack=0.842 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=380781 be_dsq=26273 other_dsq=1567809 local=6654928
+ctl: load=0.437 p99_us=95 slo_us=600 slack=0.842 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=416373 be_dsq=34598 other_dsq=1608887 local=6841102
+ctl: load=0.437 p99_us=95 slo_us=600 slack=0.842 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=452647 be_dsq=43074 other_dsq=1649151 local=7027353
+ctl: load=0.437 p99_us=103 slo_us=600 slack=0.828 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=488198 be_dsq=51512 other_dsq=1689758 local=7214172
+ctl: load=0.437 p99_us=95 slo_us=600 slack=0.842 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=524707 be_dsq=60150 other_dsq=1730253 local=7400547
+ctl: load=0.437 p99_us=95 slo_us=600 slack=0.842 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=561048 be_dsq=68730 other_dsq=1771094 local=7587202
+ctl: load=0.437 p99_us=103 slo_us=600 slack=0.828 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=577995 be_dsq=72666 other_dsq=1794968 local=7672754
+ctl: load=0.215 p99_us=103 slo_us=600 slack=0.828 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=612221 be_dsq=72677 other_dsq=1880287 local=7856106
+ctl: load=0.503 p99_us=103 slo_us=600 slack=0.828 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=645758 be_dsq=81191 other_dsq=1967001 local=8029533
+ctl: load=0.503 p99_us=87 slo_us=600 slack=0.855 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=681528 be_dsq=91305 other_dsq=2057278 local=8197542
+ctl: load=0.503 p99_us=87 slo_us=600 slack=0.855 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=718655 be_dsq=102027 other_dsq=2147828 local=8362420
+ctl: load=0.503 p99_us=87 slo_us=600 slack=0.855 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=754638 be_dsq=112446 other_dsq=2239276 local=8528740
+ctl: load=0.503 p99_us=87 slo_us=600 slack=0.855 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=790781 be_dsq=122676 other_dsq=2330564 local=8694378
+ctl: load=0.503 p99_us=87 slo_us=600 slack=0.855 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=828143 be_dsq=133418 other_dsq=2420774 local=8859365
+ctl: load=0.503 p99_us=95 slo_us=600 slack=0.842 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=865366 be_dsq=143961 other_dsq=2510457 local=9025112
+ctl: load=0.503 p99_us=87 slo_us=600 slack=0.855 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=903340 be_dsq=154956 other_dsq=2601906 local=9189242
+ctl: load=0.503 p99_us=95 slo_us=600 slack=0.842 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=935764 be_dsq=164202 other_dsq=2677283 local=9327261
+ctl: load=0.423 p99_us=95 slo_us=600 slack=0.842 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=1010947 be_dsq=191675 other_dsq=2718779 local=9392776
+ctl: load=0.364 p99_us=127 slo_us=600 slack=0.788 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=1131361 be_dsq=221810 other_dsq=2786637 local=9500565
+ctl: load=0.578 p99_us=119 slo_us=600 slack=0.802 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=1251357 be_dsq=266045 other_dsq=2851614 local=9606051
+ctl: load=0.578 p99_us=119 slo_us=600 slack=0.802 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=1369463 be_dsq=308900 other_dsq=2915921 local=9714555
+ctl: load=0.578 p99_us=119 slo_us=600 slack=0.802 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=1489336 be_dsq=352737 other_dsq=2980286 local=9820660
+ctl: load=0.578 p99_us=119 slo_us=600 slack=0.802 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=1607545 be_dsq=395519 other_dsq=3045061 local=9928737
+ctl: load=0.578 p99_us=119 slo_us=600 slack=0.802 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=1726332 be_dsq=438990 other_dsq=3109009 local=10035911
+ctl: load=0.578 p99_us=119 slo_us=600 slack=0.802 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=1842729 be_dsq=481281 other_dsq=3173441 local=10145953
+ctl: load=0.578 p99_us=119 slo_us=600 slack=0.802 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=1961090 be_dsq=524172 other_dsq=3237642 local=10254097
+ctl: load=0.578 p99_us=119 slo_us=600 slack=0.802 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=2080561 be_dsq=567907 other_dsq=3301699 local=10360536
+ctl: load=0.578 p99_us=119 slo_us=600 slack=0.802 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=2141222 be_dsq=590200 other_dsq=3332289 local=10406962
+ctl: load=0.284 p99_us=119 slo_us=600 slack=0.802 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=2330369 be_dsq=590211 other_dsq=3425142 local=10459577
+ctl: load=0.655 p99_us=271 slo_us=600 slack=0.548 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=2487600 be_dsq=660434 other_dsq=3486553 local=10530809
+ctl: load=0.655 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=2644127 be_dsq=730133 other_dsq=3547205 local=10602658
+ctl: load=0.655 p99_us=143 slo_us=600 slack=0.762 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=2801826 be_dsq=800596 other_dsq=3608143 local=10674704
+ctl: load=0.655 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=2957891 be_dsq=870382 other_dsq=3669004 local=10746866
+ctl: load=0.655 p99_us=143 slo_us=600 slack=0.762 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=3114950 be_dsq=940460 other_dsq=3729718 local=10818062
+ctl: load=0.655 p99_us=143 slo_us=600 slack=0.762 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=3271294 be_dsq=1010235 other_dsq=3790616 local=10890370
+ctl: load=0.655 p99_us=143 slo_us=600 slack=0.762 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=3428701 be_dsq=1080397 other_dsq=3851499 local=10961333
+ctl: load=0.655 p99_us=143 slo_us=600 slack=0.762 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=3585712 be_dsq=1150435 other_dsq=3911982 local=11032810
+ctl: load=0.655 p99_us=143 slo_us=600 slack=0.762 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=3721536 be_dsq=1211247 other_dsq=3964859 local=11095148
+ctl: load=0.566 p99_us=143 slo_us=600 slack=0.762 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=3831266 be_dsq=1264952 other_dsq=4013503 local=11120638
+ctl: load=0.448 p99_us=151 slo_us=600 slack=0.748 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=4014841 be_dsq=1338114 other_dsq=4094459 local=11157785
+ctl: load=0.726 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=4192023 be_dsq=1424928 other_dsq=4172496 local=11198906
+ctl: load=0.728 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=4369536 be_dsq=1511843 other_dsq=4250198 local=11240245
+ctl: load=0.728 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=4547313 be_dsq=1598751 other_dsq=4328998 local=11281878
+ctl: load=0.728 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=4724129 be_dsq=1685702 other_dsq=4406812 local=11323217
+ctl: load=0.728 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=4901385 be_dsq=1772492 other_dsq=4484528 local=11364828
+ctl: load=0.728 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=5078397 be_dsq=1859230 other_dsq=4562172 local=11406181
+ctl: load=0.728 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=5257018 be_dsq=1946749 other_dsq=4639927 local=11447785
+ctl: load=0.728 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=5434749 be_dsq=2034082 other_dsq=4717735 local=11488778
+ctl: load=0.728 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=5516583 be_dsq=2074795 other_dsq=4755045 local=11508202
+ctl: load=0.353 p99_us=151 slo_us=600 slack=0.748 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=5700704 be_dsq=2110374 other_dsq=4855261 local=11532195
+ctl: load=0.801 p99_us=175 slo_us=600 slack=0.708 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=5863772 be_dsq=2196300 other_dsq=4939145 local=11568546
+ctl: load=0.801 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=6027330 be_dsq=2282616 other_dsq=5022625 local=11604717
+ctl: load=0.801 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=6192693 be_dsq=2370143 other_dsq=5107180 local=11641715
+ctl: load=0.801 p99_us=151 slo_us=600 slack=0.748 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=6355639 be_dsq=2456490 other_dsq=5190334 local=11678265
+ctl: load=0.801 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=6518819 be_dsq=2542498 other_dsq=5273494 local=11714888
+ctl: load=0.801 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=6682219 be_dsq=2628405 other_dsq=5356609 local=11751538
+ctl: load=0.801 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=6845492 be_dsq=2714680 other_dsq=5439670 local=11788513
+ctl: load=0.801 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=7009609 be_dsq=2801206 other_dsq=5522661 local=11825896
+ctl: load=0.801 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=7149949 be_dsq=2875504 other_dsq=5594746 local=11857422
+ctl: load=0.688 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=7242836 be_dsq=2928190 other_dsq=5651979 local=11876822
+ctl: load=0.537 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=7392761 be_dsq=3013014 other_dsq=5744643 local=11907959
+ctl: load=0.874 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7542393 be_dsq=3098151 other_dsq=5837388 local=11939004
+ctl: load=0.874 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7542484 be_dsq=3098334 other_dsq=5910446 local=12191736
+ctl: load=0.874 p99_us=135 slo_us=600 slack=0.775 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7542547 be_dsq=3098516 other_dsq=5983528 local=12442827
+ctl: load=0.874 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7542598 be_dsq=3098698 other_dsq=6055676 local=12693616
+ctl: load=0.874 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7542660 be_dsq=3098880 other_dsq=6127312 local=12945239
+ctl: load=0.874 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7542726 be_dsq=3099062 other_dsq=6198794 local=13196657
+ctl: load=0.874 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7542795 be_dsq=3099244 other_dsq=6270881 local=13448224
+ctl: load=0.874 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7542858 be_dsq=3099426 other_dsq=6343985 local=13699059
+ctl: load=0.874 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7543753 be_dsq=3099609 other_dsq=6383076 local=13821665
+ctl: load=0.419 p99_us=103 slo_us=600 slack=0.828 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=7610022 be_dsq=3099973 other_dsq=6506622 local=14026981
+ctl: load=0.946 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7784814 be_dsq=3198708 other_dsq=6612921 local=14042366
+ctl: load=0.946 p99_us=175 slo_us=600 slack=0.708 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7791274 be_dsq=3198890 other_dsq=6741221 local=14332938
+ctl: load=0.947 p99_us=143 slo_us=600 slack=0.762 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7797746 be_dsq=3199072 other_dsq=6867877 local=14624700
+ctl: load=0.947 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7804482 be_dsq=3199254 other_dsq=6996510 local=14915164
+ctl: load=0.947 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7811141 be_dsq=3199436 other_dsq=7123937 local=15206002
+ctl: load=0.946 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7817687 be_dsq=3199618 other_dsq=7251367 local=15496781
+ctl: load=0.946 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7824453 be_dsq=3199801 other_dsq=7380381 local=15787224
+ctl: load=0.947 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7830766 be_dsq=3199982 other_dsq=7507008 local=16078897
+ctl: load=0.947 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7836632 be_dsq=3200164 other_dsq=7621274 local=16338492
+ctl: load=0.842 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=7841425 be_dsq=3200346 other_dsq=7689374 local=16477711
+ctl: load=0.590 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=7849796 be_dsq=3200528 other_dsq=7805943 local=16716388
+ctl: load=1.019 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8000551 be_dsq=3291543 other_dsq=7920560 local=16731339
+ctl: load=1.019 p99_us=175 slo_us=600 slack=0.708 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8008771 be_dsq=3291726 other_dsq=8033629 local=16971847
+ctl: load=1.020 p99_us=135 slo_us=600 slack=0.775 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8017383 be_dsq=3291908 other_dsq=8149734 local=17211637
+ctl: load=1.019 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8025661 be_dsq=3292090 other_dsq=8265405 local=17452054
+ctl: load=1.019 p99_us=103 slo_us=600 slack=0.828 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8033755 be_dsq=3292272 other_dsq=8379128 local=17692485
+ctl: load=1.019 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8041909 be_dsq=3292455 other_dsq=8492677 local=17934710
+ctl: load=1.020 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8050420 be_dsq=3292639 other_dsq=8608401 local=18176180
+ctl: load=1.019 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8058730 be_dsq=3292821 other_dsq=8722921 local=18415876
+ctl: load=1.019 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8062464 be_dsq=3293003 other_dsq=8774054 local=18529900
+ctl: load=0.479 p99_us=111 slo_us=600 slack=0.815 lc_cpus=6 be_cpus=2 be_on=1
+lc_dsq=8138018 be_dsq=3293367 other_dsq=8899596 local=18694463
+ctl: load=1.092 p99_us=127 slo_us=600 slack=0.788 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8300443 be_dsq=3387537 other_dsq=8993609 local=18701766
+ctl: load=1.092 p99_us=231 slo_us=600 slack=0.615 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8307907 be_dsq=3387719 other_dsq=9104435 local=18962675
+ctl: load=1.093 p99_us=159 slo_us=600 slack=0.735 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8315145 be_dsq=3387901 other_dsq=9214518 local=19224268
+ctl: load=1.092 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8322708 be_dsq=3388083 other_dsq=9325642 local=19485493
+ctl: load=1.092 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8330042 be_dsq=3388265 other_dsq=9435649 local=19747186
+ctl: load=1.092 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8337861 be_dsq=3388454 other_dsq=9552385 local=20019244
+ctl: load=1.092 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8345074 be_dsq=3388636 other_dsq=9662445 local=20280441
+ctl: load=1.092 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8352399 be_dsq=3388818 other_dsq=9773571 local=20541326
+ctl: load=1.092 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8358807 be_dsq=3389000 other_dsq=9868728 local=20772457
+ctl: load=0.956 p99_us=111 slo_us=600 slack=0.815 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8364443 be_dsq=3389182 other_dsq=9959181 local=20912370
+ctl: load=0.684 p99_us=119 slo_us=600 slack=0.802 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=8374807 be_dsq=3389364 other_dsq=10112657 local=21146084
+ctl: load=1.156 p99_us=135 slo_us=600 slack=0.775 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8531585 be_dsq=3480043 other_dsq=10184692 local=21151924
+ctl: load=1.155 p99_us=479 slo_us=600 slack=0.202 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8542539 be_dsq=3480225 other_dsq=10340134 local=21383780
+ctl: load=1.157 p99_us=359 slo_us=600 slack=0.402 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8553315 be_dsq=3480406 other_dsq=10496520 local=21614875
+ctl: load=1.156 p99_us=127 slo_us=600 slack=0.788 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8563764 be_dsq=3480588 other_dsq=10653074 local=21847573
+ctl: load=1.156 p99_us=127 slo_us=600 slack=0.788 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8573752 be_dsq=3480770 other_dsq=10808068 local=22082741
+ctl: load=1.156 p99_us=127 slo_us=600 slack=0.788 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8583793 be_dsq=3480952 other_dsq=10962078 local=22318892
+ctl: load=1.156 p99_us=119 slo_us=600 slack=0.802 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8593885 be_dsq=3481134 other_dsq=11117932 local=22552767
+ctl: load=1.156 p99_us=135 slo_us=600 slack=0.775 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8603899 be_dsq=3481316 other_dsq=11272230 local=22789044
+ctl: load=1.156 p99_us=135 slo_us=600 slack=0.775 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8609024 be_dsq=3481498 other_dsq=11342479 local=22901251
+ctl: load=0.539 p99_us=127 slo_us=600 slack=0.788 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=8634484 be_dsq=3481680 other_dsq=11493529 local=23128854
+ctl: load=1.220 p99_us=319 slo_us=600 slack=0.468 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8789220 be_dsq=3569161 other_dsq=11529347 local=23133622
+ctl: load=1.218 p99_us=1503 slo_us=600 slack=-1.505 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8813730 be_dsq=3569343 other_dsq=11677636 local=23364680
+ctl: load=1.223 p99_us=967 slo_us=600 slack=-0.612 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8839053 be_dsq=3569526 other_dsq=11827809 local=23595385
+ctl: load=1.220 p99_us=303 slo_us=600 slack=0.495 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8862305 be_dsq=3569708 other_dsq=11975026 local=23832600
+ctl: load=1.220 p99_us=311 slo_us=600 slack=0.482 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8886274 be_dsq=3569890 other_dsq=12121463 local=24067301
+ctl: load=1.220 p99_us=295 slo_us=600 slack=0.508 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8910062 be_dsq=3570072 other_dsq=12268758 local=24301212
+ctl: load=1.220 p99_us=319 slo_us=600 slack=0.468 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8933976 be_dsq=3570254 other_dsq=12416690 local=24536385
+ctl: load=1.220 p99_us=327 slo_us=600 slack=0.455 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8957322 be_dsq=3570435 other_dsq=12563298 local=24773153
+ctl: load=1.220 p99_us=295 slo_us=600 slack=0.508 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8980495 be_dsq=3570617 other_dsq=12702402 local=24990269
+ctl: load=1.134 p99_us=295 slo_us=600 slack=0.508 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=8995471 be_dsq=3570799 other_dsq=12769960 local=25100919
+ctl: load=0.685 p99_us=575 slo_us=600 slack=0.042 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9025092 be_dsq=3570981 other_dsq=12899347 local=25306038
+ctl: load=1.311 p99_us=615 slo_us=600 slack=-0.025 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9056050 be_dsq=3571163 other_dsq=13034615 local=25507959
+ctl: load=1.310 p99_us=599 slo_us=600 slack=0.002 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9084634 be_dsq=3571345 other_dsq=13165983 local=25718472
+ctl: load=1.311 p99_us=575 slo_us=600 slack=0.042 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9112787 be_dsq=3571529 other_dsq=13298487 local=25934011
+ctl: load=1.311 p99_us=655 slo_us=600 slack=-0.092 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9140297 be_dsq=3571711 other_dsq=13430556 local=26150456
+ctl: load=1.310 p99_us=639 slo_us=600 slack=-0.065 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9167486 be_dsq=3571893 other_dsq=13558710 local=26368125
+ctl: load=1.311 p99_us=631 slo_us=600 slack=-0.052 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9195553 be_dsq=3572075 other_dsq=13690166 local=26582147
+ctl: load=1.311 p99_us=567 slo_us=600 slack=0.055 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9223213 be_dsq=3572257 other_dsq=13822552 local=26798139
+ctl: load=1.310 p99_us=639 slo_us=600 slack=-0.065 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9250716 be_dsq=3572440 other_dsq=13954053 local=27016816
+ctl: load=1.310 p99_us=631 slo_us=600 slack=-0.052 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9263736 be_dsq=3572622 other_dsq=14013986 local=27116464
+ctl: load=0.604 p99_us=639 slo_us=600 slack=-0.065 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9289565 be_dsq=3572804 other_dsq=14106892 local=27299790
+ctl: load=1.367 p99_us=1071 slo_us=600 slack=-0.785 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9314041 be_dsq=3572986 other_dsq=14194098 local=27489008
+ctl: load=1.372 p99_us=895 slo_us=600 slack=-0.492 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9340350 be_dsq=3573168 other_dsq=14293465 local=27672947
+ctl: load=1.374 p99_us=1055 slo_us=600 slack=-0.758 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9366838 be_dsq=3573350 other_dsq=14387258 local=27857178
+ctl: load=1.374 p99_us=951 slo_us=600 slack=-0.585 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9392496 be_dsq=3573531 other_dsq=14480502 local=28045848
+ctl: load=1.374 p99_us=975 slo_us=600 slack=-0.625 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9417613 be_dsq=3573713 other_dsq=14567141 local=28236888
+ctl: load=1.374 p99_us=1111 slo_us=600 slack=-0.852 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9442451 be_dsq=3573895 other_dsq=14660549 local=28427124
+ctl: load=1.373 p99_us=975 slo_us=600 slack=-0.625 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9468605 be_dsq=3574077 other_dsq=14756153 local=28613389
+ctl: load=1.374 p99_us=1039 slo_us=600 slack=-0.732 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9493301 be_dsq=3574259 other_dsq=14848456 local=28805046
+ctl: load=1.373 p99_us=1943 slo_us=600 slack=-2.238 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9517621 be_dsq=3574443 other_dsq=14940798 local=28996323
+ctl: load=1.347 p99_us=1839 slo_us=600 slack=-2.065 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9539052 be_dsq=3574626 other_dsq=14962236 local=29084975
+ctl: load=0.690 p99_us=0 slo_us=600 slack=0.000 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9584970 be_dsq=3574808 other_dsq=14999280 local=29262432
+ctl: load=1.448 p99_us=1543 slo_us=600 slack=-1.572 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9628590 be_dsq=3574990 other_dsq=15035480 local=29450334
+ctl: load=1.448 p99_us=1623 slo_us=600 slack=-1.705 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9669379 be_dsq=3575172 other_dsq=15064996 local=29646022
+ctl: load=1.448 p99_us=2847 slo_us=600 slack=-3.745 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9711159 be_dsq=3575354 other_dsq=15097613 local=29840325
+ctl: load=1.448 p99_us=2975 slo_us=600 slack=-3.958 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9752164 be_dsq=3575535 other_dsq=15130395 local=30034853
+ctl: load=1.448 p99_us=2751 slo_us=600 slack=-3.585 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9794980 be_dsq=3575719 other_dsq=15164283 local=30227198
+ctl: load=1.448 p99_us=2975 slo_us=600 slack=-3.958 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9837759 be_dsq=3575901 other_dsq=15198691 local=30417195
+ctl: load=1.448 p99_us=2287 slo_us=600 slack=-2.812 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9879532 be_dsq=3576082 other_dsq=15232421 local=30610517
+ctl: load=1.448 p99_us=2431 slo_us=600 slack=-3.052 lc_cpus=7 be_cpus=1 be_on=0
+lc_dsq=9921670 be_dsq=3576266 other_dsq=15265883 local=30805232
+ctl: load=1.448 p99_us=2399 slo_us=600 slack=-2.998 lc_cpus=7 be_cpus=1 be_on=0
+EXIT: unregistered from user space

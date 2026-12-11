@@ -1,0 +1,212 @@
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:11
+      time-hh-mm-ss: 09:52:41
+      epoch-secs: 1797007961
+      hostname: amd233
+      sysname: Linux
+      nodename: amd233
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 368384
+      totalram: 134641512448
+      freeram: 122857463808
+      sharedram: 52137984
+      bufferram: 395431936
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: matrix
+      bogo-ops: 116716
+      bogo-ops-per-second-usr-sys-time: 2555.497994
+      bogo-ops-per-second-real-time: 2547.423603
+      wall-clock-time: 45.817272
+      user-time: 45.504682
+      system-time: 0.167825
+      cpu-usage-per-instance: 99.684038
+      max-rss: 2380
+      add-matrix-ops-per-sec: 494315.980322
+      copy-matrix-ops-per-sec: 746252.773230
+      div-matrix-ops-per-sec: 445649.811355
+      frobenius-matrix-ops-per-sec: 65643.895707
+      hadamard-matrix-ops-per-sec: 514559.389732
+      identity-matrix-ops-per-sec: 397764.926437
+      mean-matrix-ops-per-sec: 498708.051514
+      mult-matrix-ops-per-sec: 760089.391327
+      negate-matrix-ops-per-sec: 757455.051403
+      prod-matrix-ops-per-sec: 366.363275
+      sub-matrix-ops-per-sec: 491087.879334
+      square-matrix-ops-per-sec: 368.908121
+      trans-matrix-ops-per-sec: 47932.668540
+      zero-matrix-ops-per-sec: 1140443.543088
+
+...
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:11
+      time-hh-mm-ss: 09:52:41
+      epoch-secs: 1797007961
+      hostname: amd233
+      sysname: Linux
+      nodename: amd233
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 368384
+      totalram: 134641512448
+      freeram: 122876592128
+      sharedram: 38952960
+      bufferram: 395431936
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: matrix
+      bogo-ops: 114950
+      bogo-ops-per-second-usr-sys-time: 2532.556292
+      bogo-ops-per-second-real-time: 2518.536359
+      wall-clock-time: 45.641588
+      user-time: 45.123350
+      system-time: 0.265572
+      cpu-usage-per-instance: 99.446412
+      max-rss: 2336
+      add-matrix-ops-per-sec: 477178.863896
+      copy-matrix-ops-per-sec: 738409.737221
+      div-matrix-ops-per-sec: 440672.409458
+      frobenius-matrix-ops-per-sec: 65383.832885
+      hadamard-matrix-ops-per-sec: 504104.776838
+      identity-matrix-ops-per-sec: 390398.908860
+      mean-matrix-ops-per-sec: 496488.627627
+      mult-matrix-ops-per-sec: 745490.619391
+      negate-matrix-ops-per-sec: 766564.207359
+      prod-matrix-ops-per-sec: 362.041451
+      sub-matrix-ops-per-sec: 478287.093073
+      square-matrix-ops-per-sec: 364.883801
+      trans-matrix-ops-per-sec: 47108.830215
+      zero-matrix-ops-per-sec: 1078899.515619
+
+...
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:11
+      time-hh-mm-ss: 09:52:41
+      epoch-secs: 1797007961
+      hostname: amd233
+      sysname: Linux
+      nodename: amd233
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 368384
+      totalram: 134641512448
+      freeram: 122835185664
+      sharedram: 73506816
+      bufferram: 395431936
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: matrix
+      bogo-ops: 114700
+      bogo-ops-per-second-usr-sys-time: 2537.301933
+      bogo-ops-per-second-real-time: 2522.822799
+      wall-clock-time: 45.464945
+      user-time: 44.907011
+      system-time: 0.298488
+      cpu-usage-per-instance: 99.429349
+      max-rss: 2252
+      add-matrix-ops-per-sec: 474587.513424
+      copy-matrix-ops-per-sec: 735875.897726
+      div-matrix-ops-per-sec: 437896.561606
+      frobenius-matrix-ops-per-sec: 65265.033212
+      hadamard-matrix-ops-per-sec: 498295.211519
+      identity-matrix-ops-per-sec: 396867.148704
+      mean-matrix-ops-per-sec: 496495.350180
+      mult-matrix-ops-per-sec: 765787.152293
+      negate-matrix-ops-per-sec: 747903.729776
+      prod-matrix-ops-per-sec: 362.709240
+      sub-matrix-ops-per-sec: 495907.824114
+      square-matrix-ops-per-sec: 365.480539
+      trans-matrix-ops-per-sec: 47199.906545
+      zero-matrix-ops-per-sec: 1089712.929117
+
+...
+---
+system-info:
+      stress-ng-version: 0.18.04
+      run-by: root
+      date-yyyy-mm-dd: 2026:12:11
+      time-hh-mm-ss: 09:52:41
+      epoch-secs: 1797007961
+      hostname: amd233
+      sysname: Linux
+      nodename: amd233
+      release: 7.0.0-44-generic
+      version: '#44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2'
+      machine: x86_64
+      compiler: 'gcc 13.3.0'
+      libc: 'glibc 2.39'
+      uptime: 368384
+      totalram: 134641512448
+      freeram: 122835185664
+      sharedram: 73506816
+      bufferram: 395431936
+      totalswap: 8589930496
+      freeswap: 8589930496
+      pagesize: 4096
+      cpus: 32
+      cpus-online: 16
+      ticks-per-second: 100
+
+metrics:
+    - stressor: matrix
+      bogo-ops: 114278
+      bogo-ops-per-second-usr-sys-time: 2538.658291
+      bogo-ops-per-second-real-time: 2523.329098
+      wall-clock-time: 45.288583
+      user-time: 44.721827
+      system-time: 0.293290
+      cpu-usage-per-instance: 99.396170
+      max-rss: 2524
+      add-matrix-ops-per-sec: 485048.288665
+      copy-matrix-ops-per-sec: 734297.800673
+      div-matrix-ops-per-sec: 438831.898489
+      frobenius-matrix-ops-per-sec: 64961.651817
+      hadamard-matrix-ops-per-sec: 502548.159403
+      identity-matrix-ops-per-sec: 396577.287650
+      mean-matrix-ops-per-sec: 495558.019279
+      mult-matrix-ops-per-sec: 757530.445649
+      negate-matrix-ops-per-sec: 754342.635763
+      prod-matrix-ops-per-sec: 362.763540
+      sub-matrix-ops-per-sec: 483775.779323
+      square-matrix-ops-per-sec: 365.548509
+      trans-matrix-ops-per-sec: 47150.962604
+      zero-matrix-ops-per-sec: 1156355.657761
+
+...

@@ -1,0 +1,307 @@
+[
+  {
+    "bench": "memtier",
+    "config": {
+      "experiment": {
+        "name": "lab3-aless-nopreempt scheduler with 8 cores (prime sideload)",
+        "cores": 8,
+        "sched": "lab3-aless-nopreempt",
+        "slo-us": 600,
+        "scenario": "steps",
+        "config": {
+          "enabled-p99-sampling": true,
+          "batch-background-jobs": {
+            "enabled": false,
+            "cooldown-ms": 2000
+          },
+          "minimum-cores": [
+            {
+              "p99-above-ms": 0,
+              "util-over": 0,
+              "cores": 1
+            },
+            {
+              "p99-above-ms": 300,
+              "util-over": 50,
+              "cores": 2
+            },
+            {
+              "p99-above-ms": 500,
+              "util-over": 70,
+              "cores": 4
+            }
+          ],
+          "shedding": {
+            "cooldown-ms": 0,
+            "stop-at-p99-above-ms": 600
+          },
+          "utilization": {
+            "add-core-if-over": 70,
+            "remove-core-if-below": 50
+          },
+          "rise": {
+            "add-core-every-x-ms": 100
+          }
+        }
+      },
+      "memcached": {
+        "user": "memcache",
+        "port": 11211,
+        "memory-limit": 1024,
+        "threads": 8
+      },
+      "memtier_benchmark": {
+        "server": "127.0.0.1",
+        "port": 11211,
+        "protocol": "memcache_text",
+        "threads": 4,
+        "clients": 5,
+        "ratio": "1:10",
+        "realtime-latencies": true,
+        "print-percentiles": "50,95,99"
+      },
+      "gapbs": {
+        "enabled": false
+      },
+      "stress-ng": {
+        "enabled": true,
+        "workload": "prime"
+      },
+      "perf-memcached": {
+        "event": [
+          "task-clock",
+          "context-switches",
+          "cpu-migrations",
+          "page-faults"
+        ]
+      },
+      "perf-sideload": {
+        "event": [
+          "task-clock",
+          "context-switches",
+          "cpu-migrations",
+          "page-faults",
+          "cycles",
+          "instructions",
+          "cache-references",
+          "cache-misses",
+          "l2_cache_accesses_from_dc_misses",
+          "l2_cache_misses_from_dc_misses"
+        ]
+      },
+      "scenario": {
+        "name": "steps",
+        "memtier_rate": [
+          {
+            "start_rate": 20000.0,
+            "end_rate": 20000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 40000.0,
+            "end_rate": 40000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 60000.0,
+            "end_rate": 60000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 80000.0,
+            "end_rate": 80000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 100000.0,
+            "end_rate": 100000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 120000.0,
+            "end_rate": 120000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 140000.0,
+            "end_rate": 140000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 160000.0,
+            "end_rate": 160000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 180000.0,
+            "end_rate": 180000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 200000.0,
+            "end_rate": 200000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 220000.0,
+            "end_rate": 220000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 240000.0,
+            "end_rate": 240000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 260000.0,
+            "end_rate": 260000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 280000.0,
+            "end_rate": 280000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 300000.0,
+            "end_rate": 300000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 320000.0,
+            "end_rate": 320000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 340000.0,
+            "end_rate": 340000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 360000.0,
+            "end_rate": 360000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 380000.0,
+            "end_rate": 380000.0,
+            "duration_ms": 20000
+          },
+          {
+            "start_rate": 400000.0,
+            "end_rate": 400000.0,
+            "duration_ms": 20000
+          }
+        ],
+        "max_ops_per_memtier": 60000
+      }
+    },
+    "memtier": {
+      "threads": 4,
+      "connections_per_thread": 5,
+      "seconds": 400,
+      "steps": 20,
+      "waits": {
+        "ops_per_s": 0.0,
+        "hits_per_s": 0.0,
+        "misses_per_s": 0.0,
+        "kb_per_s": 0.0,
+        "avg_latency_ms": null,
+        "p50_latency_ms": null,
+        "p99_latency_ms": null,
+        "p99_9_latency_ms": null
+      },
+      "gets": {
+        "ops_per_s": 179327.40399999998,
+        "hits_per_s": 76.235,
+        "misses_per_s": 179251.17,
+        "kb_per_s": 4538.1755,
+        "avg_latency_ms": 0.44223,
+        "p50_latency_ms": 0.351,
+        "p99_latency_ms": 1.391,
+        "p99_9_latency_ms": 2.239
+      },
+      "totals": {
+        "ops_per_s": 197262.086,
+        "hits_per_s": 76.235,
+        "misses_per_s": 179251.17,
+        "kb_per_s": 5762.158500000001,
+        "avg_latency_ms": 0.4427,
+        "p50_latency_ms": 0.351,
+        "p99_latency_ms": 1.391,
+        "p99_9_latency_ms": 2.239
+      },
+      "sets": {
+        "ops_per_s": 17934.683999999997,
+        "hits_per_s": 0.0,
+        "misses_per_s": 0.0,
+        "kb_per_s": 1223.9814999999999,
+        "avg_latency_ms": 0.44742,
+        "p50_latency_ms": 0.359,
+        "p99_latency_ms": 1.407,
+        "p99_9_latency_ms": 2.255
+      }
+    },
+    "perf": {
+      "memcached": {
+        "command": null,
+        "task_clock_ms": 1332162.02,
+        "context_switches": 18570001,
+        "cpu_migrations": 10884513,
+        "page_faults": 615,
+        "cycles": null,
+        "instructions": null,
+        "ipc": null,
+        "cache_misses": null,
+        "l2_accesses_from_dc_misses": null,
+        "l2_misses_from_dc_misses": null,
+        "l2_miss_ratio": null,
+        "time_elapsed_s": 415.692183764,
+        "user_s": null,
+        "sys_s": null
+      },
+      "stress-ng": {
+        "command": null,
+        "task_clock_ms": 1549410.24,
+        "context_switches": 324789,
+        "cpu_migrations": 283737,
+        "page_faults": 0,
+        "cycles": 5044438304291,
+        "instructions": 14412494573019,
+        "ipc": 2.857,
+        "cache_misses": 781276652,
+        "l2_accesses_from_dc_misses": 232909427,
+        "l2_misses_from_dc_misses": 172709368,
+        "l2_miss_ratio": 0.742,
+        "time_elapsed_s": 415.447872889,
+        "user_s": null,
+        "sys_s": null
+      }
+    },
+    "mpstat": {
+      "cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "intervals": 415,
+      "usr": 52.48,
+      "nice": 0.0,
+      "sys": 19.18,
+      "iowait": 0.0,
+      "irq": 0.0,
+      "soft": 16.44,
+      "idle": 11.9
+    },
+    "stress-ng": {
+      "workers": 4,
+      "bogo_ops": 420110713,
+      "bogo_ops_per_s": 1006019.5
+    }
+  }
+]

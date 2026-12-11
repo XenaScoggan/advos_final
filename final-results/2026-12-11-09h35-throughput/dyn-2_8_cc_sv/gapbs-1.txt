@@ -1,0 +1,210 @@
+Generate Time:       1.88352
+Build Time:          1.41080
+Graph has 1048576 nodes and 15699691 undirected edges for degree: 14
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24028
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24086
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23957
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.23950
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.60962
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.70625
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.70411
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.70162
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.71118
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.70328
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.70843
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.68785
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.65695
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.49240
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.50927
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.62821
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.61867
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.63190
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.56123
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.58682
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.52184
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.78658
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.70943
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.86448
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.59267
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.62590
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.49773
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.52504
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.54218
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.37162
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24472
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24380
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24220
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.32765
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.41966
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.50524
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.48735
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.31316
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.72677
+Shiloach-Vishkin took 2 iterations
+Trial Time:          1.35179
+Shiloach-Vishkin took 2 iterations
+Trial Time:          1.13241
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24302
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24279
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24263
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24283
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.55867
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.33161
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.46572
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.48347
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.33176
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24469
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24336
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24384
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.32841
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.32269
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.42557
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.32374
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.40422
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.33448
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24813
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24292
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24258
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24315
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.63457
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.71223
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.70905
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.71055
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.70504
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.68394
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.47864
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.63198
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.90462
+Shiloach-Vishkin took 2 iterations
+Trial Time:          1.05024
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24223
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24255
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24289
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.26305
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24643
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24754
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24577
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24537
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24669
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24469
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24779
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24540
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24607
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24809
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24473
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24654
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24572
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24537
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24740
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24461
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24553
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24532
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24578
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24702
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24491
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24625
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24545
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24585
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24711
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24173
+sudo: unable to execute /usr/bin/taskset: Connection reset by peer
