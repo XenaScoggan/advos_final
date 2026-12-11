@@ -68,7 +68,8 @@ def _bars(results, runs, value, ylabel, title, filename):
             bars,
             labels=["" if height is None else f"{height:.2f}" for height in heights],
             padding=4,
-            fontsize=14,
+            fontsize=12,
+            rotation=60,
         )
     finite = [
         height

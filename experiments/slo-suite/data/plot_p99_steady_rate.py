@@ -47,7 +47,6 @@ def plot(results):
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from matplotlib.lines import Line2D
     from matplotlib.ticker import FuncFormatter
 
     rate_label = FuncFormatter(lambda value, _pos: f"{value / 1000:.0f}k")
@@ -73,44 +72,48 @@ def plot(results):
     )
     flat = axes.ravel()
     for axis, name in zip(flat, sideloads):
-        for run in by_load.get(name, []):
+        panel_runs = sorted(
+            by_load.get(name, []),
+            key=lambda run: schedulers.index(run["sched"]),
+        )
+        for run in panel_runs:
             peaks = _peaks(run["dir"] / "memtier.txt")
             if not peaks:
                 continue
-            index = schedulers.index(run["sched"])
-            axis.plot(
-                [rate for rate, _p99 in peaks],
-                [p99 for _rate, p99 in peaks],
-                color=color(run["sched"], index),
-                marker="o",
-                markersize=3.5,
-                linewidth=1.4,
-            )
-
-            index = schedulers.index(run["sched"])
+            sched = run["sched"]
+            index = schedulers.index(sched)
             rates = [rate for rate, _p99 in peaks]
             p99s = [p99 for _rate, p99 in peaks]
+
+            slo = (
+                run["slo_us"]
+                if run["slo_us"] is not None
+                else (slo_values[0] if slo_values else None)
+            )
+            violation = (
+                next(((rate, p99) for rate, p99 in peaks if p99 > slo), None)
+                if slo is not None
+                else None
+            )
+            if violation is not None:
+                label = f"{sched} ({violation[0] / 1000:g}k req/s)"
+            elif slo is not None:
+                label = f"{sched} (no break)"
+            else:
+                label = sched
 
             axis.plot(
                 rates,
                 p99s,
-                color=color(run["sched"], index),
+                color=color(sched, index),
                 marker="o",
                 markersize=3.5,
                 linewidth=1.4,
+                label=label,
             )
 
-            # Mark the first request rate that violates each SLO.
-            for slo in slo_values:
-                violation = next(
-                    ((rate, p99) for rate, p99 in peaks if p99 > slo),
-                    None,
-                )
-                if violation is None:
-                    continue
-
+            if violation is not None:
                 rate, p99 = violation
-
                 axis.axvline(
                     rate,
                     color="red",
@@ -118,9 +121,8 @@ def plot(results):
                     linewidth=1.0,
                     alpha=0.8,
                 )
-
                 axis.annotate(
-                    f"{rate / 1000:.0f}k req/s",
+                    f"{rate / 1000:g}k req/s",
                     xy=(rate, p99),
                     xytext=(5, 8),
                     textcoords="offset points",
@@ -131,43 +133,23 @@ def plot(results):
                 )
 
         for slo in slo_values:
-            axis.axhline(slo, color="red", linewidth=1.2, zorder=0)
+            axis.axhline(
+                slo,
+                color="red",
+                linewidth=1.2,
+                zorder=0,
+                label=f"SLO {slo:g} µs",
+            )
         axis.set_title(name)
         axis.set_xlabel("steady request rate (requests/s)")
         axis.xaxis.set_major_formatter(rate_label)
         axis.grid(True, alpha=0.3)
+        axis.legend(loc="best", fontsize=8, framealpha=0.85)
     for axis in flat[len(sideloads) :]:
         axis.set_visible(False)
     for row in axes:
         row[0].set_ylabel("highest p99 (µs)")
-    handles = [
-        Line2D(
-            [0],
-            [0],
-            color=color(sched, index),
-            marker="o",
-            linewidth=2,
-            label=sched,
-        )
-        for index, sched in enumerate(schedulers)
-    ]
-    if slo_values:
-        handles.append(
-            Line2D(
-                [0],
-                [0],
-                color="red",
-                linewidth=1.2,
-                label="SLO " + ", ".join(f"{slo:g}" for slo in slo_values) + " µs",
-            )
-        )
     figure.suptitle("Highest p99 at each steady request rate")
-    figure.legend(
-        handles=handles,
-        loc="center left",
-        bbox_to_anchor=(1.0, 0.5),
-        frameon=False,
-    )
     figure.tight_layout()
     dest = graphs_dir(results) / "p99-steady-rate.png"
     figure.savefig(dest, bbox_inches="tight")
