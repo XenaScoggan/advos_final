@@ -1,0 +1,18 @@
+# started on Fri Dec 11 09:36:43 2026
+
+
+ Performance counter stats for process id '604828':
+
+         174079.82 msec task-clock                                                            
+               694      context-switches                                                      
+                 2      cpu-migrations                                                        
+             39516      page-faults                                                           
+      567916125944      cycles                                                                  (83.33%)
+      539693088891      instructions                                                            (83.33%)
+       89779352970      cache-references                                                        (83.33%)
+       54926773681      cache-misses                                                            (83.33%)
+       75822408397      l2_cache_accesses_from_dc_misses                                        (83.33%)
+       54773909201      l2_cache_misses_from_dc_misses                                          (83.33%)
+
+      43.543154172 seconds time elapsed
+
