@@ -25,6 +25,7 @@ static __u64 idle_ready_ms;
 static __u32 shed_cooldown_ms = 3000;
 static __u32 shed_stop_above_us;
 static bool shed_stop_set;
+static bool shedding_check_p99 = true;
 
 static inline __u64 mono_ms(void) {
   struct timespec now;
@@ -33,9 +34,10 @@ static inline __u64 mono_ms(void) {
   return (__u64)now.tv_sec * 1000 + now.tv_nsec / 1000000;
 }
 
-static inline void shedding_init(__u32 cooldown_ms, bool stop_set,
+static inline void shedding_init(bool check_p99, __u32 cooldown_ms, bool stop_set,
                                  __u32 stop_above_us, __u32 add_over_pct,
                                  __u32 remove_below_pct) {
+  shedding_check_p99 = check_p99;
   shed_cooldown_ms = cooldown_ms;
   shed_stop_set = stop_set;
   shed_stop_above_us = stop_above_us;
@@ -44,7 +46,11 @@ static inline void shedding_init(__u32 cooldown_ms, bool stop_set,
 }
 
 static inline bool shedding_p99_allows(__u32 p99_us, __u32 slo_us) {
-  __u32 stop = shed_stop_set ? shed_stop_above_us : slo_us - (slo_us * 2) / 5;
+  __u32 stop;
+
+  if (!shedding_check_p99)
+    return true;
+  stop = shed_stop_set ? shed_stop_above_us : slo_us - (slo_us * 2) / 5;
 
   return p99_us < stop;
 }

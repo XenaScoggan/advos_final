@@ -148,7 +148,7 @@ static __u64 cgroup_id(const char *path)
 //in the end, CPU allocation will be a decision made in userspace; kernel space will make lower level scheduling decisions, userspace decides higher level CPU allocation (this is a design choice on my part)
 //for now it computes p95 latency (change to other latency metric perhaps)
 //original way I polled for latency, now only diagnostic
-static __u64 tail_latency(__u64 hist[NR_BUCKETS]) {
+/*static __u64 tail_latency(__u64 hist[NR_BUCKETS]) {
   __u64 total = 0;
   
   for (int i = 0; i < NR_BUCKETS; i++)
@@ -173,7 +173,7 @@ static __u64 tail_latency(__u64 hist[NR_BUCKETS]) {
     }
   }
   return 0;
-}
+}*/
 
 //we measure the LC load here
 //heracles does not specify what exactly this value is and how they get it, but we assume here it is the number of requests per second that memcached receives
@@ -238,7 +238,7 @@ static int memcached_ops(__u64 *ops) {
 static __u64 last_seq, win_max_p99, slo_us;
 static int win_samples;
 
-//called every 15 seconds by heracles, (SHOULD WE MAKE THIS SHORTER?)
+//called every 15 seconds by heracles, we made this shorter as we perform smaller scale experiments
 //places in pointers the values for p99 latency and slo, and the sequence (gives the id of the update)
 static int read_feedback(const char *path, __u64 *seq, __u64 *p99, __u64 *slo) {
   FILE *f = fopen(path, "r");
@@ -390,6 +390,7 @@ static double cooldown_until;
 // load is a fraction of peak QPS for all n_test CPUs, so load * n_test is
 // the number of CPU-equivalents the workload needs.
 static int lc_needed(double load, double util) {
+  //divide by util (0.80) so that load does not exceed 80%. 0.999 for ceil 
   int need = (int)(load * n_test / util + 0.999);
   int max_k = n_test - be_floor;
 
@@ -426,7 +427,7 @@ static void controller_step(double load, double slack, double now) {
   //modify lc_borrow. When slack is high enough, we allow be cpus to borrow lc cpus rather than letting them idle
   u32 borrow = (be_on && slack >= SLACK_SHRINK);
   bool turning_on = borrow && !g_skel->bss->lc_borrow;
-
+  //found no significant improvement in latency or throughput when performing this, but kept to show the concept. Suffices to remove this line and set lc_borrow to 0 to disable borrowing
   g_skel->bss->lc_borrow = borrow;
   //if we just changed to allow borrow, this also needs kicking the enqueued BE tasks
   if (turning_on)
@@ -453,14 +454,14 @@ static void controller_step(double load, double slack, double now) {
     return;
   }
 
-  // feedforward: load says LC needs more CPUs than it has. Act now, don't wait
+  //load says LC needs more CPUs than it has. Act now, don't wait
   // for p99 to blow up (slack is a lagging signal, load is the leading one)
   if (lc_count < need) {
     set_lc_count(need);
     return;
   }
 
-  // feedback: slack is thin even though load looks fine (interference, bursts)
+  //slack very low even though load looks fine (interference, bursts)
   if (slack < SLACK_SHRINK) {
     set_lc_count(n_test - MIN_BE_CPUS);
     return;
@@ -493,7 +494,7 @@ static __u64 run(void) {
     //skel contains the info on all the maps defined in bpf
   //bpf_map__fd produces the file descriptor of the given file
   //see usage in read_stats above
-  int hist_fd = bpf_map__fd(skel->maps.latency_hist);
+ // int hist_fd = bpf_map__fd(skel->maps.latency_hist);
   
   //get the cpu class map from the bpf 
   on_cpu_fd = bpf_map__fd(skel->maps.on_CPU);
@@ -515,7 +516,7 @@ static __u64 run(void) {
   if (init_layout() < 0)
     exit_req = 1;
   
-  //start enabled as slack is hgih when nothing runs
+  //start enabled as slack is hgih when nothing runs. Set to 0 to disable borrowing
   skel->bss->lc_borrow = 1;
   
   //before OPEN and after LOAD
@@ -525,7 +526,7 @@ static __u64 run(void) {
   __u64 *values = calloc(nr_cpus, sizeof(__u64));
   
   //will contain the previous histogram values
-  static __u64 previous[NR_BUCKETS] = {0};
+ // static __u64 previous[NR_BUCKETS] = {0};
   
   //this is our infinite loop, notice we sleep n seconds (time set to 1 but this is yet to be decided as well) and after some time we poll for latency
   while (!exit_req && !UEI_EXITED(skel, uei)) { 
@@ -539,9 +540,9 @@ static __u64 run(void) {
       continue;
     t_last = now;
     
-    __u64 change[NR_BUCKETS] = {0};
+   // __u64 change[NR_BUCKETS] = {0};
     
-    for (__u32 bucket = 0; bucket < NR_BUCKETS ; bucket++) {
+   /* for (__u32 bucket = 0; bucket < NR_BUCKETS ; bucket++) {
     
       //place the percpu array contained in bucket, in the dynamically allocated array values
       if (bpf_map_lookup_elem(hist_fd, &bucket, values) != 0) {
@@ -565,7 +566,7 @@ static __u64 run(void) {
     }
     
     __u64 sched_p95_ns = tail_latency(change);
-    
+    */
     double load = -1;
     __u64 ops_now;
     double t_ops = now_sec();
@@ -600,9 +601,9 @@ static __u64 run(void) {
     read_stats(skel, stats);
     printf("lc_dsq=%llu be_dsq=%llu other_dsq=%llu local=%llu\n", stats[0], stats[1], stats[2], stats[3]);
     printf("ctl: load=%.3f p99_us=%llu slo_us=%llu slack=%.3f lc_cpus=%d "
-           "be_cpus=%d be_on=%d sched_p95_ns=%llu\n",
+           "be_cpus=%d be_on=%d\n",
            load, (unsigned long long)p99_us, (unsigned long long)slo_us, slack,
-           lc_count, n_test - lc_count, be_on, (unsigned long long)sched_p95_ns);
+           lc_count, n_test - lc_count, be_on);
     fflush(stdout);
   }
   

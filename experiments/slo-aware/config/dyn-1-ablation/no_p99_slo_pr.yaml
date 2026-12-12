@@ -1,0 +1,17 @@
+extends:
+  - ../templates/base.yaml
+  - ../templates/pr.yaml
+
+experiment:
+  name: "Dyn-1 scheduler ablation: no p99 sampling (PageRank sideload)"
+  cores: 8
+  sched: dyn-1
+  scenario: steps
+  config:
+    enabled-p99-sampling: false
+
+memcached:
+  threads: 8
+
+memtier_benchmark:
+  threads: 4

@@ -44,7 +44,7 @@ static u64 cur_vtime[MAX_CPUS];
 
 //task class of the current running task on a cpu
 static u8 run_cls[MAX_CPUS];
-#define BORROW_SLICE_NS (500 * 1000ULL)
+#define BORROW_SLICE_NS (1000 * 1000ULL)
 volatile u32 lc_borrow;
 
 u64 slice_at_start[MAX_CPUS];
@@ -64,7 +64,7 @@ static void stat_inc(u32 idx) {
 }
 
 //may need to change this value according to what we are running on
-#define MAX_PROCESSES 1024 //(WHIY THIS CHOICE?) depends on size of experiment
+#define MAX_PROCESSES 1024 //choice depends on size of experiment
 
 //for each CPU, we map the CPU value (key) to the type of tasks it is current running (either lc or be)
 struct {
@@ -74,7 +74,7 @@ struct {
   __uint(value_size, sizeof(u8));
   __uint(max_entries, MAX_CPUS);
 } on_CPU SEC(".maps");
-
+/*
 //we use this map to register timestamps of when a task was runnable
 //this map is according PID -> timestamp, so we use a hash map rather than array (dynamic like processes, unlike CPU)
 struct {
@@ -93,7 +93,7 @@ struct {
   __uint(max_entries, NR_BUCKETS);
 } latency_hist SEC(".maps");
 
-
+*/
 //return the class of the given CPU, either LC, BE or Other
 static u8 cpu_class(s32 cpu){
   u32 c = cpu;
@@ -106,21 +106,6 @@ static u8 cpu_class(s32 cpu){
 
 
 //returns the class of the particular task
-/*static u8 task_class(struct task_struct *p) {
-  //bpf help function that find the cgroup for task p
-  struct cgroup *cgrp = scx_bpf_task_cgroup(p);
-  
-  //the path cgrp->kn->id contains the id of the cgrp we just got. 
-  //BPF_CORE_READ shortens this writing (explained by claude)
-  u64 id = BPF_CORE_READ(cgrp, kn, id);
-  //https://docs.ebpf.io/linux/kfuncs/bpf_cgroup_release/, example use in scx_flatcg
-  //must be used to release cgroup once we are done with it
-  bpf_cgroup_release(cgrp);
-  
-  if (id == be_cgrp_id) return TASK_BE;
-  if (id == lc_cgrp_id) return TASK_LC;
-  return TASK_OTHER;
-}*/
 static u8 task_class(struct task_struct *p) {
   u64 id = BPF_CORE_READ(p, cgroups, dfl_cgrp, kn, id);
   if (id == be_cgrp_id) return TASK_BE;
@@ -309,7 +294,9 @@ void BPF_STRUCT_OPS(custom_enqueue, struct task_struct *p, u64 enq_flags) {
 //when a cpu can do so, this is called, and it takes from the DSQ of its class, to its local queue
 void BPF_STRUCT_OPS(custom_dispatch, s32 cpu, struct task_struct *prev)
 {
-  //static partition: a cpu only consumes from the DSQ of its own class, no need to look at other cpus
+  //a cpu only consumes from the DSQ of its own class, no need to look at other cpus
+ //be tasks may borrow lc cpus if current load is low, and if LC queue is empty, we may also take from the other queue
+ //also if be cpus are disabled, to avoid a long wait, be tasks may use lc cpus if the LC queue is empty. LC tasks always have priority
   u8 cls = cpu_class(cpu);
   if (cls == TASK_LC) {
     if (scx_bpf_dsq_move_to_local(LC_DSQ, 0))
@@ -323,6 +310,7 @@ void BPF_STRUCT_OPS(custom_dispatch, s32 cpu, struct task_struct *prev)
     return;
   }
 
+  //run other queue is non-empty, before be tasks, on the be  cpus when available. These are important to run the scheduler so have priority over be tasks.
   if (scx_bpf_dsq_move_to_local(OTHER_DSQ, 0))
     return;
   if (cls == TASK_BE)
@@ -350,7 +338,8 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
   slice_at_start[bpf_get_smp_processor_id() & (MAX_CPUS - 1)] = p->scx.slice;
   if (time_before(vtime_now, p->scx.dsq_vtime))
     vtime_now = p->scx.dsq_vtime;
-    
+//originally for polling p95 latency, replaced by feedback file read
+ /*   
   //tasks that are be are ignored and never placed in the histogram
   if (task_class(p) != TASK_LC)
     return;
@@ -390,7 +379,7 @@ void BPF_STRUCT_OPS(custom_running, struct task_struct *p) {
     
     //once we are done, we measured the total difference of the task between being runnable and running (ie. the total time waiting) so it should be deleted as we are now running
     bpf_map_delete_elem(&last_runnable, &pid);
-  }
+  }*/
 }
 
 //called whenever a task stops to charge it by updating its vtime
@@ -474,7 +463,7 @@ s32 BPF_STRUCT_OPS_SLEEPABLE(custom_init) {
 void BPF_STRUCT_OPS(custom_exit, struct scx_exit_info *ei) {
   UEI_RECORD(uei, ei);
 }
-
+/*
 //we add a runnable structure compared to the simple scheduler, this poles for timestamps and will allow to measure latency
 void BPF_STRUCT_OPS(custom_runnable, struct task_struct *p, u64 enq_flags) {
   //since we are only polling latency for LC tasks, we do not need the timestamps for be tasks
@@ -484,7 +473,7 @@ void BPF_STRUCT_OPS(custom_runnable, struct task_struct *p, u64 enq_flags) {
   __u64 now = bpf_ktime_get_ns();
   
   bpf_map_update_elem(&last_runnable, &pid, &now, BPF_ANY);
-}
+}*/
 
 //associates all of the functions to kernel callbacks. The kernel can now run the policy
 //https://www.techveda.live/2025/09/16/the-sched_ext-architecture/ for a good description of sched_ext framework
@@ -493,7 +482,7 @@ SCX_OPS_DEFINE(heracles_ops, .select_cpu = (void *)select_cpu,
                .dispatch = (void *)custom_dispatch,
                .running = (void *)custom_running,
                .tick = (void *)custom_tick,
-               .runnable = (void *)custom_runnable,
+               //.runnable = (void *)custom_runnable,
                .stopping = (void *)custom_stopping,
                .enable = (void *)custom_enable, .init = (void *)custom_init,
                .exit = (void *)custom_exit, .name = "heracles");

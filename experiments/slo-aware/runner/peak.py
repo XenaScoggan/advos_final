@@ -181,7 +181,7 @@ def _lookup(key):
         entry = json.loads(PEAK_FILE.read_text()).get(key)
     except (OSError, ValueError):
         return None
-    return float(entry["peak_qps"] if entry else None)
+    return float(entry["peak_qps"]) if entry else None
 
 
 def _store(key, peak_qps):
@@ -189,14 +189,14 @@ def _store(key, peak_qps):
         data = json.loads(PEAK_FILE.read_text())
     except (OSError, ValueError):
         data = {}
-        data[key] = {
-            "peak_qps": round(peak_qps),
-            "measured": datetime.now().isoformat(timespec="seconds"),
-        }
-        # write to temp then replace the file (COW)
-        temporary = PEAK_FILE.with_suffix(".tmp")
-        temporary.write_text(json.dumps(data, indent=2) + "\n")
-        temporary.replace(PEAK_FILE)
+    data[key] = {
+        "peak_qps": round(peak_qps),
+        "measured": datetime.now().isoformat(timespec="seconds"),
+    }
+    # write to temp then replace the file (COW)
+    temporary = PEAK_FILE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, indent=2) + "\n")
+    temporary.replace(PEAK_FILE)
 
 
 # using the segment from scenario.py, we construct the ramp_scenario that we need to send to memtier to run
