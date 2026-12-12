@@ -101,6 +101,17 @@ static double now_sec(void) {
   return ts.tv_sec + ts.tv_nsec / 1e9;
 }
 
+//called to kick all idle CPU: we do this when a CPU class type is switched
+//it can then immediately try to pick up work from its new queue
+static void kick_idle(void) {
+  LIBBPF_OPTS(bpf_test_run_opts, opts);
+  if (!g_skel)
+    return;
+  if (bpf_prog_test_run_opts(bpf_program__fd(g_skel->progs.kick_all_idle),
+                             &opts))
+    fprintf(stderr, "kick_idle failed\n");
+}
+
 static void read_stats(struct scx_heracles *skel, __u64 *stats) {
   int nr_cpus = libbpf_num_possible_cpus();
   assert(nr_cpus > 0);
@@ -352,6 +363,7 @@ static void set_lc_count(int k) {
     g_skel->bss->nr_be_cpus = n_test - k;
     //n_test - lc_count gives be cpus. Publish
     publish_side(n_test - lc_count);
+    kick_idle();
 }
 
 static int init_layout(void) {
@@ -412,8 +424,14 @@ static void controller_step(double load, double slack, double now) {
   if (now < cooldown_until)
     return;
   //modify lc_borrow. When slack is high enough, we allow be cpus to borrow lc cpus rather than letting them idle
-  g_skel->bss->lc_borrow = (be_on && slack >= SLACK_GROW);
+  u32 borrow = (be_on && slack >= SLACK_SHRINK);
+  bool turning_on = borrow && !g_skel->bss->lc_borrow;
 
+  g_skel->bss->lc_borrow = borrow;
+  //if we just changed to allow borrow, this also needs kicking the enqueued BE tasks
+  if (turning_on)
+    kick_idle();
+    
   // hard violation: disable BE and back off
   if (slack < 0) {
     disable_be();

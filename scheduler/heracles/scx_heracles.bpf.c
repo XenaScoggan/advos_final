@@ -134,6 +134,20 @@ static inline u64 slice_for(u8 cls) {
   return cls == TASK_BE ? BE_SLICE_NS : LC_SLICE_NS;
 }
 
+//triggered by loader in userspace, so syscall
+SEC("syscall")
+int kick_all_idle(void *ctx)
+{
+  //kick all idle CPUs, do not wait until a task wakes it
+  s32 nr = scx_bpf_nr_cpu_ids();
+  s32 cpu;
+
+  bpf_for(cpu, 0, nr) {
+    scx_bpf_kick_cpu(cpu, SCX_KICK_IDLE);
+  }
+  return 0;
+}
+
 
 //modified from select_simple : we no longer use scx_bpf_select_cpu_dfl as the default selection of idle cpu. Instead, we select according to if the cpu is be or lc.
 static s32 select_idle_cpu(struct task_struct *p, s32 prev_cpu, u8 cls) {
