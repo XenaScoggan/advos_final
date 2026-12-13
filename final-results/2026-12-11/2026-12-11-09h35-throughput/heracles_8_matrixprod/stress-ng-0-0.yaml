@@ -2,9 +2,9 @@
 system-info:
       stress-ng-version: 0.18.04
       run-by: root
-      date-yyyy-mm-dd: 2026:12:11
-      time-hh-mm-ss: 09:52:41
-      epoch-secs: 1797007961
+      date-yyyy-mm-dd: 2026:12:13
+      time-hh-mm-ss: 12:00:09
+      epoch-secs: 1797188409
       hostname: amd233
       sysname: Linux
       nodename: amd233
@@ -13,11 +13,11 @@ system-info:
       machine: x86_64
       compiler: 'gcc 13.3.0'
       libc: 'glibc 2.39'
-      uptime: 368384
+      uptime: 548832
       totalram: 134641512448
-      freeram: 122857463808
-      sharedram: 52137984
-      bufferram: 395431936
+      freeram: 121144266752
+      sharedram: 99753984
+      bufferram: 582381568
       totalswap: 8589930496
       freeswap: 8589930496
       pagesize: 4096
@@ -27,27 +27,27 @@ system-info:
 
 metrics:
     - stressor: matrix
-      bogo-ops: 116716
-      bogo-ops-per-second-usr-sys-time: 2555.497994
-      bogo-ops-per-second-real-time: 2547.423603
-      wall-clock-time: 45.817272
-      user-time: 45.504682
-      system-time: 0.167825
-      cpu-usage-per-instance: 99.684038
-      max-rss: 2380
-      add-matrix-ops-per-sec: 494315.980322
-      copy-matrix-ops-per-sec: 746252.773230
-      div-matrix-ops-per-sec: 445649.811355
-      frobenius-matrix-ops-per-sec: 65643.895707
-      hadamard-matrix-ops-per-sec: 514559.389732
-      identity-matrix-ops-per-sec: 397764.926437
-      mean-matrix-ops-per-sec: 498708.051514
-      mult-matrix-ops-per-sec: 760089.391327
-      negate-matrix-ops-per-sec: 757455.051403
-      prod-matrix-ops-per-sec: 366.363275
-      sub-matrix-ops-per-sec: 491087.879334
-      square-matrix-ops-per-sec: 368.908121
-      trans-matrix-ops-per-sec: 47932.668540
-      zero-matrix-ops-per-sec: 1140443.543088
+      bogo-ops: 121068
+      bogo-ops-per-second-usr-sys-time: 2553.415554
+      bogo-ops-per-second-real-time: 2552.788989
+      wall-clock-time: 47.425776
+      user-time: 47.405141
+      system-time: 0.008998
+      cpu-usage-per-instance: 99.975462
+      max-rss: 2272
+      add-matrix-ops-per-sec: 490372.196353
+      copy-matrix-ops-per-sec: 750886.866890
+      div-matrix-ops-per-sec: 446143.280510
+      frobenius-matrix-ops-per-sec: 65885.741829
+      hadamard-matrix-ops-per-sec: 515590.979403
+      identity-matrix-ops-per-sec: 401340.381420
+      mean-matrix-ops-per-sec: 502756.053502
+      mult-matrix-ops-per-sec: 762761.092484
+      negate-matrix-ops-per-sec: 770473.278219
+      prod-matrix-ops-per-sec: 366.905498
+      sub-matrix-ops-per-sec: 495202.647333
+      square-matrix-ops-per-sec: 369.853963
+      trans-matrix-ops-per-sec: 48233.215842
+      zero-matrix-ops-per-sec: 1211199.127972
 
 ...

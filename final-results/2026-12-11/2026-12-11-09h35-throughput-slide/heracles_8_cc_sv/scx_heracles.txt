@@ -1,0 +1,52 @@
+libbpf: struct_ops heracles_ops: member sub_attach not found in kernel, skipping it as it's set to zero
+libbpf: struct_ops heracles_ops: member sub_detach not found in kernel, skipping it as it's set to zero
+libbpf: struct_ops heracles_ops: member sub_cgroup_id not found in kernel, skipping it as it's set to zero
+lc_dsq=24 be_dsq=70 other_dsq=5389 local=54
+ctl: load=-1.000 p99_us=0 slo_us=0 slack=0.000 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=35 be_dsq=116 other_dsq=10425 local=54
+ctl: load=0.000 p99_us=0 slo_us=0 slack=0.000 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=39 be_dsq=156 other_dsq=11834 local=58
+ctl: load=0.000 p99_us=0 slo_us=0 slack=0.000 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=134 be_dsq=172 other_dsq=33057 local=38689
+ctl: load=0.070 p99_us=87 slo_us=600 slack=0.855 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=172 be_dsq=193 other_dsq=54300 local=78955
+ctl: load=0.073 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=202 be_dsq=221 other_dsq=65712 local=100643
+ctl: load=0.039 p99_us=55 slo_us=600 slack=0.908 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=1775 be_dsq=302 other_dsq=94744 local=151678
+ctl: load=0.102 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=11847 be_dsq=376 other_dsq=142173 local=267284
+ctl: load=0.247 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=47021 be_dsq=455 other_dsq=200460 local=394257
+ctl: load=0.360 p99_us=87 slo_us=600 slack=0.855 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=56325 be_dsq=953 other_dsq=245922 local=544477
+ctl: load=0.364 p99_us=87 slo_us=600 slack=0.855 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=64310 be_dsq=1037 other_dsq=292598 local=699520
+ctl: load=0.364 p99_us=87 slo_us=600 slack=0.855 lc_cpus=4 be_cpus=4 be_on=1
+lc_dsq=68654 be_dsq=1096 other_dsq=310001 local=773988
+ctl: load=0.171 p99_us=87 slo_us=600 slack=0.855 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=202406 be_dsq=1156 other_dsq=380121 local=824209
+ctl: load=0.481 p99_us=263 slo_us=600 slack=0.562 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=230753 be_dsq=2585 other_dsq=438234 local=1029025
+ctl: load=0.660 p99_us=439 slo_us=600 slack=0.268 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=231737 be_dsq=2815 other_dsq=472339 local=1098505
+ctl: load=0.146 p99_us=183 slo_us=600 slack=0.695 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=241972 be_dsq=2845 other_dsq=512934 local=1167757
+ctl: load=0.144 p99_us=87 slo_us=600 slack=0.855 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=242410 be_dsq=2878 other_dsq=528833 local=1246024
+ctl: load=0.144 p99_us=79 slo_us=600 slack=0.868 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=242579 be_dsq=2901 other_dsq=538837 local=1269798
+ctl: load=0.044 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=242959 be_dsq=2910 other_dsq=563665 local=1295676
+ctl: load=0.048 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=297734 be_dsq=2971 other_dsq=629486 local=1363997
+ctl: load=0.243 p99_us=95 slo_us=600 slack=0.842 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=450374 be_dsq=2988 other_dsq=727382 local=1398259
+ctl: load=0.460 p99_us=231 slo_us=600 slack=0.615 lc_cpus=5 be_cpus=3 be_on=1
+lc_dsq=458059 be_dsq=5316 other_dsq=742976 local=1437112
+ctl: load=0.101 p99_us=575 slo_us=600 slack=0.042 lc_cpus=7 be_cpus=1 be_on=1
+lc_dsq=458059 be_dsq=5318 other_dsq=762014 local=1477628
+ctl: load=0.073 p99_us=87 slo_us=600 slack=0.855 lc_cpus=3 be_cpus=5 be_on=1
+lc_dsq=458116 be_dsq=5343 other_dsq=780886 local=1518347
+ctl: load=0.073 p99_us=71 slo_us=600 slack=0.882 lc_cpus=3 be_cpus=5 be_on=1
+EXIT: unregistered from user space

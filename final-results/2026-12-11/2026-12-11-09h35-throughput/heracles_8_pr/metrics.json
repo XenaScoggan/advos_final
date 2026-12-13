@@ -137,26 +137,6 @@
       "connections_per_thread": 5,
       "seconds": 35,
       "steps": 8,
-      "totals": {
-        "ops_per_s": 69445.81,
-        "hits_per_s": 4.0,
-        "misses_per_s": 63123.30114285714,
-        "kb_per_s": 2027.3505714285716,
-        "avg_latency_ms": 0.06994,
-        "p50_latency_ms": 0.063,
-        "p99_latency_ms": 0.135,
-        "p99_9_latency_ms": 0.183
-      },
-      "gets": {
-        "ops_per_s": 63127.30114285713,
-        "hits_per_s": 4.0,
-        "misses_per_s": 63123.30114285714,
-        "kb_per_s": 1596.3239999999998,
-        "avg_latency_ms": 0.06975,
-        "p50_latency_ms": 0.063,
-        "p99_latency_ms": 0.135,
-        "p99_9_latency_ms": 0.183
-      },
       "waits": {
         "ops_per_s": 0.0,
         "hits_per_s": 0.0,
@@ -167,24 +147,44 @@
         "p99_latency_ms": null,
         "p99_9_latency_ms": null
       },
+      "totals": {
+        "ops_per_s": 69446.11857142857,
+        "hits_per_s": 4.0,
+        "misses_per_s": 63123.578571428574,
+        "kb_per_s": 2027.3611428571428,
+        "avg_latency_ms": 0.07283,
+        "p50_latency_ms": 0.063,
+        "p99_latency_ms": 0.135,
+        "p99_9_latency_ms": 0.351
+      },
       "sets": {
-        "ops_per_s": 6318.511714285715,
+        "ops_per_s": 6318.542857142857,
         "hits_per_s": 0.0,
         "misses_per_s": 0.0,
-        "kb_per_s": 431.0285714285715,
-        "avg_latency_ms": 0.07191,
+        "kb_per_s": 431.03342857142866,
+        "avg_latency_ms": 0.07701,
         "p50_latency_ms": 0.063,
         "p99_latency_ms": 0.143,
-        "p99_9_latency_ms": 0.183
+        "p99_9_latency_ms": 0.375
+      },
+      "gets": {
+        "ops_per_s": 63127.578571428574,
+        "hits_per_s": 4.0,
+        "misses_per_s": 63123.578571428574,
+        "kb_per_s": 1596.3325714285713,
+        "avg_latency_ms": 0.07241,
+        "p50_latency_ms": 0.063,
+        "p99_latency_ms": 0.135,
+        "p99_9_latency_ms": 0.343
       }
     },
     "perf": {
       "memcached": {
         "command": null,
-        "task_clock_ms": 42001.51,
-        "context_switches": 1984025,
-        "cpu_migrations": 607156,
-        "page_faults": 622,
+        "task_clock_ms": 42017.57,
+        "context_switches": 1998356,
+        "cpu_migrations": 703779,
+        "page_faults": 601,
         "cycles": null,
         "instructions": null,
         "ipc": null,
@@ -192,24 +192,24 @@
         "l2_accesses_from_dc_misses": null,
         "l2_misses_from_dc_misses": null,
         "l2_miss_ratio": null,
-        "time_elapsed_s": 43.685408121,
+        "time_elapsed_s": 43.702920846,
         "user_s": null,
         "sys_s": null
       },
       "gapbs": {
         "command": null,
-        "task_clock_ms": 173452.57,
-        "context_switches": 26914,
-        "cpu_migrations": 26123,
-        "page_faults": 38692,
-        "cycles": 565180932189,
-        "instructions": 568550221572,
-        "ipc": 1.006,
-        "cache_misses": 81375793669,
-        "l2_accesses_from_dc_misses": 116573551177,
-        "l2_misses_from_dc_misses": 81235071048,
-        "l2_miss_ratio": 0.697,
-        "time_elapsed_s": 43.494381158,
+        "task_clock_ms": 193870.68,
+        "context_switches": 7190,
+        "cpu_migrations": 6657,
+        "page_faults": 0,
+        "cycles": 632076160349,
+        "instructions": 680318272591,
+        "ipc": 1.076,
+        "cache_misses": 101815040690,
+        "l2_accesses_from_dc_misses": 144288468767,
+        "l2_misses_from_dc_misses": 101635599583,
+        "l2_miss_ratio": 0.704,
+        "time_elapsed_s": 43.512259417,
         "user_s": null,
         "sys_s": null
       }
@@ -226,18 +226,18 @@
         7
       ],
       "intervals": 44,
-      "usr": 50.86,
+      "usr": 56.83,
       "nice": 0.0,
-      "sys": 8.07,
+      "sys": 7.95,
       "iowait": 0.0,
       "irq": 0.0,
-      "soft": 3.54,
-      "idle": 37.53
+      "soft": 3.44,
+      "idle": 31.78
     },
     "gapbs": {
-      "trials_logged": 384,
-      "mean_trial_time_s": 0.11176,
-      "trials_per_second": 8.95
+      "trials_logged": 478,
+      "mean_trial_time_s": 0.47116,
+      "trials_per_second": 10.56
     }
   }
 ]

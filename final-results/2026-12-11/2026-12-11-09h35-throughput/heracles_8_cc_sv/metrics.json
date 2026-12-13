@@ -137,6 +137,16 @@
       "connections_per_thread": 5,
       "seconds": 35,
       "steps": 8,
+      "totals": {
+        "ops_per_s": 69442.17942857143,
+        "hits_per_s": 4.0,
+        "misses_per_s": 63120.01085714286,
+        "kb_per_s": 2027.2437142857143,
+        "avg_latency_ms": 0.07044,
+        "p50_latency_ms": 0.063,
+        "p99_latency_ms": 0.135,
+        "p99_9_latency_ms": 0.383
+      },
       "waits": {
         "ops_per_s": 0.0,
         "hits_per_s": 0.0,
@@ -148,43 +158,33 @@
         "p99_9_latency_ms": null
       },
       "gets": {
-        "ops_per_s": 63127.07228571429,
+        "ops_per_s": 63124.01085714286,
         "hits_per_s": 4.0,
-        "misses_per_s": 63123.07228571429,
-        "kb_per_s": 1596.3174285714285,
-        "avg_latency_ms": 0.07005,
+        "misses_per_s": 63120.01085714286,
+        "kb_per_s": 1596.241142857143,
+        "avg_latency_ms": 0.07008,
         "p50_latency_ms": 0.063,
         "p99_latency_ms": 0.135,
-        "p99_9_latency_ms": 0.175
+        "p99_9_latency_ms": 0.383
       },
       "sets": {
-        "ops_per_s": 6318.512857142858,
+        "ops_per_s": 6318.17,
         "hits_per_s": 0.0,
         "misses_per_s": 0.0,
-        "kb_per_s": 431.029142857143,
-        "avg_latency_ms": 0.07195,
-        "p50_latency_ms": 0.071,
-        "p99_latency_ms": 0.135,
-        "p99_9_latency_ms": 0.175
-      },
-      "totals": {
-        "ops_per_s": 69445.5837142857,
-        "hits_per_s": 4.0,
-        "misses_per_s": 63123.07228571429,
-        "kb_per_s": 2027.3485714285719,
-        "avg_latency_ms": 0.07022,
+        "kb_per_s": 431.00600000000003,
+        "avg_latency_ms": 0.07407,
         "p50_latency_ms": 0.063,
-        "p99_latency_ms": 0.135,
-        "p99_9_latency_ms": 0.175
+        "p99_latency_ms": 0.143,
+        "p99_9_latency_ms": 0.391
       }
     },
     "perf": {
       "memcached": {
         "command": null,
-        "task_clock_ms": 42060.82,
-        "context_switches": 1996981,
-        "cpu_migrations": 544324,
-        "page_faults": 622,
+        "task_clock_ms": 43021.39,
+        "context_switches": 1982791,
+        "cpu_migrations": 597770,
+        "page_faults": 601,
         "cycles": null,
         "instructions": null,
         "ipc": null,
@@ -192,24 +192,24 @@
         "l2_accesses_from_dc_misses": null,
         "l2_misses_from_dc_misses": null,
         "l2_miss_ratio": null,
-        "time_elapsed_s": 43.689707161,
+        "time_elapsed_s": 43.71269773,
         "user_s": null,
         "sys_s": null
       },
       "gapbs": {
         "command": null,
-        "task_clock_ms": 173340.92,
-        "context_switches": 25320,
-        "cpu_migrations": 24536,
-        "page_faults": 39335,
-        "cycles": 564784780572,
-        "instructions": 568320618915,
-        "ipc": 1.006,
-        "cache_misses": 53870842965,
-        "l2_accesses_from_dc_misses": 75542362924,
-        "l2_misses_from_dc_misses": 53695938301,
-        "l2_miss_ratio": 0.711,
-        "time_elapsed_s": 43.493555658,
+        "task_clock_ms": 185286.21,
+        "context_switches": 5262,
+        "cpu_migrations": 4877,
+        "page_faults": 0,
+        "cycles": 604144339799,
+        "instructions": 521628051273,
+        "ipc": 0.863,
+        "cache_misses": 52999774368,
+        "l2_accesses_from_dc_misses": 71732019316,
+        "l2_misses_from_dc_misses": 52856577459,
+        "l2_miss_ratio": 0.737,
+        "time_elapsed_s": 43.51881839,
         "user_s": null,
         "sys_s": null
       }
@@ -226,18 +226,18 @@
         7
       ],
       "intervals": 44,
-      "usr": 50.91,
+      "usr": 54.41,
       "nice": 0.0,
-      "sys": 7.88,
+      "sys": 8.22,
       "iowait": 0.0,
       "irq": 0.0,
-      "soft": 3.63,
-      "idle": 37.58
+      "soft": 3.58,
+      "idle": 33.79
     },
     "gapbs": {
-      "trials_logged": 572,
-      "mean_trial_time_s": 0.07499,
-      "trials_per_second": 13.34
+      "trials_logged": 794,
+      "mean_trial_time_s": 0.2843,
+      "trials_per_second": 17.51
     }
   }
 ]

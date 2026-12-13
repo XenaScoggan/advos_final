@@ -136,6 +136,16 @@
       "connections_per_thread": 5,
       "seconds": 35,
       "steps": 8,
+      "sets": {
+        "ops_per_s": 6319.028571428571,
+        "hits_per_s": 0.0,
+        "misses_per_s": 0.0,
+        "kb_per_s": 431.06628571428575,
+        "avg_latency_ms": 0.07164,
+        "p50_latency_ms": 0.055,
+        "p99_latency_ms": 0.127,
+        "p99_9_latency_ms": 0.247
+      },
       "waits": {
         "ops_per_s": 0.0,
         "hits_per_s": 0.0,
@@ -147,43 +157,33 @@
         "p99_9_latency_ms": null
       },
       "totals": {
-        "ops_per_s": 69440.05314285714,
+        "ops_per_s": 69450.29742857143,
         "hits_per_s": 4.0,
-        "misses_per_s": 63118.08885714285,
-        "kb_per_s": 2027.179142857143,
-        "avg_latency_ms": 0.0718,
-        "p50_latency_ms": 0.071,
-        "p99_latency_ms": 0.143,
-        "p99_9_latency_ms": 0.399
+        "misses_per_s": 63127.26885714286,
+        "kb_per_s": 2027.4902857142858,
+        "avg_latency_ms": 0.06582,
+        "p50_latency_ms": 0.055,
+        "p99_latency_ms": 0.127,
+        "p99_9_latency_ms": 0.247
       },
       "gets": {
-        "ops_per_s": 63122.08885714285,
+        "ops_per_s": 63131.26885714285,
         "hits_per_s": 4.0,
-        "misses_per_s": 63118.08885714285,
-        "kb_per_s": 1596.194,
-        "avg_latency_ms": 0.07158,
-        "p50_latency_ms": 0.071,
-        "p99_latency_ms": 0.143,
-        "p99_9_latency_ms": 0.399
-      },
-      "sets": {
-        "ops_per_s": 6317.967142857143,
-        "hits_per_s": 0.0,
-        "misses_per_s": 0.0,
-        "kb_per_s": 430.98914285714295,
-        "avg_latency_ms": 0.07403,
-        "p50_latency_ms": 0.071,
-        "p99_latency_ms": 0.151,
-        "p99_9_latency_ms": 0.423
+        "misses_per_s": 63127.26885714286,
+        "kb_per_s": 1596.4245714285717,
+        "avg_latency_ms": 0.06524,
+        "p50_latency_ms": 0.055,
+        "p99_latency_ms": 0.127,
+        "p99_9_latency_ms": 0.247
       }
     },
     "perf": {
       "memcached": {
         "command": null,
-        "task_clock_ms": 46438.26,
-        "context_switches": 2029236,
-        "cpu_migrations": 786388,
-        "page_faults": 622,
+        "task_clock_ms": 43529.02,
+        "context_switches": 1984955,
+        "cpu_migrations": 515473,
+        "page_faults": 611,
         "cycles": null,
         "instructions": null,
         "ipc": null,
@@ -191,24 +191,24 @@
         "l2_accesses_from_dc_misses": null,
         "l2_misses_from_dc_misses": null,
         "l2_miss_ratio": null,
-        "time_elapsed_s": 43.689859339,
+        "time_elapsed_s": 43.708686985,
         "user_s": null,
         "sys_s": null
       },
       "stress-ng": {
         "command": null,
-        "task_clock_ms": 173077.7,
-        "context_switches": 50877,
-        "cpu_migrations": 48372,
+        "task_clock_ms": 188256.53,
+        "context_switches": 6683,
+        "cpu_migrations": 6059,
         "page_faults": 0,
-        "cycles": 563683508658,
-        "instructions": 1616458941656,
-        "ipc": 2.868,
-        "cache_misses": 41510167,
-        "l2_accesses_from_dc_misses": 22574438,
-        "l2_misses_from_dc_misses": 12820425,
-        "l2_miss_ratio": 0.568,
-        "time_elapsed_s": 43.499598661,
+        "cycles": 614385462031,
+        "instructions": 1770177022051,
+        "ipc": 2.881,
+        "cache_misses": 7572851,
+        "l2_accesses_from_dc_misses": 10966520,
+        "l2_misses_from_dc_misses": 3565344,
+        "l2_miss_ratio": 0.325,
+        "time_elapsed_s": 43.519268767,
         "user_s": null,
         "sys_s": null
       }
@@ -225,18 +225,18 @@
         7
       ],
       "intervals": 44,
-      "usr": 50.78,
+      "usr": 55.16,
       "nice": 0.0,
-      "sys": 9.06,
+      "sys": 8.1,
       "iowait": 0.0,
       "irq": 0.0,
-      "soft": 3.94,
-      "idle": 36.22
+      "soft": 3.82,
+      "idle": 32.93
     },
     "stress-ng": {
-      "workers": 4,
-      "bogo_ops": 55157547,
-      "bogo_ops_per_s": 1214487.55
+      "workers": 8,
+      "bogo_ops": 63959378,
+      "bogo_ops_per_s": 1354940.71
     }
   }
 ]

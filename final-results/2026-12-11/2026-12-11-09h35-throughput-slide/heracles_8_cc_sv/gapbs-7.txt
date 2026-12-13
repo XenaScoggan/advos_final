@@ -1,0 +1,5 @@
+Generate Time:       1.86682
+Build Time:          1.42569
+Graph has 1048576 nodes and 15699691 undirected edges for degree: 14
+Shiloach-Vishkin took 2 iterations
+Trial Time:          0.24098

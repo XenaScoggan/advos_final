@@ -1,18 +1,18 @@
-# started on Fri Dec 11 09:49:33 2026
+# started on Sun Dec 13 11:56:50 2026
 
 
- Performance counter stats for process id '631994':
+ Performance counter stats for process id '1417652,1417646,1417642,1417643,1417649,1417650,1417648,1417651':
 
-         173452.57 msec task-clock                                                            
-             26914      context-switches                                                      
-             26123      cpu-migrations                                                        
-             38692      page-faults                                                           
-      565180932189      cycles                                                                  (83.33%)
-      568550221572      instructions                                                            (83.33%)
-      129822785787      cache-references                                                        (83.33%)
-       81375793669      cache-misses                                                            (83.34%)
-      116573551177      l2_cache_accesses_from_dc_misses                                        (83.34%)
-       81235071048      l2_cache_misses_from_dc_misses                                          (83.33%)
+         193870.68 msec task-clock                                                            
+              7190      context-switches                                                      
+              6657      cpu-migrations                                                        
+                 0      page-faults                                                           
+      632076160349      cycles                                                                  (83.33%)
+      680318272591      instructions                                                            (83.33%)
+      160373313577      cache-references                                                        (83.33%)
+      101815040690      cache-misses                                                            (83.33%)
+      144288468767      l2_cache_accesses_from_dc_misses                                        (83.33%)
+      101635599583      l2_cache_misses_from_dc_misses                                          (83.33%)
 
-      43.494381158 seconds time elapsed
+      43.512259417 seconds time elapsed
 
