@@ -3,13 +3,13 @@ experiments:
   slo-us: 600
 
 schedulers:
-  # - linux
-  # - linux-static
-  # - dyn-1
-  # - dyn-2
+  - linux
+  - linux-static
+  - dyn-1
+  - dyn-2
   - heracles
-  # - lab3-aless
-  # - lab3-aless-nopreempt
+  - lab3-aless
+  - lab3-aless-nopreempt
 
 sideloads:
   # Streaming, bandwidth-bound
