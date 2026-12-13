@@ -29,7 +29,7 @@ def hooks(sched: str):
 CGROUP_SCHEDS = {"custom_static", "heracles"}  # -b <BE cgroup> [-l <memcached cores>]
 FEEDBACK_SCHEDS = {"heracles"}  # -f <memtier feedback file>
 CORES_SCHEDS = {"heracles"}  # -c <test cores>
-SIDE_SCHEDS = set()  # -s <side-cores file>
+SIDE_SCHEDS = {"heracles"}  # -s <side-cores file>
 PEAK_SCHEDS = {"heracles"}  # -p  <peak qps measured offline>, -m <memcached port>
 NESTED_CGROUP_SCHEDS = {"heracles"}
 
