@@ -169,12 +169,37 @@ class Experiment:
         elif self.sched in CGROUP_SCHEDS:
             lc_cgroup, be_cgroup = self.cgroups.create()
 
+        # Heracles republishes the BE core count. One single-thread process per
+        # test core covers any allocation above the old cores//2 OpenMP team;
+        # the side file stops the ones past the current count.
+        if self.sched == "linux-static":
+            side_workers = len(side_cpus.split(","))
+            side_file = None
+            side_unit = "threads"
+        elif hook:
+            side_workers = hook.side_workers(self.config, self.cores)
+            side_file = hook.side_path(out)
+            side_unit = hook.side_unit()
+        elif self.sched == "heracles":
+            side_workers = self.cores
+            side_file = out / "side-cores"
+            side_unit = "processes"
+        else:
+            side_workers = max(self.cores // 2, 1)
+            side_file = None
+            side_unit = "threads"
+        if nested:
+            side_group = "advos-test/be"
+        else:
+            side_group = "advos-side" if self.sched == "linux-static" else "advos-test"
+
         self.sched_load.start(
             out,
             self.sched,
             mon_cpus,
             feedback=feedback,
             cores=self.cores,
+            side=side_file,
             be_cgroup=be_cgroup,
             lc_cpus=self.config.memcached_cores,
             extra=extra,
@@ -194,18 +219,6 @@ class Experiment:
 
         print(f"✅ Memcached server is running on cores {memcached_cpus}")
 
-        if self.sched == "linux-static":
-            side_workers = len(side_cpus.split(","))
-        elif hook:
-            side_workers = hook.side_workers(self.config, self.cores)
-        else:
-            side_workers = max(self.cores // 2, 1)
-        side_file = hook.side_path(out) if hook else None
-        if nested:
-            side_group = "advos-test/be"
-        else:
-            side_group = "advos-side" if self.sched == "linux-static" else "advos-test"
-        side_unit = hook.side_unit() if hook else "threads"
         if self.config.gapbs_enabled:
             gapbs_label = f"{side_workers} {side_unit}"
             print(
