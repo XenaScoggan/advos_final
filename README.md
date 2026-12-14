@@ -1,4 +1,12 @@
 # advos_final
+![setup](./docs/imgs/setup.png)
+
+## Results preview
+![results](./docs/imgs/p99-steady-rate.png)
+![results](./docs/imgs/sideload-throughput.png)
+![results](./docs/imgs/overlay-0ms.png)
+![results](./docs/imgs/cpu-util-dyn-1.png)
+
 
 ## setup remote node
 1. Create a SSH key for github access, follow [ssh.md](./docs/ssh.md).
@@ -74,3 +82,4 @@ Use schbench for latency percentiles and more targeted tracing (bpftrace) when y
 
 ### SLO-aware testing
 go to [experiments/slo-aware/README.md](./experiments/slo-aware/README.md) for more details.
+
